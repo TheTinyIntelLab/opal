@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+Opal v1.0.2 clarifies the software license in the preprint and third-party notices. Opal software is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). The manuscript distinguishes the original v1.0.0 release terms from the license for current software.
+
 ## 1.0.1
 
 Opal source and Python packages are now licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). This release updates the code license and package metadata. The [v1.0.0 release](https://github.com/TheTinyIntelLab/opal/releases/tag/v1.0.0) retains its original MIT terms and hosts the original manuscript and evidence archives. Model downloads retain the terms documented in their Hugging Face model cards.

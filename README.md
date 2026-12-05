@@ -6,7 +6,7 @@
 
 <div align="center">
   <a href="https://thetinyintelligencelab.vercel.app/"><img src="images/lab_badge.svg" alt="The Tiny Intelligence Lab" /></a>
-  <img src="images/status_badge.svg" alt="Version 1.0.1" />
+  <img src="images/status_badge.svg" alt="Version 1.0.2" />
   <a href="paper/main.pdf"><img src="images/paper_badge.svg" alt="Research preprint draft" /></a>
   <a href="LICENSE"><img src="images/license_badge.svg" alt="Code license: GPLv3" /></a>
 </div>
