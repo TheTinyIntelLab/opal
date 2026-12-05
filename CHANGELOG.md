@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+Opal source and Python packages are now licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). This release updates the code license and package metadata. The [v1.0.0 release](https://github.com/TheTinyIntelLab/opal/releases/tag/v1.0.0) retains its original MIT terms and hosts the original manuscript and evidence archives. Model downloads retain the terms documented in their Hugging Face model cards.
+
 ## 1.0.0
 
 First research source release. Finalizes the manuscript and documentation and retains the six-task growth benchmark and failed promotion/transfer findings. GitHub contains code, paper and compact evidence; model weights have a separate Hugging Face delivery. No new biological training or validation was performed for this release.

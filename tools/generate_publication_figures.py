@@ -109,8 +109,8 @@ def badges():
     from urllib.request import urlopen, Request
     from urllib.parse import quote
     specs = [('lab', 'Website', 'The Tiny Intelligence Lab', '536af5'),
-             ('status', 'Version', '1.0.0', '7289da'),
-             ('license', 'Code_License', 'MIT', 'f5de53'),
+             ('status', 'Version', '1.0.1', '7289da'),
+             ('license', 'Code_License', 'GPLv3', 'f5de53'),
              ('paper', 'Paper', 'Preprint draft', '536af5')]
     sources = {}
     for name, label, value, color in specs:

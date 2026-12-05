@@ -1,4 +1,8 @@
-# Opal v1.0.0
+# Opal v1.0.1
+
+Opal source and Python packages are now licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). This release updates the code license and package metadata. The [v1.0.0 release](https://github.com/TheTinyIntelLab/opal/releases/tag/v1.0.0) retains its original MIT terms and hosts the original manuscript and evidence archives. Model downloads retain the terms documented in their Hugging Face model cards.
+
+## Opal v1.0.0
 
 Opal's first research source release provides expression and growth prediction code, explicit input/support contracts, the research paper, frozen protocols and compact scientific evidence. GitHub contains no trained weights or biological reference banks; model artifacts have a separate Hugging Face release.
 
