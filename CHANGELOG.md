@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+Opal v1.0.3 aligns the installation guides and Hugging Face model quickstarts on the same GPLv3 software release.
+
 ## 1.0.2
 
 Opal v1.0.2 clarifies the software license in the preprint and third-party notices. Opal software is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). The manuscript distinguishes the original v1.0.0 release terms from the license for current software.

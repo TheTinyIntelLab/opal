@@ -1,5 +1,5 @@
 """Opal research implementation. No biological checkpoint is bundled."""
-__version__ = "1.0.2"
+__version__ = "1.0.3"
 
 def load_model(path, *, array_store=None):
     from pathlib import Path

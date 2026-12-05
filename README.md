@@ -6,7 +6,7 @@
 
 <div align="center">
   <a href="https://thetinyintelligencelab.vercel.app/"><img src="images/lab_badge.svg" alt="The Tiny Intelligence Lab" /></a>
-  <img src="images/status_badge.svg" alt="Version 1.0.2" />
+  <img src="images/status_badge.svg" alt="Version 1.0.3" />
   <a href="paper/main.pdf"><img src="images/paper_badge.svg" alt="Research preprint draft" /></a>
   <a href="LICENSE"><img src="images/license_badge.svg" alt="Code license: GPLv3" /></a>
 </div>
@@ -33,13 +33,13 @@ Models require source-specific controls, endpoint definitions, gene order and in
 
 ## Install
 
-Use Python 3.11–3.14. From this repository:
+Use Python 3.11–3.14. Run these commands from the [v1.0.3 checkout](https://github.com/TheTinyIntelLab/opal/tree/v1.0.3):
 
 ```bash
 python -m venv .venv
 # Activate the environment for your shell, then:
 python -m pip install ".[data,dev]"
-python -c "import opal; print(opal.__version__)"
+python -c "import opal; assert opal.__version__ == '1.0.3'"
 opal --help
 ```
 
@@ -97,7 +97,7 @@ Current ledgers and runtime-required contracts stay in the active tree. Older pr
 
 ## License
 
-Copyright (c) 2026 The Tiny Intelligence Project. Original Opal code is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). The published [v1.0.0 release](https://github.com/TheTinyIntelLab/opal/releases/tag/v1.0.0) retains its original MIT terms. Source data and external/model-derived assets have separate terms in [third-party notices](THIRD_PARTY_NOTICES.md). GitHub excludes raw biological data, trained checkpoints, private correspondence and local plans.
+Copyright (c) 2026 The Tiny Intelligence Project. Original Opal code is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Source data and external/model-derived assets have separate terms in [third-party notices](THIRD_PARTY_NOTICES.md). GitHub excludes raw biological data, trained checkpoints, private correspondence and local plans.
 
 ## Citation
 

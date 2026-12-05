@@ -1,6 +1,6 @@
 # Installation
 
-Use Python 3.11–3.14 and install from the repository root. `opal-research` is the package name; `opal` is the Python import and CLI. No v1 PyPI publication is implied.
+Use Python 3.11–3.14 and install from the root of the [v1.0.3 checkout](https://github.com/TheTinyIntelLab/opal/tree/v1.0.3). `opal-research` is the package name; `opal` is the Python import and CLI. No v1 PyPI publication is implied.
 
 ```bash
 python -m venv .venv
@@ -11,7 +11,7 @@ Activate the environment using `.venv/Scripts/Activate.ps1` in PowerShell or `so
 ```bash
 python -m pip install ".[data,dev]"
 python -m pip check
-python -c "import opal; assert opal.__version__ == '1.0.0'"
+python -c "import opal; assert opal.__version__ == '1.0.3'"
 opal --help
 ```
 
