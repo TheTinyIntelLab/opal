@@ -10,9 +10,14 @@ import os, runpy
 import numpy as np, pandas as pd
 runpy.run_path(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "use_checkout.py"))   # not needed once opal is installed
 from opal.fewshot import Opal, DepMapFeatures, PairPriors, WEIGHTS_DIR
+from opal.depmap import verified_depmap_cache_path
 
+try:
+    cache_path = verified_depmap_cache_path()
+except (OSError, ValueError) as exc:
+    raise SystemExit(str(exc)) from None
 model = Opal.from_json(os.path.join(WEIGHTS_DIR, "default.json"))              # 7-member tree ensemble and 9-block calibrator
-depmap = DepMapFeatures.from_cache()   # DepMap 24Q4 gene-effect profiles (CC BY 4.0); $OPAL_DEPMAP_CACHE or src/data/
+depmap = DepMapFeatures.from_cache(cache_path)   # DepMap 24Q4 gene-effect profiles (CC BY 4.0)
 priors = PairPriors.load()                                                      # This example computes 17 of 84 features and fills the 67 optional features with 0.0.
 
 screen = pd.read_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "example_screen_SHEN26_HCT116.csv"))

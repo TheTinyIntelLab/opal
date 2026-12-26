@@ -4,22 +4,36 @@ Features per gene pair (a, b):
   dmcor = Pearson correlation of the two genes' gene-effect profiles over the 1,178 DepMap lines (NaN -> gene mean; 0 if a gene is missing)
   dmlo / dmhi = min / max of the two genes' mean gene effect (0 if missing)
   dmce = number of DepMap common-essential genes in the pair (0-2)"""
+import hashlib
 import os
 import numpy as np, pandas as pd
 from . import DATA_DIR
 
 CACHE_NAME = "depmap_24q4_features.npz"
+CACHE_SHA256 = "c9a66d8ce7af29823a9b4b142e6273c3138683c6ddd6b42cfa3815c67c7fb463"
+CACHE_SIZE = 78_067_508
+CACHE_HELP = (
+    f"The v2 GitHub release assets include {CACHE_NAME} ({CACHE_SIZE:,} bytes, SHA-256 {CACHE_SHA256}).\n"
+    "To rebuild it from DepMap 24Q4 Public in a checkout, run:\n"
+    "  python tools/build_depmap_cache.py DEPMAP_DIR OUT.npz\n"
+    f"Set OPAL_DEPMAP_CACHE to the cache file or place it at {os.path.join(DATA_DIR, CACHE_NAME)}."
+)
 
 def depmap_cache_path(path=None):
     """Locate the DepMap cache: explicit path, else $OPAL_DEPMAP_CACHE, else the package data folder. FileNotFoundError says how to get it."""
     p = path or os.environ.get("OPAL_DEPMAP_CACHE") or os.path.join(DATA_DIR, CACHE_NAME)
     if os.path.isfile(p): return p
-    raise FileNotFoundError(
-        f"DepMap cache not found: {p}\n"
-        f"The 78 MB file {CACHE_NAME} is a release asset; it is not in git or in the Python package. Either\n"
-        "  - download it from the Opal v2 release (https://github.com/TheTinyIntelLab/opal/releases), or\n"
-        "  - build it from DepMap 24Q4 Public, in a repository checkout: python tools/build_depmap_cache.py DEPMAP_DIR OUT.npz\n"
-        f"Then set OPAL_DEPMAP_CACHE to the file, or put it in {DATA_DIR}.")
+    raise FileNotFoundError(f"DepMap cache not found at {p}.\n{CACHE_HELP}")
+
+
+def verified_depmap_cache_path():
+    """Resolve the cache for a release demo and verify it against the published SHA-256."""
+    path = depmap_cache_path()
+    with open(path, "rb") as cache:
+        actual = hashlib.file_digest(cache, "sha256").hexdigest()
+    if actual != CACHE_SHA256:
+        raise ValueError(f"DepMap cache SHA-256 mismatch at {path}. Got {actual}.\n{CACHE_HELP}")
+    return path
 
 class DepMapFeatures:
     def __init__(self, X, genes, common_essentials):

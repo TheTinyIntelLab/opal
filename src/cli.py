@@ -34,6 +34,11 @@ def main(argv=None):
     sub.add_parser("train", help="train a model")
     a = p.parse_args(argv)
     if a.command == "quickstart": return _run_script("examples", "quickstart.py")
+    from opal.depmap import verified_depmap_cache_path
+    try:
+        verified_depmap_cache_path()
+    except (OSError, ValueError) as exc:
+        p.exit(1, f"{exc}\n")
     return _run_script("tools", "fewshot_e2e_check.py", ["--bench", a.bench or _bench_root(), "--dev-only", "--tukey", a.tukey, "--calibration", a.calibration])
 
 if __name__ == "__main__":
