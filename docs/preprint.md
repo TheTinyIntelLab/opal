@@ -8,7 +8,7 @@
 
 Opal v2 predicts combinatorial gene-pair growth from single-gene scores and a small number of target-screen measurements. The default weights were fitted on 16 licence-clean labs. The model uses a 7-member tree ensemble and calibrates its predictions against the measured pairs. A zero-shot MID rule applies a bounded epistasis correction only on left-skewed depletion screens.
 
-This is a research-box record. The evaluations were recorded by the research box, not re-run here. All default-model evaluations used all 84 features. The checkout builds 17 directly and provides a builder for 12 of the 67 optional features. Missing inputs are zero-filled. The 17-input setting was unscored.
+The research box recorded these evaluations, and they were not re-run in this repository. The registered default-model evaluations used all 84 features. The [feature-availability ablation](#feature-availability-ablation) measures the effect of zero-filling missing external features.
 
 In leave-one-lab-out evaluation on 16 licence-clean labs, pooled k = 5–50 MSE relative to MID was 0.42968 versus 0.5252 for the 9-feature baseline (0.8181×). Error was 0.9205× the baseline on held-out assay families and 0.7276× with 10% corrupted calibration pairs. Each held-out lab was scored by refitting the recipe with that lab excluded. The recipe was selected on development data.
 
@@ -177,6 +177,25 @@ Among the six public datasets in this section, Opal v2 won 5 of 6 clean comparis
 
 ---
 
+### Feature availability ablation
+
+The research box recorded this leave-one-lab-out ablation on clean16. It was not re-run in this repository. Each fold trained on all 84 features from the other 15 clean16 labs, then varied feature availability at inference. The research box used 20 draws per k at k = 5, 10, 20 and 50, with the same 10% calibration-pair corruption protocol as the registered evaluation. Errors are MSE relative to MID. Baseline ratios, lab wins and worst-lab ratios use the 9-feature baseline. GM denotes geometric mean. The full-feature row uses the research box's inputs. The checkout's builder leaves five optional columns at zero, so it cannot reproduce that tier on its own. The baseline pooled MSE ratios were 0.5252 clean and 0.6476 with 10% corruption.
+
+| Setting | Populated / zero-filled | Clean k = 5–50 | Clean vs baseline | 10% corruption | Corrupted vs baseline | Lab wins | Worst lab vs baseline | k = 0 original GM / max |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| Built-in only | 17 / 67 | 0.4986 | 0.9493× | 0.5432 | 0.8388× | 10/16 | HARLE25 1.1507× | 0.9973 / 1.0050 |
+| With open priors | 29 / 55 | 0.4953 | 0.9430× | 0.5392 | 0.8327× | 11/16 | HARLE25 1.1238× | 0.9955 / 1.0022 |
+| Full features | 84 / 0 | 0.4297 | 0.8181× | 0.4712 | 0.7276× | 13/16 | SLC25 1.0121× | 0.9855 / 1.0000 |
+
+| k = 0 regime | Built-in only GM / max | With open priors GM / max | Full features GM / max |
+| --- | ---: | ---: | ---: |
+| Original | 0.9973 / 1.0050 | 0.9955 / 1.0022 | 0.9855 / 1.0000 |
+| Sign flip | 1.0000 / 1.0000 | 1.0000 / 1.0000 | 1.0000 / 1.0000 |
+| +1.5 shift | 1.0000 / 1.0000 | 1.0000 / 1.0000 | 1.0000 / 1.0000 |
+| 3× scale | 0.9991 / 1.0016 | 0.9985 / 1.0006 | 0.9877 / 1.0000 |
+
+The built-in-only tier had a smaller clean gain and lost to the 9-feature baseline on some labs, with HARLE25 reaching 1.1507×. Reproducing the full tier requires separately prepared yeast and UniProt features alongside the 62 inputs implemented in the [builder](../tools/build_c8_features.py). See the [usage guide](usage.md#optional-external-features) for the builder commands.
+
 ## Opal-Bench evaluation
 
 The research box scored the frozen artifact through the registered worker. The replay of the registered Overall scores had a maximum absolute difference of 2.84e-14. Overall is higher-is-better. Scores are comparable within each scope.
@@ -274,17 +293,17 @@ The research-box ledger lists 10 spent holdouts. The table shows the public reco
 1. **`GSE343308` clean gap (`1.0397x`):** The 9-feature baseline had lower clean error on this retrospective holdout. Opal v2 had lower error under 10% corruption (`0.9731x`).
 2. **Public-only test loss on `BURGOLD25`.** The 9-feature baseline had lower pooled error. Opal v2 ranked first against the registered methods at k = 10, 20 and 50, a ranking that excludes the separately added 9-feature baseline.
 3. **`SLC25` worst dev lab (`1.0121x`):** Solute-carrier transporter screens remain modestly harder than paralog/cancer-essentiality screens for general biological priors.
-4. **Feature provenance and runtime.** The [feature inventory](../src/data/ATTRIBUTION.md) marks the source versions, checkpoint terms and expression releases still to be established. The research-box footprint of the frozen artifact and the benchmark-worker footprint measure different workloads.
+4. **Feature provenance and runtime.** The [feature inventory](../src/data/ATTRIBUTION.md) records the research box's provenance audit for all 84 features. The research-box footprint of the frozen artifact and the benchmark-worker footprint measure different workloads.
 
 ---
 
 ## 9. Reproduction and licence
 
-Code and weights are marked [GPL-3.0-only](../LICENSE). The [third-party notices](../THIRD_PARTY_NOTICES.md) record the data terms. The training code and full research feature tables are outside this checkout. The [replication record](replication/REPLICATION.md) describes the checks available here.
+Code and weights are marked [GPL-3.0-only](../LICENSE). The [third-party notices](../THIRD_PARTY_NOTICES.md) record the data terms. The [default trainer](../tools/train_c8.py) and [feature builder](../tools/build_c8_features.py) are in the checkout. The training cache and research feature tables are outside this checkout. The [replication record](replication/REPLICATION.md) describes the checks available here.
 
 - **Records:** [Research-box summary](replication/recorded_results/cycle8_summary.json) and [frozen artifact hash](replication/recorded_results/FROZEN_C8.sha256).
 - **Frozen Weights SHA-256:** `3d6655eabdd0eafcc13e81d57987ec9926770a7fd225faf9859086d5850082c7` (`src/weights/default.json`)
 - **Pure-NumPy Reference SHA-256:** `476c71e26be5baad906b7a4a31f3ebb380f46e83ddda6bcfc355994b3c4d8666` (research-box reference)
 - **Numerical Parity:** Warm-start max abs diff `4.304e-9`; calibration max abs diff `0.0` across $k \in \{0, 5, 10, 20, 50\}$.
 
-The research-box sources for this document are `OPAL_V2_LIFETIME_PREPRINT.md` for the pilots and historical candidate experiments, `REPORT.md` for the final gates and external evaluations, `SPENT_HOLDOUT_LEDGER.md` for holdout status, and `OPAL_BENCH_C8_SUMMARY.md` and `opal_bench_c8_results.json` for the leaderboard and worker measurements. The preceding summary of baseline experiments also uses the historical build notes. The [model card](model_card.md) records the errata, historical baseline losses and measured release limitations.
+The research-box sources for this document are `OPAL_V2_LIFETIME_PREPRINT.md` for the pilots and historical candidate experiments, `REPORT.md` for the final gates and external evaluations, `SPENT_HOLDOUT_LEDGER.md` for holdout status, and `OPAL_BENCH_C8_SUMMARY.md` and `opal_bench_c8_results.json` for the leaderboard and worker measurements. `OOB_FEATURE_ABLATION.json` supplies the feature-availability ablation values. The preceding summary of baseline experiments also uses the historical build notes. The [model card](model_card.md) records the errata, historical baseline losses and measured release limitations.
