@@ -1,0 +1,258 @@
+"""Exercise the Opal v2 default and 9-feature baseline with NumPy, pandas and synthetic screens.
+
+The 84-feature, seven-member default must match the frozen reference predictions to 1e-8.
+These tests also cover the zero-shot gate, optional features and prediction intervals.
+The baseline tests cover classic calibration, robust calibration and the Tukey step.
+"""
+import glob
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import runpy
+import sys
+from unittest.mock import patch
+
+import numpy as np
+import pandas as pd
+import pytest
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+runpy.run_path(os.path.join(HERE, "tools", "use_checkout.py"))
+from opal import fewshot
+from opal.fewshot import (
+    BUILD_ID, DEFAULT_BUILTIN, DEFAULT_FORMAT, EXTERNAL_FEATURES, TUKEY_C,
+    WEIGHTS_DIR, Opal, OpalDefault, OpalEnsemble, Z4, add_basic,
+    default_predict_epistasis,
+)
+W = os.path.join(WEIGHTS_DIR, "baseline.json")      # the 9-feature single-tree baseline (class Opal)
+DEFAULT = os.path.join(WEIGHTS_DIR, "default.json")
+
+def test_classic_calibration():
+    rng = np.random.default_rng(0)
+    def screen(lab, n=300):
+        sa, sb = rng.normal(-0.3, 0.5, n), rng.normal(-0.3, 0.5, n)
+        D = pd.DataFrame(dict(lab=lab, key=[f"{lab}{i}" for i in range(n)], a=[f"G{i}" for i in range(n)], b=[f"H{i}" for i in range(n)], sa=sa, sb=sb))
+        D["y"] = 0.9 * np.minimum(sa, sb) + 0.4 * np.maximum(sa, sb) + rng.normal(0, 0.1, n); return D
+    assert BUILD_ID.startswith("2.")
+    M = Opal.from_json(W, calibration="classic"); assert M.n_params()["total"] == 496
+    X = add_basic(screen("T"))
+    M.calibrate(None); assert np.array_equal(M.predict(X), X.MID.values)                                   # KO / unknown: MID (as in the first bundle)
+    M.calibrate(None, technology="CRISPRi"); assert np.array_equal(M.predict(X), np.minimum(X.sa, X.sb).values)  # TZ1
+    M.calibrate(None, technology="KO"); assert np.array_equal(M.predict(X), X.MID.values)
+    P = pd.concat([screen("L1"), screen("L2")])                                                               # < 4 labs: Z4 fallback
+    F = Opal("default").train(P, None); assert F.mode == "fallback" and F.n_params()["total"] == 4
+    b = np.linalg.lstsq(Z4(add_basic(P)), P.y.values, rcond=None)[0]; F.calibrate(None)
+    assert np.allclose(F.predict(X), Z4(X) @ b)
+    print("classic calibration checks PASS")
+
+def test_robust_without_tukey():
+    assert BUILD_ID.startswith("2.")
+
+    rng = np.random.default_rng(0); n = 400
+    D = pd.DataFrame(dict(lab="T", key=[f"k{i}" for i in range(n)], a=[f"G{i%60}" for i in range(n)], b=[f"H{i%70}" for i in range(n)], sa=rng.normal(-0.3, 0.5, n), sb=rng.normal(-0.3, 0.5, n)))
+    X = add_basic(D); X["gbm"] = X.MID + rng.normal(0, 0.05, n); X["y"] = 0.9 * X.lo + 0.4 * X.hi + rng.normal(0, 0.1, n)
+    X.loc[:4, "y"] += 3.0   # five gross outliers among the measured pairs
+    M = Opal.from_json(W, tukey=None); assert M.calibration == "robust" and M.n_params()["total"] == 496
+    C = Opal.from_json(W, calibration="classic")
+    for m in (M, C):   # k = 0: identical to the classic calibration (MID; MIN for CRISPRi)
+        m.calibrate(None); assert np.array_equal(m.predict(X), X.MID.values)
+        m.calibrate(None, technology="CRISPRi"); assert np.array_equal(m.predict(X), np.minimum(X.sa, X.sb).values)
+    Xc, Xe = X.iloc[:30], X.iloc[30:]
+    M.calibrate(Xc); C.calibrate(Xc); pm, pc = M.predict(Xe), C.predict(Xe); tm, tc = np.mean((pm - Xe.y) ** 2), np.mean((pc - Xe.y) ** 2)
+    assert M.kappa == 3.0 and tm < tc, (tm, tc)                  # robust calibration resists the 5 outliers
+    lo, hi = M.interval(Xe); assert np.all(lo <= pm) and np.all(pm <= hi)
+    E = OpalEnsemble.from_json([W] + sorted(glob.glob(os.path.join(WEIGHTS_DIR, "ensemble", "*.json"))), tukey=None)
+    assert E.n_params()["members"] == 5 and E.n_params()["total"] == 5 * 496
+    E.calibrate(None); assert np.array_equal(E.predict(X), X.MID.values)
+    E1 = OpalEnsemble([Opal.from_json(W, tukey=None)]); E1.calibrate(Xc); assert np.array_equal(E1.predict(Xe), pm)   # 1-member ensemble == single model
+    print("no-Tukey checks PASS", dict(robust_mse=round(float(tm), 4), classic_mse=round(float(tc), 4)))
+
+def test_robust_with_tukey():
+    assert BUILD_ID == "2.0.0" and TUKEY_C == 4.685
+    WJ = json.load(open(W))
+    REF22 = os.path.join(HERE, "tests", "fixtures", "reference_robust_calibration.py")    # frozen no-Tukey reference implementation (sha256 next to it; its class keeps an older name)
+    spec = importlib.util.spec_from_file_location("fs22", REF22); fs22 = importlib.util.module_from_spec(spec); spec.loader.exec_module(fs22)
+    assert WJ["crispri_labs"] == ["HORLBECK18", "SPIDR25"] and "DU17" not in WJ["labs"] and len(WJ["crispri_mu"]) == 5
+    rng = np.random.default_rng(0); n = 400
+    D = pd.DataFrame(dict(lab="T", key=[f"k{i}" for i in range(n)], a=[f"G{i%60}" for i in range(n)], b=[f"H{i%70}" for i in range(n)], sa=rng.normal(-0.3, 0.5, n), sb=rng.normal(-0.3, 0.5, n)))
+    X = add_basic(D); X["gbm"] = X.MID + rng.normal(0, 0.05, n); X["y"] = 0.9 * X.lo + 0.4 * X.hi + rng.normal(0, 0.1, n)
+    X.loc[:4, "y"] += 3.0   # five gross outliers among the measured pairs
+    Xc, Xe = X.iloc[:30], X.iloc[30:]
+    M = Opal.from_json(W); assert M.calibration == "robust" and M.tukey == TUKEY_C and M.crispri_centre is False and M.n_params()["total"] == 496
+    OFF = Opal.from_json(W, tukey=None); R22 = fs22.OpalV2.from_json(W)          # the frozen reference reads the same weights file (extra keys ignored)
+    C = Opal.from_json(W, calibration="classic"); C22 = fs22.OpalV2.from_json(W, calibration="classic")
+    for tech in (None, "CRISPRi", "KO"):
+        for m in (M, OFF, C, Opal.from_json(W, crispri_centre=True)):
+            m.calibrate(None, technology=tech); assert np.array_equal(m.predict(X), np.minimum(X.sa, X.sb).values if tech == "CRISPRi" else X.MID.values)
+        OFF.calibrate(Xc, technology=tech); R22.calibrate(Xc, technology=tech); assert np.array_equal(OFF.predict(Xe), R22.predict(Xe))
+        C.calibrate(Xc, technology=tech); C22.calibrate(Xc, technology=tech); assert np.array_equal(C.predict(Xe), C22.predict(Xe))
+        lo1, hi1 = OFF.interval(Xe); lo2, hi2 = R22.interval(Xe); assert np.array_equal(lo1, lo2) and np.array_equal(hi1, hi2)
+    M.calibrate(Xc); OFF.calibrate(Xc); tm, to = np.mean((M.predict(Xe) - Xe.y) ** 2), np.mean((OFF.predict(Xe) - Xe.y) ** 2)
+    assert tm < to, (tm, to)                                   # Tukey step resists the 5 gross outliers better than without it
+    assert M._tkw is not None and M._tkw[:5].max() < np.median(M._tkw[5:])     # the 5 outliers are down-weighted
+    X1 = X.copy(); X1["y"] = 0.9 * X1.lo + 0.4 * X1.hi + rng.normal(0, 0.1, n); X1.loc[0, "y"] += 30.0     # one huge outlier: rejected outright
+    M.calibrate(X1.iloc[:30]); assert M._tkw[0] <= 0.01 and M.rc[0] == 0 and np.all(M._tkw[1:] > 0.01)    # ... and kept out of the gene-propensity term
+    # crispri_centre: KO / unknown lines untouched; CRISPRi lines use crispri_mu
+    CC = Opal.from_json(W, crispri_centre=True)
+    for tech in (None, "KO"):
+        CC.calibrate(Xc, technology=tech); M.calibrate(Xc, technology=tech); assert np.array_equal(CC.predict(Xe), M.predict(Xe))
+    CC.calibrate(Xc, technology="CRISPRi"); M.calibrate(Xc, technology="CRISPRi"); assert not np.allclose(CC.predict(Xe), M.predict(Xe))
+    assert np.allclose(CC._mu_now(), WJ["crispri_mu"])
+    try: Opal.from_json(os.path.join(WEIGHTS_DIR, "ensemble", "default_seed1.json"), crispri_centre=True).calibrate(Xc, technology="CRISPRi"); raise AssertionError
+    except ValueError: pass                                  # ensemble members carry no crispri_mu: the flag is refused, not silently ignored
+    E = OpalEnsemble.from_json([W] + sorted(glob.glob(os.path.join(WEIGHTS_DIR, "ensemble", "*.json"))))
+    assert E.n_params()["total"] == 5 * 496; E.calibrate(None); assert np.array_equal(E.predict(X), X.MID.values)
+    E1 = OpalEnsemble([Opal.from_json(W)]); E1.calibrate(Xc); M.calibrate(Xc, technology=None); assert np.array_equal(E1.predict(Xe), M.predict(Xe))
+    print("tukey checks PASS", dict(tukey_mse=round(float(tm), 4), tukey_off_mse=round(float(to), 4)))
+
+
+def _parity_case(seed):
+    rng = np.random.default_rng(seed)
+    n = 120
+    genes = np.array([f"G{i:02d}" for i in range(25)])
+    a = rng.choice(genes, n)
+    b = rng.choice(genes, n)
+    sa = rng.normal(-0.4, 0.35, n)
+    sb = rng.normal(-0.4, 0.35, n)
+    X = rng.normal(0.0, 0.8, (n, 84))
+    X[:, 0] = np.minimum(sa, sb)
+    X[:, 1] = np.maximum(sa, sb)
+    X[1::7, 4::9] = np.nan
+    y = 0.85 * X[:, 0] + 0.72 * X[:, 1] + rng.normal(0.0, 0.15, n)
+    y[0] += 3.5
+    return X, pd.DataFrame(dict(a=a, b=b, sa=sa, sb=sb, y=y))
+
+
+def test_default_weights():
+    weights = Path(DEFAULT).read_bytes()
+    artifact = json.loads(weights)
+    fixture = json.loads((Path(HERE) / "tests/fixtures/parity_fixture.json").read_text(encoding="utf-8"))
+    assert hashlib.sha256(weights).hexdigest() == fixture["weights_sha256"]
+    assert artifact["format"] == DEFAULT_FORMAT
+    assert len(artifact["trees"]) == 7
+    assert len(DEFAULT_BUILTIN) == 17 and len(EXTERNAL_FEATURES) == 67
+    assert len(artifact["features"]) == 84
+    assert set(artifact["features"]) == set(DEFAULT_BUILTIN) | set(EXTERNAL_FEATURES)
+    excluded = {"ABBVIE25", "KLINGBEIL24", "SCHEMATIC25", "DU17", "HAN17", "PARPI25", "RAS+", "ChemoGenix"}
+    assert len(set(artifact["training_labs"])) == 16
+    assert excluded.isdisjoint(artifact["training_labs"])
+    assert artifact["excluded_labs"] == ["DU17"]
+
+    model = Opal.from_json(DEFAULT)
+    assert isinstance(model, OpalDefault)
+    assert model.tukey == TUKEY_C and model.calibration == "robust"
+    assert model.n_params()["features"] == 84
+    X, screen = _parity_case(fixture["seed"])
+    assert artifact["features"][:2] == ["lo", "hi"]
+    raw = default_predict_epistasis(artifact, X, center=False)
+    np.testing.assert_allclose(raw[:10], fixture["e_raw_head"], rtol=0, atol=1e-8)
+    np.testing.assert_allclose(raw.sum(), fixture["e_raw_sum"], rtol=0, atol=1e-8)
+    D = add_basic(screen)
+    D["e_c"] = default_predict_epistasis(artifact, X)
+    np.testing.assert_allclose(D.e_c.iloc[:10], fixture["e_centered_head"], rtol=0, atol=1e-8)
+    D["ADD"] = D.lo + D.hi
+    D["para_frac"] = fixture["para_frac"]
+    selected_noise = []
+
+    def record_noise(*args):
+        result = fit(*args)
+        selected_noise.append(result[1])
+        return result
+
+    fit = fewshot._default_bma
+    for tech, ks in (("KO", (0, 5, 10, 20, 50)), ("CRISPRi", (20,))):
+        for k in ks:
+            selected_noise.clear()
+            model.calibrate(D.iloc[:k], technology=tech)
+            with patch.object(fewshot, "_default_bma", side_effect=record_noise):
+                actual = model.predict(D.iloc[k:])
+            expected = fixture["predictions"][tech][str(k)]
+            np.testing.assert_allclose(actual[:10], expected["head"], rtol=0, atol=1e-8)
+            if k:
+                np.testing.assert_allclose(selected_noise[-1], expected["s2"], rtol=0, atol=1e-8)
+
+    for k in (0, 1):
+        model.calibrate(D.iloc[:k])
+        with pytest.raises(ValueError, match="k >= 2"):
+            model.interval(D.iloc[k:])
+    for k in (2, 20):
+        model.calibrate(D.iloc[:k])
+        test = D.iloc[k:]
+        pred = model.predict(test)
+        lo, hi = model.interval(test)
+        assert np.isfinite(lo).all() and np.isfinite(hi).all()
+        assert (lo < pred).all() and (pred < hi).all()
+        scores = model.strong_negative_score(test)
+        assert (0 < scores).all() and (scores <= 1).all()
+
+    for kwargs in (dict(calibration="classic"), dict(crispri_centre=True), dict(tukey=None)):
+        with pytest.raises(ValueError):
+            Opal.from_json(DEFAULT, **kwargs)
+
+
+def test_default_zero_shot_gate():
+    model = Opal.from_json(DEFAULT).calibrate(None)
+    symmetric = np.linspace(-1.0, 1.0, 101)
+    depletion = -np.linspace(0.0, 2.0, 101) ** 2
+    epi = np.sin(np.arange(len(symmetric)))
+    centered = epi - epi.mean()
+    for scores in (symmetric, depletion):
+        for scale, shift in ((1, 0), (-1, 0), (1, 1.5), (3, 0)):
+            singles = scale * scores + shift
+            D = add_basic(pd.DataFrame(dict(a="A", b="B", sa=singles, sb=singles, y=singles)))
+            D["ADD"] = D.lo + D.hi
+            D["e_c"] = epi
+            D["para_frac"] = 0.0
+            mid = D.MID.to_numpy()
+            q05, q95 = np.percentile(mid, [5, 95])
+            pred = model.predict(D)
+            if mid.mean() < -0.40 * mid.std() and q05 + q95 < 0:
+                assert scores is depletion and scale > 0 and shift == 0
+                gain = min(0.25 * max(model.st["gen_mu_e"][4], 0), 0.03 * mid.std() / centered.std())
+                assert gain > 0
+                np.testing.assert_array_equal(pred, mid + gain * centered)
+            else:
+                np.testing.assert_array_equal(pred, mid)
+
+
+def test_default_featurize_and_external_fallback():
+    from opal.depmap import DepMapFeatures
+
+    rng = np.random.default_rng(3)
+    genes = [f"G{i:02d}" for i in range(25)]
+    dm = DepMapFeatures(rng.normal(size=(60, 25)), genes, genes[:3])
+    _, D = _parity_case(20261226)
+    D = D.loc[D.a != D.b].reset_index(drop=True)
+    D.loc[20:, "y"] = np.nan
+    D["key"] = np.where(D.a < D.b, D.a + "|" + D.b, D.b + "|" + D.a)
+    keys = pd.Index(D.key.unique())
+    priors = pd.DataFrame({"string": 0.0, "para_id": 0.0}, index=keys)
+    priors.loc[keys[:10], "para_id"] = 25.0
+
+    model = Opal.from_json(DEFAULT)
+    X = model.featurize(D, priors, depmap=dm)
+    assert abs(X.e_c.mean()) < 1e-12
+    assert set(model.features) <= set(X.columns)
+    assert (X[EXTERNAL_FEATURES] == 0.0).all().all()
+    assert 0 < X.par20.mean() < 1
+    assert (X.para_frac == X.par20.mean()).all()
+
+    external = pd.DataFrame({"gn_loeuf_lo": 0.5, "corum_any": 1.0, "unknown_column": 9.0}, index=keys[:10])
+    external.loc[keys[0], "gn_loeuf_lo"] = np.nan
+    X2 = model.featurize(D, priors, depmap=dm, external=external)
+    np.testing.assert_array_equal(X2.corum_any, X2.key.isin(external.index).astype(float))
+    np.testing.assert_array_equal(X2.gn_loeuf_lo, 0.5 * X2.key.isin(keys[1:10]))
+    assert "unknown_column" not in X2
+    assert not np.allclose(X.e_c, X2.e_c)
+    with pytest.raises(ValueError, match="need depmap"):
+        model.featurize(D, priors)
+    model.calibrate(X[X.y.notna()])
+    pred = model.predict(X[X.y.isna()])
+    assert np.isfinite(pred).all() and len(pred) == X.y.isna().sum()
+    assert "sklearn" not in sys.modules and "lightgbm" not in sys.modules
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__]))
