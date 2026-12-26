@@ -23,7 +23,19 @@ Opal v2 predicts how a cell line grows when two genes are perturbed together. Yo
 
 The default weights are a 7-member tree ensemble over 84 pair features, in a 568.4 KiB JSON file. Inference uses NumPy and pandas. The 9-feature baseline is available in `src/weights/baseline.json`.
 
-The default weights use 84 features. The 17 built-in features come from single-gene scores, the bundled pair priors and the DepMap cache. The 67 optional external features default to 0.0 when absent. `tools/build_open_priors.py` builds 12 of the 67. The research-box evaluations used all 84 features. The out-of-the-box setting with only the built-in features was unscored. See the [feature attribution](src/data/ATTRIBUTION.md) for source and licence status.
+The default weights use 84 features. Opal builds 17 from single-gene scores, the bundled pair priors and the DepMap cache, and zero-fills missing optional inputs. [The open-priors builder](tools/build_open_priors.py) computes 12 optional inputs. [The full feature builder](tools/build_c8_features.py) writes all 67 optional columns and implements 62 from user-downloaded sources. The yeast interaction and four UniProt annotation columns stay at zero. The research box recorded this leave-one-lab-out ablation on clean16. It was not re-run in this repository.
+
+Errors are MSE relative to MID. Baseline ratios, lab wins and worst-lab ratios use the 9-feature baseline. GM denotes geometric mean. The full-feature row uses the research box's inputs. The checkout's builder leaves five optional columns at zero, so it cannot reproduce that tier on its own.
+
+| Setting | Populated / zero-filled | Clean k = 5–50 | Clean vs baseline | 10% corruption | Corrupted vs baseline | Lab wins | Worst lab vs baseline | k = 0 original GM / max |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| Built-in only | 17 / 67 | 0.4986 | 0.9493× | 0.5432 | 0.8388× | 10/16 | HARLE25 1.1507× | 0.9973 / 1.0050 |
+| With open priors | 29 / 55 | 0.4953 | 0.9430× | 0.5392 | 0.8327× | 11/16 | HARLE25 1.1238× | 0.9955 / 1.0022 |
+| Full features | 84 / 0 | 0.4297 | 0.8181× | 0.4712 | 0.7276× | 13/16 | SLC25 1.0121× | 0.9855 / 1.0000 |
+
+At k = 0, sign flips and a +1.5 shift gave GM and maximum MSE ratios of 1.0000 at the displayed precision for all tiers. With 3× scaling, GM / max was 0.9991 / 1.0016, 0.9985 / 1.0006 and 0.9877 / 1.0000, respectively.
+
+The research box reports that its trainer, [`tools/train_c8.py`](tools/train_c8.py), reproduces `src/weights/default.json` bit-for-bit on the 16 clean16 labs with `python tools/train_c8.py --cache clean16_cache_84.pkl --out src/weights/default.json`. Training requires NumPy, pandas, scikit-learn and LightGBM. The training cache is not included, so the command was not re-run in this repository. See the [usage guide](docs/usage.md#retrain-the-weights) for the cache layout.
 
 Opal v2 is a research tool. It is not for clinical use, and predicted hits need experimental validation. **It has not been published yet.** Code and weights are under the [GPL-3.0-only licence](LICENSE) (see [License](#license)).
 
@@ -31,7 +43,7 @@ Opal v2 is a research tool. It is not for clinical use, and predicted hits need 
 
 The default weights are a 7-member tree ensemble (3 LightGBM L2, 2 histogram gradient boosting, 2 LightGBM Extra Trees) with pure NumPy tree evaluation. The per-line calibrator averages 9 Bayesian model blocks with different degrees of freedom over a bounded 5 × 8 prior-scale and noise grid. It uses 2 Huber steps, 1 Tukey step and a gene-propensity term with κ = 3.
 
-Featurize the whole screen together so the epistasis score is centred over every pair and the non-CRISPRi prior uses the screen-wide paralogue fraction.
+Featurize the whole screen together so the epistasis score is centred over every pair. The KO prior uses `para_frac`, the mean of the paralogue flag `par20` over the screen, as established by the research box.
 
 With no measured pairs, Opal v2 returns MID (`lo + 0.5 * hi`) except on left-skewed depletion screens, where it adds a bounded epistasis correction. `technology="CRISPRi"` selects the CRISPRi prior centre.
 
@@ -58,9 +70,9 @@ The default model needs `depmap_24q4_features.npz` (78 MB). It is not stored in 
   python tools/build_depmap_cache.py DEPMAP_DIR src/data/depmap_24q4_features.npz
   ```
 
-Put the file in `src/data/`, or set `OPAL_DEPMAP_CACHE` to its full path (needed for a non-editable install).
+Put the release asset in `src/data/`. Set `OPAL_DEPMAP_CACHE` to its full path to override that default. If the cache is missing, `quickstart` and `check` stop with a message that includes the rebuild command above. Both commands check the release hash. The [Python API](docs/usage.md#predict-your-own-screen) can load a locally rebuilt cache whose archive hash differs.
 
-The original build of the cache has sha256 `d0dc217b4a6996c216f0ef1244a8a248ab819dbaeb5eb4a8c95d5ee2d3c80071`. Its four arrays (`Zs`, `mu`, `genes` and `ce`) are byte-for-byte identical to the release asset's; only the zlib container differs. A rebuild of your own may also hash differently, depending on the numpy and zlib versions. The end-to-end check (`python main.py check --bench PATH`, [Usage](docs/usage.md#check-the-installation)) tests its contents.
+The original build of the cache has sha256 `d0dc217b4a6996c216f0ef1244a8a248ab819dbaeb5eb4a8c95d5ee2d3c80071`. Its four arrays (`Zs`, `mu`, `genes` and `ce`) are byte-for-byte identical to the release asset's; only the zlib container differs. A rebuild of your own may also hash differently, depending on the numpy and zlib versions.
 
 ## Quickstart
 
@@ -87,7 +99,7 @@ depmap = DepMapFeatures.from_cache()                 # OPAL_DEPMAP_CACHE, else s
 priors = PairPriors.load()
 
 # Pass the WHOLE screen: the epistasis score is centred over every pair you give it.
-# Optional: external=pd.read_csv("external.csv.gz", index_col="key") from tools/build_open_priors.py; missing features are 0.0.
+# Optional: load external.csv.gz with index_col="key" and pass external= to featurize.
 X = model.featurize(screen, priors.for_pairs(screen.a, screen.b), depmap=depmap)
 model.calibrate(X[X.y.notna()])                      # your ~20 measured pairs
 rest = X[X.y.isna()].copy()
@@ -113,7 +125,7 @@ The historical look counts, before the December descriptive re-looks, were 4 pre
 ## Known losses
 
 - The default weights lost to the 9-feature baseline on clean GSE343308 (1.0397×) in a retrospective diagnostic. On the public-only Opal-Bench test track, the k = 5 score was 0.3681× MID versus 0.2623× for the baseline.
-- With no external feature tables, the model runs on 17 of its 84 inputs. That configuration was unscored.
+- With no external feature tables, Opal uses 17 of its 84 inputs. The research box recorded a smaller gain over the 9-feature baseline than with full inputs, and the built-in-only error on HARLE25 was 1.1507× the baseline.
 - The 9-feature baseline lost to frozen ADD on near-additive screens, to ADD + k-shot on a locked-test screen and on NAJM18 at k ≤ 10 (0.047 vs 0.027× MID), and to frozen MIN on a CRISPRi holdout at k = 5. It narrowly lost to MID + k-shot on SHEN26 at k = 5 in an earlier comparison (1.003×), and tied MID + k-shot within noise on HORLBECK18 and IN4MER24.
 - The Opal v1 architecture refit on the same measured pairs beat the earlier build at k = 10 on the locked test (0.493 vs 0.529× MID). The earlier zero-shot candidate failed (1.247× MID).
 - Baseline evidence puts strong-negative interval coverage at about 0.33 for nominal 90% intervals. The baseline's strong-negative ranking failed to beat MID on the locked test. The baseline held-out-gene task uses a 4-parameter within-lab regression.
@@ -129,7 +141,7 @@ The [model card](docs/model_card.md) records four errata and the model’s evalu
 | `src/data/` | Gene-pair priors, gene synonyms and their [attribution](src/data/ATTRIBUTION.md); the DepMap cache goes here |
 | `examples/` | The quickstart and its example screen |
 | `tests/` | `test_fewshot.py` and its fixtures |
-| `tools/` | The release check, the end-to-end check, cache and prior builders, and the footprint and task b checks |
+| `tools/` | The default trainer, cache and feature builders, release and end-to-end checks, and footprint and task b checks |
 | `docs/` | [Usage](docs/usage.md), [model card](docs/model_card.md), [preprint](docs/preprint.md) and [replication](docs/replication/REPLICATION.md) |
 
 The [model card](docs/model_card.md) records known losses, errata and footprint. The [replication record](docs/replication/REPLICATION.md) covers local checks. See the [release notes](RELEASE_NOTES.md) and [changelog](CHANGELOG.md).
@@ -140,7 +152,7 @@ Earlier Opal releases (v0.1.x and v1.0.x), a different research programme on obs
 
 Copyright (c) 2026 The Tiny Intelligence Project. Opal v2, both the code and the model weights in `src/weights/`, is released under the GNU General Public License, version 3 only (`GPL-3.0-only`); see [LICENSE](LICENSE).
 
-Ten of the 16 training labs for the default weights come from the SLKB deposit (GPL-3.0+). The [third-party notices](THIRD_PARTY_NOTICES.md) record the feature sources whose terms are documented and those that still need confirmation.
+Ten of the 16 training labs for the default weights come from the SLKB deposit (GPL-3.0+). The research box recorded sources and licences for all 84 features in the [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Citation
 
