@@ -165,6 +165,12 @@ def _load_gene_info(raw_dir: str):
     return entrez_to_sym, ensg_to_sym
 
 
+def _chunked(fn, n, chunk=10000):
+    """Apply fn(slice) over consecutive slices of range(n) and concatenate the results."""
+    parts = [fn(slice(i, min(i + chunk, n))) for i in range(0, n, chunk)]
+    return np.concatenate(parts, axis=0) if parts else np.zeros(0)
+
+
 def build_all_67(pairs_df: pd.DataFrame, raw_dir: str, emb_dir: str | None = None) -> pd.DataFrame:
     """Return all 67 optional columns, indexed by normalized, deduplicated pair key."""
     t0 = time.time()
@@ -468,7 +474,8 @@ def build_all_67(pairs_df: pd.DataFrame, raw_dir: str, emb_dir: str | None = Non
         P2 = (P @ P).tocsr()
         out["diff_p2"] = np.asarray(P2[ia, ib]).ravel().astype(np.float32)
         p2_n = np.sqrt(np.asarray(P2.multiply(P2).sum(1)).ravel())
-        out["diff_p2_cos"] = (np.asarray(P2[ia].multiply(P2[ib]).sum(1)).ravel() / np.maximum(p2_n[ia] * p2_n[ib], 1e-8)).astype(np.float32)
+        p2_dot = _chunked(lambda s_: np.asarray(P2[ia[s_]].multiply(P2[ib[s_]]).sum(1)).ravel(), n_p)   # chunked: gathering all rows at once needs many GiB on a full pair list
+        out["diff_p2_cos"] = (p2_dot / np.maximum(p2_n[ia] * p2_n[ib], 1e-8)).astype(np.float32)
         isd = np.where(deg_c > 0, 1.0 / np.sqrt(np.maximum(deg_c, 1e-8)), 0.0)
         An_c = sparse.diags(isd) @ A_c @ sparse.diags(isd)
         Uc, Sc, _ = svds(An_c, k=min(32, n_u - 2))
@@ -490,11 +497,13 @@ def build_all_67(pairs_df: pd.DataFrame, raw_dir: str, emb_dir: str | None = Non
             B_neg = B_bin @ sparse.diags(neg_dep)
             B_e05 = B_bin @ sparse.diags((neg_dep >= 0.5).astype(np.float32))
             B_e08 = B_bin @ sparse.diags((neg_dep >= 0.8).astype(np.float32))
-            sh_n = np.asarray(B_bin[ia].multiply(B_bin[ib]).sum(1)).ravel()
-            sh_sum_neg = np.asarray(B_neg[ia].multiply(B_bin[ib]).sum(1)).ravel()
-            sh_e05 = np.asarray(B_e05[ia].multiply(B_bin[ib]).sum(1)).ravel()
-            sh_e08 = np.asarray(B_e08[ia].multiply(B_bin[ib]).sum(1)).ravel()
-            sh_max_neg = np.asarray(B_neg[ia].multiply(B_bin[ib]).max(axis=1).toarray()).ravel()
+            def _shared(s_):   # chunked: gathering all rows at once needs many GiB on a full pair list
+                bb = B_bin[ib[s_]]
+                neg = B_neg[ia[s_]].multiply(bb)
+                return np.column_stack([np.asarray(B_bin[ia[s_]].multiply(bb).sum(1)).ravel(), np.asarray(neg.sum(1)).ravel(),
+                                        np.asarray(B_e05[ia[s_]].multiply(bb).sum(1)).ravel(), np.asarray(B_e08[ia[s_]].multiply(bb).sum(1)).ravel(),
+                                        np.asarray(neg.max(axis=1).toarray()).ravel()])
+            sh_all = _chunked(_shared, n_p); sh_n, sh_sum_neg, sh_e05, sh_e08, sh_max_neg = (sh_all[:, j] for j in range(5))
             deg_bin = np.asarray(B_bin.sum(1)).ravel()
             sum_neg_row = np.asarray(B_neg.sum(1)).ravel()
             union_n = np.maximum(deg_bin[ia] + deg_bin[ib] - sh_n, 1.0)
