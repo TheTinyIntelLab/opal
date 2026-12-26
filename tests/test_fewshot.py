@@ -3,6 +3,7 @@
 The 84-feature, seven-member default must match the frozen reference predictions to 1e-8.
 These tests also cover the zero-shot gate, optional features and prediction intervals.
 The baseline tests cover classic calibration, robust calibration and the Tukey step.
+Release checks cover the optional feature builder, trainer cohort and cache errors.
 """
 import glob
 import hashlib
@@ -11,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import runpy
+import subprocess
 import sys
 from unittest.mock import patch
 
@@ -252,6 +254,71 @@ def test_default_featurize_and_external_fallback():
     pred = model.predict(X[X.y.isna()])
     assert np.isfinite(pred).all() and len(pred) == X.y.isna().sum()
     assert "sklearn" not in sys.modules and "lightgbm" not in sys.modules
+
+
+def load_tool(name):
+    spec = importlib.util.spec_from_file_location(name, Path(HERE) / "tools" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_external_builder_without_inputs(tmp_path):
+    builder = load_tool("build_c8_features")
+    pairs = pd.DataFrame({"a": ["G2 ", "g1", "G3"], "b": ["g1", "G2", "G1"]})
+    features = builder.build_all_67(pairs, tmp_path / "raw", tmp_path / "embeddings")
+    assert features.index.name == "key"
+    assert features.index.tolist() == ["G1|G2", "G1|G3"]
+    assert len(EXTERNAL_FEATURES) == 67
+    assert features.columns.tolist() == EXTERNAL_FEATURES
+    np.testing.assert_array_equal(features.to_numpy(), 0.0)
+
+
+def test_external_builder_reads_release_cache_schema(tmp_path):
+    from opal.depmap import CACHE_NAME, DepMapFeatures
+
+    builder = load_tool("build_c8_features")
+    rng = np.random.default_rng(21)
+    cache = DepMapFeatures(rng.normal(size=(60, 24)), [f"G{i}" for i in range(24)], ["G0"])
+    cache.save_cache(tmp_path / CACHE_NAME)
+    pairs = pd.DataFrame({"a": ["G0", "G0"], "b": ["G1", "MISSING"]})
+    features = builder.build_all_67(pairs, tmp_path)
+    assert np.isfinite(features.to_numpy()).all()
+    assert features.loc["G0|G1", "dm_abs_pcor"] > 0.0
+    np.testing.assert_array_equal(features.loc["G0|MISSING"].to_numpy(), 0.0)
+
+
+def test_release_trainer_cohort():
+    with patch.dict(sys.modules, {"sklearn": None, "lightgbm": None}):
+        trainer = load_tool("train_c8")
+
+    training_labs = json.loads(Path(DEFAULT).read_text(encoding="utf-8"))["training_labs"]
+    audit = load_tool("check_release")
+    assert len(set(trainer.EXPECTED_CLEAN16)) == 16
+    assert trainer.EXPECTED_CLEAN16 == training_labs
+    assert trainer.RESTRICTED_LABS == audit.RESTRICTED_LABS
+    assert set(training_labs).isdisjoint(trainer.RESTRICTED_LABS)
+
+
+@pytest.mark.parametrize("args", [("main.py", "check"), ("examples/quickstart.py",)])
+@pytest.mark.parametrize("corrupt", [False, True], ids=["missing", "mismatch"])
+def test_cache_error_is_actionable(tmp_path, args, corrupt):
+    path = tmp_path / "cache.npz"
+    if corrupt:
+        path.write_bytes(b"corrupt cache")
+    result = subprocess.run(
+        [sys.executable, *args], cwd=HERE, capture_output=True, text=True,
+        env={**os.environ, "OPAL_DEPMAP_CACHE": str(path)},
+    )
+    assert result.returncode == 1
+    assert ("SHA-256 mismatch" if corrupt else "DepMap cache not found") in result.stderr
+    assert str(path) in result.stderr
+    assert "v2 GitHub release assets" in result.stderr
+    assert "78,067,508 bytes" in result.stderr
+    assert "c9a66d8ce7af29823a9b4b142e6273c3138683c6ddd6b42cfa3815c67c7fb463" in result.stderr
+    assert "OPAL_DEPMAP_CACHE" in result.stderr
+    assert "python tools/build_depmap_cache.py DEPMAP_DIR OUT.npz" in result.stderr
+    assert "Traceback" not in result.stderr + result.stdout
 
 
 if __name__ == "__main__":
