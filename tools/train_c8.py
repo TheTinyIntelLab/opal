@@ -49,8 +49,8 @@ EXPECTED_CLEAN16 = sorted([
 
 ROBUST_TAU = [0.05, 0.2, 0.6, 2.0, 5.0]
 ROBUST_S2 = [2.0 ** p for p in range(-5, 3)]
-K0_GAIN_MULT = 0.20
-K0_SD_CAP = 0.08
+K0_GAIN_MULT = 0.25
+K0_SD_CAP = 0.03
 K0_DEPL_MARGIN = 0.40
 
 
