@@ -6,7 +6,9 @@ Opal v2 makes this repository a few-shot model of double-knockout growth. It pre
 
 ### Default weights
 
-- `src/weights/default.json` is a 7-member NumPy tree ensemble with 84 inputs and a 9-block Bayesian calibrator. `Opal.from_json` loads it. The 17 built-in inputs use the bundled pair priors and DepMap cache. Missing external inputs are zero-filled, and `tools/build_open_priors.py` builds 12 of the 67 optional inputs.
+- `src/weights/default.json` is a 7-member NumPy tree ensemble with 84 inputs and a 9-block Bayesian calibrator. `Opal.from_json` loads it. The 17 built-in inputs use the bundled pair priors and DepMap cache. Missing external inputs are zero-filled.
+- `tools/build_open_priors.py` computes 12 optional inputs, and `tools/build_c8_features.py` writes the 67-column external table with 62 implemented features. The other five columns stay at zero, so the builder alone cannot reproduce the full tier. The [three-tier ablation](docs/preprint.md#feature-availability-ablation) reports the research box's scores, and the [feature attribution](src/data/ATTRIBUTION.md) records sources and licences for all 84 inputs.
+- `tools/train_c8.py` adds the research box's trainer for the default weights. Tests cover the feature builder's missing-input fallback and cache reader, the trainer's cohort checks and the CLI's cache guidance.
 - Zero-shot predictions use MID with a bounded correction on left-skewed depletion screens. CRISPRi uses its own prior centre. The 9-feature baseline remains available in `src/weights/baseline.json` and is the recipe implemented by `opal train`.
 - The [model card](docs/model_card.md) describes the evidence and limitations. The [preprint](docs/preprint.md) contains the research history and Opal-Bench results.
 

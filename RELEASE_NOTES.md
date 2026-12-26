@@ -6,15 +6,15 @@ Opal v2 predicts double-knockout growth in a new cell line. You give it single-g
 
 The default weights are a 7-member tree ensemble (3 LightGBM L2, 2 histogram gradient boosting, 2 LightGBM Extra Trees) with pure NumPy tree evaluation. The per-line calibrator averages 9 Bayesian model blocks with different degrees of freedom over a bounded 5 × 8 prior-scale and noise grid. It uses 2 Huber steps, 1 Tukey step and a gene-propensity term with κ = 3.
 
-The default weights use 84 features. The 17 built-in features come from single-gene scores, the bundled pair priors and the DepMap cache. The 67 optional external features default to 0.0 when absent. `tools/build_open_priors.py` builds 12 of the 67. The research-box evaluations used all 84 features. The out-of-the-box setting with only the built-in features was unscored.
+The default weights use 84 features. Opal builds 17 from single-gene scores, the bundled pair priors and the DepMap cache, and zero-fills missing optional inputs. [The open-priors builder](tools/build_open_priors.py) computes 12 optional inputs. [The full feature builder](tools/build_c8_features.py) writes all 67 optional columns and implements 62 from user-downloaded sources. The yeast interaction and four UniProt annotation columns stay at zero, so the builder alone cannot reproduce the full tier. The [three-tier ablation](docs/preprint.md#feature-availability-ablation) reports the research box's scores at each level of feature coverage.
 
 With no measured pairs, Opal v2 returns MID (`lo + 0.5 * hi`) except on left-skewed depletion screens, where it adds a bounded epistasis correction. `technology="CRISPRi"` selects the CRISPRi prior centre.
 
-The 9-feature baseline remains available in `src/weights/baseline.json`, with its trainer and calibration options. This repository can run the default weights and retrain the baseline. The training code for the default weights is outside this repository.
+The 9-feature baseline remains available in `src/weights/baseline.json`, with its trainer and calibration options. [`tools/train_c8.py`](tools/train_c8.py) adds the research box's default-weights trainer. Its bit-for-bit reproduction was recorded by the research box and was not re-run in this repository. Tests cover the builder's missing-input fallback and cache reader, the trainer's cohort checks and the CLI's cache guidance.
 
 ## Results
 
-Recorded by the research box, not re-run here. All results used 84 features.
+The research box recorded the results below using 84 features. They were not re-run in this repository.
 
 In leave-one-lab-out evaluation on 16 licence-clean labs, pooled k = 5–50 MSE relative to MID was 0.42968 versus 0.5252 for the 9-feature baseline (0.8181×). Error was 0.9205× the baseline on held-out assay families and 0.7276× with 10% corrupted calibration pairs. Each held-out lab was scored by refitting the recipe with that lab excluded. The recipe was selected on development data.
 
@@ -47,7 +47,7 @@ Opal v2 is a research tool. It is not for clinical use, and predicted hits need 
 ## Licences
 - **Code:** [GPL-3.0-only](LICENSE) (the repository LICENSE).
 - **Weights:** GPL-3.0-only. 10 of the 16 training labs of the default weights come from the SLKB deposit, which is GPL-3.0+.
-- The [feature attribution](src/data/ATTRIBUTION.md) records known source terms and unresolved provenance. The [third-party notices](THIRD_PARTY_NOTICES.md) cover training and example data.
+- The [feature attribution](src/data/ATTRIBUTION.md) records the research box's source and licence audit for all 84 features. The [third-party notices](THIRD_PARTY_NOTICES.md) cover training and example data.
 
 See the [third-party notices](THIRD_PARTY_NOTICES.md) and [ATTRIBUTION.md](src/data/ATTRIBUTION.md). The full record, including what did not work, is in the [model card](docs/model_card.md) and [build history](docs/build_history.md).
 
