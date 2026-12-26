@@ -7,14 +7,14 @@ Copyright (c) 2026 The Tiny Intelligence Project. This file records the licence 
 | Part | Licence | Facts |
 |---|---|---|
 | Code (`src/`, `tools/`, `tests/`, `examples/quickstart.py`) | **GPL-3.0-only**, the repository [LICENSE](LICENSE) | The repository licence covers the few-shot code. |
-| Weights (`src/weights/`) | **GPL-3.0-only**, the repository [LICENSE](LICENSE) | The default weights (`default.json`) are trained on 16 labs, 10 of which come from the SLKB data deposit (GPL-3.0+); the baseline weights (`baseline.json` and the ensemble members) are trained on 17, also 10 from SLKB. The repository marks the fitted artifact GPL-3.0-only. External feature provenance is still incomplete. The other labs are CC BY 4.0 or public GEO data (table below). |
+| Weights (`src/weights/`) | **GPL-3.0-only**, the repository [LICENSE](LICENSE) | The default weights (`default.json`) are trained on 16 labs, 10 of which come from the SLKB data deposit (GPL-3.0+); the baseline weights (`baseline.json` and the ensemble members) are trained on 17, also 10 from SLKB. The repository marks the fitted artifact GPL-3.0-only. The other labs are CC BY 4.0 or public GEO data (table below). |
 | Data files (`src/data/`, the example screen in `examples/`) | Their sources' terms | See [ATTRIBUTION.md](src/data/ATTRIBUTION.md) and the sections below. |
 
 **The MIT text the box shipped.** The original box build of the model included an MIT licence file (`Copyright (c) 2026 Arjun Vijay Prakash / The Tiny Intelligence Lab`). Its last line said that it covered the code only and that data files keep their sources' licences. That MIT claim is **not adopted** here, and the file is no longer in the tree.
 
 ## Data included or used
 
-Opal v2 uses 84 features, 17 built in and 67 optional. Missing external values are set to 0.0. [The public builder](tools/build_open_priors.py) produces 12 optional features. [Data attribution](src/data/ATTRIBUTION.md) identifies the shipped data files.
+The default weights use 84 features. Opal builds 17 from single-gene scores, the bundled pair priors and the DepMap cache, and zero-fills missing optional inputs. [The open-priors builder](tools/build_open_priors.py) computes 12 optional inputs. [The full feature builder](tools/build_c8_features.py) writes all 67 optional columns and implements 62 from user-downloaded sources. The yeast interaction and four UniProt annotation columns stay at zero. See the [data attribution](src/data/ATTRIBUTION.md) for shipped files.
 
 - **DepMap 24Q4 Public** (figshare+ 27993248, CC BY 4.0): z-scored gene-effect profiles, a gene mean and a common-essential flag in `depmap_24q4_features.npz`. This file is a release asset. It isn't stored in git or included in the package.
 - **STRING v12** (CC BY 4.0): scores of at least 700 in `gene_pair_priors.csv.gz`.
@@ -27,39 +27,43 @@ Opal-Bench, which training and the end-to-end check use, is maintained separatel
 
 ## Feature source inventory
 
-The first four rows cover the 17 built-in features. The remaining rows cover optional external inputs. The feature families with unresolved terms still require the original source releases and exact tables or checkpoints before redistribution compatibility can be established.
+The research box's provenance audit recorded the sources and licences below for all 84 default features. The first four rows cover the 17 built-in features. The remaining rows cover the 67 optional inputs, which default to zero when absent. Release identifiers are included where the audit records them.
 
-| Source or input family | Terms recorded in this repository | Features |
-|---|---|---|
+| Source and release | Licence recorded by the research box | Features |
+| --- | --- | --- |
 | Target-screen single-gene scores | User-supplied | `lo`, `hi` |
-| STRING v12 bundled score | CC BY 4.0 | `str7` |
-| Ensembl Compara bundled paralogue identity | Ensembl places no restrictions on use of the data | `par20`, `pid` |
-| DepMap 24Q4 Public, built-in | CC BY 4.0 | `dmcor`, `dmlo`, `dmhi`, `dmce`, `dm_gls`, `dm_abs_gls`, `dm_skew_lo`, `dm_q05_sum`, `dm_min_lo`, `dm_kurt_hi`, `dm_emb_cos`, `dm_cond_tail` |
-| STRING v12 extras | CC BY 4.0 | `str_comb`, `str_exp`, `str_db`, `str_aa`, `str_2hop_jacc`, `str_deg_lo`, `str_deg_hi`, `str_emb_cos` |
-| Ensembl Compara extras | Apache 2.0, as recorded in the existing attribution | `para_inv_fam`, `para_closest`, `para_min_id` |
-| Reactome | CC0 | `react_jacc`, `react_inv_sz` |
-| Gene Ontology Annotation, human | CC BY 4.0 | `go_bp_ic`, `go_cc_ic`, `go_mf_ic` |
-| Reactome and Gene Ontology Annotation | CC0 and CC BY 4.0 | `path_emb_cos` |
-| CORUM | CC BY 4.0 | `corum_any` |
-| BioGRID v5.0.264, human physical interactions | MIT | `bg_phys_cnt`, `bg_phys_ltp`, `bg_phys_aa`, `bg_phys_deg_lo` |
-| BioGRID v5.0.264, yeast SGA, with Alliance of Genome Resources orthology | MIT and CC BY 4.0 | `yeast_neg_gi` |
-| gnomAD v4.1 gene constraint | CC0 | `gn_loeuf_lo`, `gn_loeuf_hi`, `gn_pli_sum`, `gn_mis_lo`, `gn_mis_hi` |
-| UniProtKB human InterPro/Pfam and subcellular location | CC BY 4.0 | `ipr_jacc`, `ipr_ic`, `pfam_ic`, `subcell_jacc` |
-| PPI and essentiality | source and licence to be confirmed by the research box | `sh_ppi_n_ess05`, `sh_ppi_sum_neg`, `sh_ppi_n_ess08`, `sh_ppi_ess_jacc`, `sh_ppi_min_dep`, `sh_ppi_mean_dep`, `un_ppi_mean_dep` |
-| Graph diffusion and spectral similarity | source and licence to be confirmed by the research box | `diff_p2_cos`, `diff_p2`, `diff_ppr_cos`, `diff_ppr`, `comb_spec_cos` |
-| Dependency-derived priors | source and licence to be confirmed by the research box | `dm_abs_pcor`, `dm_pcor_05`, `dm_pcor_20`, `dm_w40`, `dm_w15`, `dm_clr_w15`, `dm_clr_pos` |
-| Learned embeddings | source and licence to be confirmed by the research box | `genept_wcos`, `genept_cos`, `gf_cos`, `scgpt_cos` |
-| Pathway and transcription-factor features | source and licence to be confirmed by the research box | `wikipw_ic`, `wikipw_jacc`, `tft_ic`, `hallmark_ic` |
-| Cytogenetic location | source and licence to be confirmed by the research box | `same_band`, `same_arm` |
-| Expression and dependency buffering | source and licence to be confirmed by the research box | `expr_coexp`, `expr_dep_buf_max`, `expr_dep_buf_mean`, `expr_lo`, `expr_hi`, `expr_abs_diff` |
+| STRING v12.0, bundled score | CC BY 4.0 | `str7` |
+| Ensembl Compara, bundled paralogue identity | Open / no restrictions | `par20`, `pid` |
+| DepMap Public 24Q4, built-in cache | CC BY 4.0 | `dmcor`, `dmlo`, `dmhi`, `dmce`, `dm_gls`, `dm_abs_gls`, `dm_skew_lo`, `dm_q05_sum`, `dm_min_lo`, `dm_kurt_hi`, `dm_emb_cos`, `dm_cond_tail` |
+| STRING v12.0, human protein links | CC BY 4.0 | `str_comb`, `str_exp`, `str_db`, `str_aa`, `str_2hop_jacc`, `str_deg_lo`, `str_deg_hi`, `str_emb_cos` |
+| Ensembl Compara, `hs_paralogs.tsv.gz` | Open / no restrictions | `para_inv_fam`, `para_closest`, `para_min_id` |
+| Reactome, `NCBI2Reactome_All_Levels.txt` | CC0 | `react_jacc`, `react_inv_sz` |
+| Gene Ontology Annotation, human, `goa_human.gaf.gz` | CC BY 4.0 | `go_bp_ic`, `go_cc_ic`, `go_mf_ic` |
+| Reactome + GOA Human | CC0 + CC BY 4.0 | `path_emb_cos` |
+| CORUM human complexes, `corum_human.txt` | CC BY 4.0 | `corum_any` |
+| BioGRID v5.0.264 Human Physical | MIT | `bg_phys_cnt`, `bg_phys_ltp`, `bg_phys_aa`, `bg_phys_deg_lo` |
+| BioGRID v5.0.264 Yeast SGA + Alliance of Genome Resources Orthology | MIT + CC BY 4.0 | `yeast_neg_gi` |
+| gnomAD v4.1 Constraint Metrics | CC0 | `gn_loeuf_lo`, `gn_loeuf_hi`, `gn_pli_sum`, `gn_mis_lo`, `gn_mis_hi` |
+| UniProtKB human InterPro, Pfam and subcellular location annotations | CC BY 4.0 | `ipr_jacc`, `ipr_ic`, `pfam_ic`, `subcell_jacc` |
+| STRING v12.0 + BioGRID v5.0.264 Human Physical + CORUM + DepMap Public 24Q4 | CC BY 4.0 + MIT | `sh_ppi_n_ess05`, `sh_ppi_sum_neg`, `sh_ppi_n_ess08`, `sh_ppi_ess_jacc`, `sh_ppi_min_dep`, `sh_ppi_mean_dep`, `un_ppi_mean_dep` |
+| STRING v12.0 + BioGRID v5.0.264 Human Physical + CORUM | CC BY 4.0 + MIT | `diff_p2_cos`, `diff_p2`, `diff_ppr_cos`, `diff_ppr`, `comb_spec_cos` |
+| DepMap Public 24Q4, `CRISPRGeneEffect.csv` via the cache | CC BY 4.0 | `dm_abs_pcor`, `dm_pcor_05`, `dm_pcor_20`, `dm_w40`, `dm_w15`, `dm_clr_w15`, `dm_clr_pos` |
+| GenePT (Chen & Zou 2024, Zenodo 10833191), `GPT_3_5_gene_embeddings.pickle` | MIT (code) / CC BY 4.0 (Zenodo deposit) | `genept_wcos`, `genept_cos` |
+| Geneformer V2-104M, `ctheodoris/Geneformer`, `V2-104M.safetensors` | Apache-2.0 | `gf_cos` |
+| scGPT whole-human checkpoint (Cui et al. 2024, `bowang-lab/scGPT`), `tdc.safetensors` | MIT | `scgpt_cos` |
+| MSigDB v2026.1.Hs WikiPathways, `c2.cp.wikipathways.v2026.1.Hs.symbols.gmt` | CC BY 4.0 / CC0 | `wikipw_ic`, `wikipw_jacc` |
+| MSigDB v2026.1.Hs TF Targets, `c3.tft.v2026.1.Hs.symbols.gmt` | CC BY 4.0 | `tft_ic` |
+| MSigDB v2026.1.Hs Hallmark, `h.all.v2026.1.Hs.symbols.gmt` | CC BY 4.0 | `hallmark_ic` |
+| MSigDB v2026.1.Hs Positional Gene Sets, `c1.all.v2026.1.Hs.symbols.gmt` | CC BY 4.0 (HGNC/NCBI public domain) | `same_band`, `same_arm` |
+| DepMap Public 24Q4, `OmicsExpressionProteinCodingGenesTPMLogp1.csv` and `CRISPRGeneEffect.csv` | CC BY 4.0 | `expr_coexp`, `expr_dep_buf_max`, `expr_dep_buf_mean`, `expr_lo`, `expr_hi`, `expr_abs_diff` |
 
 ## Training and data source licences
 Rechecked 2026-11-25 IST from primary records.
 Checked through the Europe PMC REST API (article licence field), the figshare and Zenodo APIs (deposit licence), STRING's licensing page and the Ensembl disclaimer. The query script and raw responses are not shipped.
 
-"Raw" means the published counts or phenotype tables. "Derived" means opal-bench's harmonised lab-level table and anything trained on it. Where an article licence and a data-deposit licence disagree, the **stricter** one is applied.
+"Raw" means the published counts or phenotype tables. "Derived" means Opal-Bench's harmonised lab-level table and anything trained on it. Where an article licence and a data-deposit licence disagree, the **stricter** one is applied.
 
-| Source (opal-bench id) | Primary record checked | Licence found | Redistribute raw / derived table? | Derivatives + commercial OK? | In opal-bench | In public baseline weights |
+| Source (Opal-Bench id) | Primary record checked | Licence found | Redistribute raw / derived table? | Derivatives + commercial OK? | In Opal-Bench | In public baseline weights |
 |---|---|---|---|---|---|---|
 | WONG16, SHEN17, NAJM18, ZHAO18, HORLBECK18, THOMPSON21, DIEHL21, PARRISH21, ITO21, TANG22 (via SLKB) | figshare 10.6084/m9.figshare.22902839 (SLKB deposited data) | **GPL-3.0+** (data deposit). The SLKB paper (NAR 2024) is CC BY-NC; individual articles vary (e.g. Parrish 2021 Cell Rep CC BY-NC-ND; Thompson 2021 Nat Commun CC BY) | yes, under GPL-3.0+ with attribution | yes (copyleft) | shipped | yes |
 | CHYMERA20 | GEO GSE144281 (Gonatopoulos-Pournatzis 2020, Nat Biotechnol) | GEO public data: NCBI places no restrictions (submitters may claim rights; none stated) | yes | yes | shipped | yes |
@@ -79,6 +83,6 @@ Checked through the Europe PMC REST API (article licence field), the figshare an
 **Summary**
 - **17 labs ship as data:** 15 shipped before, plus DEDE20 and SLC25, upgraded after the recheck. Together that is 334,669 lab-level pairs, plus the SHEN26 fresh table.
 - **Excluded script-only labs** are ABBVIE25, KLINGBEIL24, SCHEMATIC25, DU17 and HAN17. Their data were excluded from the redistributed weights. The previous source audit applied the stricter terms when the article and linked deposit disagreed.
-- The 9-feature baseline uses the 17 shipped labs. The default weights use 16 of them, excluding BURGOLD25. [The usage guide](docs/usage.md#retrain-the-weights) gives the baseline retraining command. The default ensemble’s training code is outside this repository.
-- The weights contain fitted values. The SLKB deposit terms are GPL-3.0+. For the default weights, the research box still needs to confirm whether the source terms for every external feature permit redistribution of fitted weights under GPL-3.0-only.
+- The 9-feature baseline uses the 17 shipped labs. The default weights use 16 of them, excluding BURGOLD25. [The usage guide](docs/usage.md#retrain-the-weights) gives the commands for both trainers.
+- The weights contain fitted values. The SLKB deposit terms are GPL-3.0+. The feature inventory records the research box's audit of the sources used for the default weights.
 - Not legal advice: the licences are recorded as found on 2026-11-25.
