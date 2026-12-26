@@ -1,0 +1,31 @@
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    # Inference must keep working with numpy and pandas only. The DepMap cache is a release asset,
+    # not in git, so the quickstart and the end-to-end check do not run here.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.11', '3.12']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install numpy pandas pytest build
+      - run: python -m pytest tests -q
+      - run: python tools/check_release.py
+      - run: python -m build --outdir release-dist
+      - run: python tools/check_release.py --artifacts release-dist
+      # The wheel must load its own weights and priors outside the checkout.
+      - run: python -m pip install --no-index --no-deps --find-links release-dist opal-research
+      - run: python -c "import os; from opal.fewshot import Opal, PairPriors, WEIGHTS_DIR; PairPriors.load(); print(Opal.from_json(os.path.join(WEIGHTS_DIR, 'default.json')).n_params())"
+        working-directory: ${{ runner.temp }}
