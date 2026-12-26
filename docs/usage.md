@@ -37,7 +37,7 @@ The wheel holds the code, the weights and the gene-pair priors. It has no exampl
 
 ## Get the DepMap cache
 
-The default model needs `depmap_24q4_features.npz` (78 MB). It is not in git, the wheel or the source distribution.
+The default model needs the `depmap_24q4_features.npz` release asset. It is 78,067,508 bytes and is distributed with the release.
 
 1. **Get the file.** Download it from the Opal v2 [release](https://github.com/TheTinyIntelLab/opal/releases) once it is published. Or rebuild it: download `CRISPRGeneEffect.csv` and `CRISPRInferredCommonEssentials.csv` from DepMap 24Q4 (figshare+ 27993248, CC BY 4.0), then run this from a checkout:
 
@@ -63,7 +63,9 @@ The default model needs `depmap_24q4_features.npz` (78 MB). It is not in git, th
    c9a66d8ce7af29823a9b4b142e6273c3138683c6ddd6b42cfa3815c67c7fb463
    ```
 
-   A file you rebuilt can have a different hash and still hold the same arrays, because the hash also depends on the numpy and zlib versions. The [end-to-end check](#check-the-installation) tests its contents.
+   If the cache is missing, `quickstart` and `check` stop with a message that includes the rebuild command above.
+
+   The `quickstart` and `check` commands verify the release hash. A locally rebuilt archive can hold the same arrays but have a different hash because compression depends on the NumPy and zlib versions. The [Python API](#predict-your-own-screen) can load the rebuilt file directly.
 
 ## Run the example
 
@@ -115,15 +117,37 @@ Calibrate separately for each cell line. The shared weights do not change.
 
 ## Optional external features
 
-The default weights use 84 features. The 17 built-in features come from single-gene scores, the bundled pair priors and the DepMap cache. The 67 optional external features default to 0.0 when absent. `tools/build_open_priors.py` builds 12 of the 67. The research-box evaluations used all 84 features. The out-of-the-box setting with only the built-in features was unscored. The [feature attribution](../src/data/ATTRIBUTION.md) lists documented sources and unresolved provenance.
+The default weights use 84 features. Opal builds 17 from single-gene scores, the bundled pair priors and the DepMap cache, and zero-fills missing optional inputs. [The open-priors builder](../tools/build_open_priors.py) computes 12 optional inputs. [The full feature builder](../tools/build_c8_features.py) writes all 67 optional columns and implements 62 from user-downloaded sources. The yeast interaction and four UniProt annotation columns stay at zero. The research box recorded this leave-one-lab-out ablation on clean16. It was not re-run in this repository.
 
-Supply any separately prepared features through the same table. The builder accepts the public inputs listed in its header.
+Errors are MSE relative to MID. Baseline ratios, lab wins and worst-lab ratios use the 9-feature baseline. GM denotes geometric mean. The full-feature row uses the research box's inputs. The checkout's builder leaves five optional columns at zero, so it cannot reproduce that tier on its own.
 
-```bash
-python tools/build_open_priors.py pairs.csv RAW_DIR external.csv.gz     # pairs.csv has columns a, b
-```
+| Setting | Populated / zero-filled | Clean k = 5–50 | Clean vs baseline | 10% corruption | Corrupted vs baseline | Lab wins | Worst lab vs baseline | k = 0 original GM / max |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| Built-in only | 17 / 67 | 0.4986 | 0.9493× | 0.5432 | 0.8388× | 10/16 | HARLE25 1.1507× | 0.9973 / 1.0050 |
+| With open priors | 29 / 55 | 0.4953 | 0.9430× | 0.5392 | 0.8327× | 11/16 | HARLE25 1.1238× | 0.9955 / 1.0022 |
+| Full features | 84 / 0 | 0.4297 | 0.8181× | 0.4712 | 0.7276× | 13/16 | SLC25 1.0121× | 0.9855 / 1.0000 |
+
+At k = 0, sign flips and a +1.5 shift gave GM and maximum MSE ratios of 1.0000 at the displayed precision for all tiers. With 3× scaling, GM / max was 0.9991 / 1.0016, 0.9985 / 1.0006 and 0.9877 / 1.0000, respectively.
+
+1. **Use the 17 built-in features.** Follow the prediction example with the DepMap cache and bundled priors. The remaining inputs stay at zero.
+2. **Add 12 open priors for 29 inputs.** Download the BioGRID, gnomAD, CORUM and Reactome files listed in the [builder header](../tools/build_open_priors.py) to `RAW_DIR`. Run the builder with a CSV containing gene-symbol columns `a` and `b`.
+
+   ```bash
+   python tools/build_open_priors.py pairs.csv RAW_DIR external.csv.gz
+   ```
+
+3. **Build the external table and supply the remaining features.** Use the raw files and embedding checkpoints listed in the [full builder header](../tools/build_c8_features.py). The sparse graph features also require SciPy. Put the checkpoint files and their accompanying mappings under `EMB_DIR`. The `--emb-dir` argument is optional, and leaving it out zero-fills the embedding columns. See the [feature attribution](../src/data/ATTRIBUTION.md) for the research box's source and licence inventory.
+
+   ```bash
+   python tools/build_c8_features.py --pairs pairs.csv --raw-dir RAW_DIR --emb-dir EMB_DIR --out external.csv.gz
+   ```
+
+   The 84-feature tier also needs separately prepared values for `yeast_neg_gi`, `ipr_jacc`, `ipr_ic`, `pfam_ic` and `subcell_jacc`. Add them to the external table by pair key. The research-box score used its full feature table.
+
+Load either builder's output, or a separately prepared feature table, by its sorted pair key.
+
 ```python
-external = pd.read_csv("external.csv.gz", index_col="key")             # key = 'a|b', sorted
+external = pd.read_csv("external.csv.gz", index_col="key")  # key = 'a|b', sorted
 X = model.featurize(screen, priors.for_pairs(screen.a, screen.b), depmap=depmap, external=external)
 ```
 
@@ -136,7 +160,7 @@ X = model.featurize(screen, priors.for_pairs(screen.a, screen.b), depmap=depmap,
 
 `model.calibrate(None)` selects zero-shot prediction. With no measured pairs, Opal v2 returns MID (`lo + 0.5 * hi`) except on left-skewed depletion screens, where it adds a bounded epistasis correction. `technology="CRISPRi"` selects the CRISPRi prior centre.
 
-Featurize the entire screen first. The epistasis score is centred over those pairs and the fraction marked `par20` controls the mixture of paralogue and general priors for the KO path. Matching that fraction to the research pipeline still needs confirmation.
+Pass the whole screen to `featurize` so it can centre epistasis scores across all pairs. The research box established that `para_frac`, which controls the KO prior mixture, is the mean of the paralogue flag `par20` over that screen.
 
 The 9-feature single-tree baseline is still available as `src/weights/baseline.json`. Loaded with `Opal.from_json`, it gives the older class, which also offers `calibration="classic"` (the original calibration), `tukey=None` (disable Tukey reweighting), and `crispri_centre=True` (a separate CRISPRi prior centre, a dev candidate, unconfirmed, n = 3 labs). `OpalEnsemble` averages the baseline with the optional seed models in `src/weights/ensemble/`; it is not the default, because its advantage on development data held on only 1 of 10 seed sets.
 
@@ -175,7 +199,20 @@ It prints `E2E PASS` when every value agrees within a relative tolerance of 1e-6
 
 ## Retrain the weights
 
-This retrains the 9-feature baseline recipe. The training code for the default ensemble is outside this repository. Retraining needs scikit-learn, the DepMap cache and a prepared Opal-Bench checkout.
+### Default weights
+
+The research box reports that the following command reproduces `src/weights/default.json` bit-for-bit using the 16 clean16 labs. The training cache is not included, so the command was not re-run in this repository.
+
+```bash
+python -m pip install numpy pandas scikit-learn lightgbm
+python tools/train_c8.py --cache clean16_cache_84.pkl --out src/weights/default.json
+```
+
+The [trainer](../tools/train_c8.py) reads a trusted pickle containing `labs` (the exact clean16 lab IDs), `features_84` (feature names in model order), and `data` (a mapping with `data[lab]["D"]` as the pandas DataFrame for each lab). Each frame contains `a`, `b`, `sa`, `sb`, `y`, `lo`, `hi`, `MID`, `ADD`, `par20`, `epi_std` and all model features. Use the default seed offset and set `--out` to a separate path if you want to compare the generated file with the shipped one.
+
+### 9-feature baseline
+
+Retraining the baseline needs scikit-learn, the DepMap cache and a prepared Opal-Bench checkout.
 
 ```bash
 mkdir weights_local
