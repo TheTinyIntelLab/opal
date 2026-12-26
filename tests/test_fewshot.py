@@ -288,6 +288,33 @@ def test_external_builder_reads_release_cache_schema(tmp_path):
     np.testing.assert_array_equal(features.loc["G0|MISSING"].to_numpy(), 0.0)
 
 
+def test_external_builder_accepts_both_genept_files(tmp_path):
+    import pickle
+
+    builder = load_tool("build_c8_features")
+    assert builder.find_genept(tmp_path) is None
+    rng = np.random.default_rng(5)
+    genes = [f"G{i}" for i in range(40)]
+    vectors = {g: rng.normal(size=16).tolist() for g in genes}
+    pairs = pd.DataFrame({"a": genes[:20], "b": genes[20:]})
+    results = {}
+    for name in ("GenePT_gene_embedding_ada_text.pickle", "GPT_3_5_gene_embeddings.pickle"):
+        folder = tmp_path / name.split(".")[0]
+        (folder / "genept").mkdir(parents=True)
+        with open(folder / "genept" / name, "wb") as handle:
+            pickle.dump(vectors, handle)
+        assert builder.find_genept(folder) == str(folder / "genept" / name)
+        results[name] = builder.build_all_67(pairs, tmp_path / "raw", folder)
+    a, b = results.values()
+    assert np.abs(a["genept_cos"].to_numpy()).sum() > 0.0
+    pd.testing.assert_frame_equal(a, b)
+    both = tmp_path / "both"
+    (both / "genept").mkdir(parents=True)
+    for name in builder.GENEPT_FILES:
+        (both / "genept" / name).write_bytes(b"")
+    assert builder.find_genept(both).endswith("GPT_3_5_gene_embeddings.pickle")
+
+
 def test_release_trainer_cohort():
     with patch.dict(sys.modules, {"sklearn": None, "lightgbm": None}):
         trainer = load_tool("train_c8")

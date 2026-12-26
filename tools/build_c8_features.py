@@ -33,7 +33,9 @@ Expected open-licence inputs in --raw-dir:
 Expected open-licence embedding checkpoints in --emb-dir (optional):
   - geneformer/V2-104M.safetensors + gene_name_id_dict_gc104M.pkl + token_dictionary_gc104M.pkl (Apache-2.0)
   - scgpt/tdc.safetensors + vocab.json       (MIT)
-  - genept/GPT_3_5_gene_embeddings.pickle    (MIT / Zenodo CC BY 4.0)
+  - genept/GPT_3_5_gene_embeddings.pickle    (GenePT v0, Zenodo 10030426, CC BY 4.0)
+    or genept/GenePT_gene_embedding_ada_text.pickle (GenePT v2, Zenodo 10833191, CC BY 4.0);
+    the v0 file name is preferred when both are present
 
 Usage:
   python tools/build_c8_features.py --pairs PAIRS.csv --raw-dir RAW_DIR [--emb-dir EMB_DIR] --out priors_67.csv.gz
@@ -163,6 +165,18 @@ def _load_gene_info(raw_dir: str):
                 if dbx.startswith("Ensembl:ENSG"):
                     ensg_to_sym[dbx[8:]] = sym
     return entrez_to_sym, ensg_to_sym
+
+
+GENEPT_FILES = ("GPT_3_5_gene_embeddings.pickle", "GenePT_gene_embedding_ada_text.pickle")
+
+
+def find_genept(emb_dir):
+    """Path of the GenePT embedding file in emb_dir/genept, or None. Accepts the v0 and v2 file names, v0 first."""
+    for name in GENEPT_FILES:
+        path = os.path.join(emb_dir, "genept", name)
+        if os.path.exists(path):
+            return path
+    return None
 
 
 def _chunked(fn, n, chunk=10000):
@@ -697,8 +711,8 @@ def build_all_67(pairs_df: pd.DataFrame, raw_dir: str, emb_dir: str | None = Non
             out["scgpt_cos"], _ = _emb_pair_feats(E, v, ia, ib, 5)
             built_groups.append("scGPT(1)")
 
-        gpt_p = os.path.join(emb_dir, "genept", "GPT_3_5_gene_embeddings.pickle")
-        if os.path.exists(gpt_p):
+        gpt_p = find_genept(emb_dir)
+        if gpt_p is not None:
             with open(gpt_p, "rb") as f:
                 # Only unpickle files downloaded from the official GenePT source.
                 gd = pickle.load(f)
