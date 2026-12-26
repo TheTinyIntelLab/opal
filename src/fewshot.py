@@ -486,7 +486,7 @@ def default_calibrate_and_predict(st, g1c, g2c, g1e, g2e, Z4c, Z4e, midc, mide, 
 class OpalDefault:
     """The default Opal v2 model. Same workflow as Opal:  X = featurize(screen, priors, depmap) -> calibrate(measured) -> predict / interval.
     Featurize the whole screen together with a DepMapFeatures object so the epistasis score is centred across all pairs.
-    Featurize assumes para_frac is the mean of par20 over the whole screen. This assumption still needs confirmation against the research code.
+    As in the research code, para_frac is the mean of the paralog flag par20 over the screen passed to featurize.
     It builds the 17 built-in features (lo, hi, STRING >= 700, paralog >= 20 / identity, 4 DepMap features, 8 extended DepMap features). The other 67 features
     come from optional external open-licence tables (tools/build_open_priors.py builds 12 of them): pass them as external=DataFrame indexed by key ('a|b', sorted) with any of
     EXTERNAL_FEATURES as columns; every column that is missing is 0.0. The reported gains were measured with all 84 features; without the external tables the model runs on the 17 built-in ones."""
