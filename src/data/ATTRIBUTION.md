@@ -23,7 +23,7 @@ The research box's provenance audit recorded the sources and licences below for 
 | Reactome, `NCBI2Reactome_All_Levels.txt` | CC0 | `react_jacc`, `react_inv_sz` |
 | Gene Ontology Annotation, human, `goa_human.gaf.gz` | CC BY 4.0 | `go_bp_ic`, `go_cc_ic`, `go_mf_ic` |
 | Reactome + GOA Human | CC0 + CC BY 4.0 | `path_emb_cos` |
-| CORUM human complexes, `corum_human.txt` | CC BY 4.0 | `corum_any` |
+| CORUM human complexes, `corum_human.txt` | CC BY 4.0 per the CORUM 2022 and 2024 papers; the website About page still shows a 2018 CC BY-NC 4.0 notice (see THIRD_PARTY_NOTICES.md, provenance notes) | `corum_any` |
 | BioGRID v5.0.264 Human Physical | MIT | `bg_phys_cnt`, `bg_phys_ltp`, `bg_phys_aa`, `bg_phys_deg_lo` |
 | BioGRID v5.0.264 Yeast SGA + Alliance of Genome Resources Orthology | MIT + CC BY 4.0 | `yeast_neg_gi` |
 | gnomAD v4.1 Constraint Metrics | CC0 | `gn_loeuf_lo`, `gn_loeuf_hi`, `gn_pli_sum`, `gn_mis_lo`, `gn_mis_hi` |
@@ -31,10 +31,10 @@ The research box's provenance audit recorded the sources and licences below for 
 | STRING v12.0 + BioGRID v5.0.264 Human Physical + CORUM + DepMap Public 24Q4 | CC BY 4.0 + MIT | `sh_ppi_n_ess05`, `sh_ppi_sum_neg`, `sh_ppi_n_ess08`, `sh_ppi_ess_jacc`, `sh_ppi_min_dep`, `sh_ppi_mean_dep`, `un_ppi_mean_dep` |
 | STRING v12.0 + BioGRID v5.0.264 Human Physical + CORUM | CC BY 4.0 + MIT | `diff_p2_cos`, `diff_p2`, `diff_ppr_cos`, `diff_ppr`, `comb_spec_cos` |
 | DepMap Public 24Q4, `CRISPRGeneEffect.csv` via the cache | CC BY 4.0 | `dm_abs_pcor`, `dm_pcor_05`, `dm_pcor_20`, `dm_w40`, `dm_w15`, `dm_clr_w15`, `dm_clr_pos` |
-| GenePT (Chen & Zou 2024, Zenodo 10833191), `GPT_3_5_gene_embeddings.pickle` | MIT (code) / CC BY 4.0 (Zenodo deposit) | `genept_wcos`, `genept_cos` |
+| GenePT (Chen & Zou 2024), v0 `GPT_3_5_gene_embeddings.pickle` (Zenodo 10030426) or v2 `GenePT_gene_embedding_ada_text.pickle` (Zenodo 10833191) | MIT (code) / CC BY 4.0 (Zenodo deposits); embeddings generated with OpenAI `text-embedding-ada-002` (see THIRD_PARTY_NOTICES.md, provenance notes) | `genept_wcos`, `genept_cos` |
 | Geneformer V2-104M, `ctheodoris/Geneformer`, `V2-104M.safetensors` | Apache-2.0 | `gf_cos` |
-| scGPT whole-human checkpoint (Cui et al. 2024, `bowang-lab/scGPT`), `tdc.safetensors` | MIT | `scgpt_cos` |
-| MSigDB v2026.1.Hs WikiPathways, `c2.cp.wikipathways.v2026.1.Hs.symbols.gmt` | CC BY 4.0 / CC0 | `wikipw_ic`, `wikipw_jacc` |
+| scGPT whole-human checkpoint (Cui et al. 2024, `bowang-lab/scGPT`), `tdc.safetensors` | MIT, as listed by the repository, Zenodo, PyPI and the CZI Virtual Cells Platform; the checkpoint folder has no separate weights licence file (see THIRD_PARTY_NOTICES.md, provenance notes) | `scgpt_cos` |
+| MSigDB v2026.1.Hs WikiPathways, `c2.cp.wikipathways.v2026.1.Hs.symbols.gmt` | CC BY 4.0 / CC0 (MSigDB terms, see THIRD_PARTY_NOTICES.md, provenance notes) | `wikipw_ic`, `wikipw_jacc` |
 | MSigDB v2026.1.Hs TF Targets, `c3.tft.v2026.1.Hs.symbols.gmt` | CC BY 4.0 | `tft_ic` |
 | MSigDB v2026.1.Hs Hallmark, `h.all.v2026.1.Hs.symbols.gmt` | CC BY 4.0 | `hallmark_ic` |
 | MSigDB v2026.1.Hs Positional Gene Sets, `c1.all.v2026.1.Hs.symbols.gmt` | CC BY 4.0 (HGNC/NCBI public domain) | `same_band`, `same_arm` |

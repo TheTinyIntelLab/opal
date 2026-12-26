@@ -40,7 +40,7 @@ The research box's provenance audit recorded the sources and licences below for 
 | Reactome, `NCBI2Reactome_All_Levels.txt` | CC0 | `react_jacc`, `react_inv_sz` |
 | Gene Ontology Annotation, human, `goa_human.gaf.gz` | CC BY 4.0 | `go_bp_ic`, `go_cc_ic`, `go_mf_ic` |
 | Reactome + GOA Human | CC0 + CC BY 4.0 | `path_emb_cos` |
-| CORUM human complexes, `corum_human.txt` | CC BY 4.0 | `corum_any` |
+| CORUM human complexes, `corum_human.txt` | CC BY 4.0 per the CORUM 2022 and 2024 papers; the website About page still shows a 2018 CC BY-NC 4.0 notice (see provenance notes below) | `corum_any` |
 | BioGRID v5.0.264 Human Physical | MIT | `bg_phys_cnt`, `bg_phys_ltp`, `bg_phys_aa`, `bg_phys_deg_lo` |
 | BioGRID v5.0.264 Yeast SGA + Alliance of Genome Resources Orthology | MIT + CC BY 4.0 | `yeast_neg_gi` |
 | gnomAD v4.1 Constraint Metrics | CC0 | `gn_loeuf_lo`, `gn_loeuf_hi`, `gn_pli_sum`, `gn_mis_lo`, `gn_mis_hi` |
@@ -48,14 +48,23 @@ The research box's provenance audit recorded the sources and licences below for 
 | STRING v12.0 + BioGRID v5.0.264 Human Physical + CORUM + DepMap Public 24Q4 | CC BY 4.0 + MIT | `sh_ppi_n_ess05`, `sh_ppi_sum_neg`, `sh_ppi_n_ess08`, `sh_ppi_ess_jacc`, `sh_ppi_min_dep`, `sh_ppi_mean_dep`, `un_ppi_mean_dep` |
 | STRING v12.0 + BioGRID v5.0.264 Human Physical + CORUM | CC BY 4.0 + MIT | `diff_p2_cos`, `diff_p2`, `diff_ppr_cos`, `diff_ppr`, `comb_spec_cos` |
 | DepMap Public 24Q4, `CRISPRGeneEffect.csv` via the cache | CC BY 4.0 | `dm_abs_pcor`, `dm_pcor_05`, `dm_pcor_20`, `dm_w40`, `dm_w15`, `dm_clr_w15`, `dm_clr_pos` |
-| GenePT (Chen & Zou 2024, Zenodo 10833191), `GPT_3_5_gene_embeddings.pickle` | MIT (code) / CC BY 4.0 (Zenodo deposit) | `genept_wcos`, `genept_cos` |
+| GenePT (Chen & Zou 2024), v0 `GPT_3_5_gene_embeddings.pickle` (Zenodo 10030426) or v2 `GenePT_gene_embedding_ada_text.pickle` (Zenodo 10833191) | MIT (code) / CC BY 4.0 (Zenodo deposits); embeddings generated with OpenAI `text-embedding-ada-002` (see provenance notes below) | `genept_wcos`, `genept_cos` |
 | Geneformer V2-104M, `ctheodoris/Geneformer`, `V2-104M.safetensors` | Apache-2.0 | `gf_cos` |
-| scGPT whole-human checkpoint (Cui et al. 2024, `bowang-lab/scGPT`), `tdc.safetensors` | MIT | `scgpt_cos` |
-| MSigDB v2026.1.Hs WikiPathways, `c2.cp.wikipathways.v2026.1.Hs.symbols.gmt` | CC BY 4.0 / CC0 | `wikipw_ic`, `wikipw_jacc` |
+| scGPT whole-human checkpoint (Cui et al. 2024, `bowang-lab/scGPT`), `tdc.safetensors` | MIT, as listed by the repository, Zenodo, PyPI and the CZI Virtual Cells Platform; the checkpoint folder has no separate weights licence file (see provenance notes below) | `scgpt_cos` |
+| MSigDB v2026.1.Hs WikiPathways, `c2.cp.wikipathways.v2026.1.Hs.symbols.gmt` | CC BY 4.0 / CC0 (MSigDB terms, see provenance notes below) | `wikipw_ic`, `wikipw_jacc` |
 | MSigDB v2026.1.Hs TF Targets, `c3.tft.v2026.1.Hs.symbols.gmt` | CC BY 4.0 | `tft_ic` |
 | MSigDB v2026.1.Hs Hallmark, `h.all.v2026.1.Hs.symbols.gmt` | CC BY 4.0 | `hallmark_ic` |
 | MSigDB v2026.1.Hs Positional Gene Sets, `c1.all.v2026.1.Hs.symbols.gmt` | CC BY 4.0 (HGNC/NCBI public domain) | `same_band`, `same_arm` |
 | DepMap Public 24Q4, `OmicsExpressionProteinCodingGenesTPMLogp1.csv` and `CRISPRGeneEffect.csv` | CC BY 4.0 | `expr_coexp`, `expr_dep_buf_max`, `expr_dep_buf_mean`, `expr_lo`, `expr_hi`, `expr_abs_diff` |
+
+### Provenance notes
+
+The research box recorded these details from the upstream pages. They were not re-checked in this repository. No data or embeddings from these sources are redistributed here; the repository ships only the fitted tree weights and the code that builds the features.
+
+- **MSigDB v2026.1.Hs** (`wikipw_ic`, `wikipw_jacc`, `tft_ic`, `hallmark_ic`, `same_band`, `same_arm`). The [MSigDB licence terms](https://www.gsea-msigdb.org/gsea/msigdb_license_terms.jsp) place v2022.1 and later under CC BY 4.0. Extra restrictions apply only to KEGG_LEGACY, KEGG_MEDICUS (CC BY-SA 4.0) and BIOCARTA. Opal v2 uses none of those subcollections, only C1, C2:CP:WIKIPATHWAYS, C3:TFT and H.
+- **GenePT** (`genept_cos`, `genept_wcos`). The research box trained `src/weights/default.json` on GenePT v0 (`GPT_3_5_gene_embeddings.pickle`, Zenodo 10030426, CC BY 4.0). GenePT v2 (`GenePT_gene_embedding_ada_text.pickle`, Zenodo 10833191, CC BY 4.0) provides the equivalent `text-embedding-ada-002` embeddings of NCBI Gene summaries, with a slightly expanded gene list. The upstream embeddings were generated through OpenAI's `text-embedding-ada-002` API. `tools/build_c8_features.py` accepts either file name and prefers the v0 name when both are present.
+- **scGPT** (`scgpt_cos`). The `bowang-lab/scGPT` repository, Zenodo 10466117, the PyPI package and the CZI Virtual Cells Platform all list the MIT licence. The downloaded whole-human checkpoint folder itself does not ship a separate weights licence file.
+- **CORUM** (`corum_any` and the CORUM edges in the combined protein-interaction graph). The sources disagree. The CORUM 2022 and 2024 *Nucleic Acids Research* papers ([doi:10.1093/nar/gkac1015](https://doi.org/10.1093/nar/gkac1015), [doi:10.1093/nar/gkae1033](https://doi.org/10.1093/nar/gkae1033)) state that downloads are under CC BY 4.0. The [CORUM About page](https://mips.helmholtz-munich.de/corum/about) retains a 2018 notice stating CC BY-NC 4.0.
 
 ## Training and data source licences
 Rechecked 2026-11-25 IST from primary records.
@@ -76,7 +85,7 @@ Checked through the Europe PMC REST API (article licence field), the figshare an
 | SHEN26 (fresh confirmation screen) | Shen 2026, Natl Sci Rev, PMC13715443 (10.1093/nsr/nwag565) | **CC BY 4.0** | yes | yes | shipped as data/fresh (not in training) | not trained on |
 | DepMap 24Q4 Public | figshare+ 27993248 | **CC BY 4.0** | yes (a z-scored derivative ships as depmap_24q4_features.npz) | yes | — | input features |
 | STRING v12 | string-db.org licensing page | attribution-only licence covering data files and scores; commercial use allowed ("CC BY" terms) | yes | yes | priors | input features |
-| Reactome, GOA (human), CORUM, BioGRID v5.0.264 (human physical; yeast SGA), Alliance orthology, gnomAD v4.1, UniProtKB | the resources' licence pages, as listed in the headers of tools/build_open_priors.py | CC0 (Reactome, gnomAD); CC BY 4.0 (GOA, CORUM, Alliance, UniProtKB); MIT (BioGRID) | yes | yes | — | optional input features of the default weights |
+| Reactome, GOA (human), CORUM, BioGRID v5.0.264 (human physical; yeast SGA), Alliance orthology, gnomAD v4.1, UniProtKB | the resources' licence pages, as listed in the headers of tools/build_open_priors.py | CC0 (Reactome, gnomAD); CC BY 4.0 (GOA, CORUM, Alliance, UniProtKB); MIT (BioGRID). CORUM's sources disagree; see the provenance notes above | yes | yes | — | optional input features of the default weights |
 | Ensembl Compara (paralogues) | ensembl.org legal disclaimer | "no restrictions on access to, or use of, the data" | yes | yes | priors | input features |
 | NCBI gene_info (symbol synonyms) | NCBI | public domain (US government work) | yes | yes | synonyms table | symbol mapping |
 
