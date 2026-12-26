@@ -1,6 +1,6 @@
 # Replication of Opal v2 (2.0.0)
 
-The release checkout verifies the [84-feature default](#default-weights-the-84-feature-tree-ensemble) against frozen reference outputs and reproduces the public checks for the 9-feature baseline. The full-feature research evaluations and the restricted-cohort checks require the research environment.
+The release checkout verifies the [84-feature default](#default-weights-the-84-feature-tree-ensemble) against frozen reference outputs and reproduces the public checks for the 9-feature baseline. The restricted-cohort checks require the research environment.
 
 ## What replicated
 
@@ -15,7 +15,7 @@ The release checkout verifies the [84-feature default](#default-weights-the-84-f
 | Memory and CPU, 9-feature baseline | about 283 MiB peak, about 1.4 s | 290.4 MiB peak, 1.02 s | consistent (different memory counters) |
 | Quickstart, 9-feature baseline | no recorded value | 20 measured → 745 predicted; ratio 0.880; interval coverage 0.966 | runs |
 | Quickstart, 84-feature default | one illustrative draw | 20 measured pairs, 745 predicted pairs, ratio 0.854 and interval coverage 0.962 | runs |
-| Memory and CPU, 84-feature default | Cycle 8 box footprint in the [summary](recorded_results/cycle8_summary.json) | 1,333.3 MiB peak working set, 15.88 s CPU | Windows end-to-end run |
+| Memory and CPU, 84-feature default | Research-box footprint in the [summary](recorded_results/cycle8_summary.json) | 1,333.3 MiB peak working set, 15.88 s CPU | Windows end-to-end run |
 | DepMap cache | sha256 `d0dc217b…` | sha256 `c9a66d8c…` | all four arrays byte-identical; only the zlib container differs |
 
 ## What could not be replicated
@@ -25,11 +25,11 @@ The release checkout verifies the [84-feature default](#default-weights-the-84-f
   - **What does hold:** all 60 folds and their sizes match, and every fold uses the 4-parameter fallback.
   - **Why the ratios differ:** the two tables hold the same pairs with different values. The whole gap is this table difference; the training pool plays no part, because task b trains only on the held-out lab's own pairs. Details in [Task b data: resolved](#task-b-data-resolved).
 
-- **Cycle 8 research-box evaluations.** The full feature inputs and training harness are outside the repository. See [replication limits for the default weights](#default-weights-the-84-feature-tree-ensemble).
+- **Default-model research evaluations.** The research evaluation harness and full feature inputs are outside the repository. See [replication limits for the default weights](#default-weights-the-84-feature-tree-ensemble).
 
 ## Files
 
-- The [Cycle 8 summary](recorded_results/cycle8_summary.json), [frozen hash lock](recorded_results/FROZEN_C8.sha256) and [footprint](recorded_results/footprint.jsonl) record the default evaluation, artifact digests and local resource measurements.
+- The [default evaluation summary](recorded_results/cycle8_summary.json), [frozen hash lock](recorded_results/FROZEN_C8.sha256), [feature ablation](recorded_results/oob_feature_ablation.json) and [footprint](recorded_results/footprint.jsonl) record the default evaluation, artifact digests, feature-tier results and local resource measurements.
 - The 9-feature baseline records cover [development parity](recorded_results/dev_parity_summary.json), [tests](recorded_results/tests.txt) and [task b](recorded_results/taskb_outcome.json).
 - [MANIFEST.sha256](MANIFEST.sha256) covers the model files at their release paths.
 - Run the public checks with `python main.py check --bench PATH` ([usage](../usage.md#check-the-installation)), [tools/taskb_check.py](../../tools/taskb_check.py) and [tools/footprint.py](../../tools/footprint.py).
@@ -60,7 +60,7 @@ On 26 Dec 2026 the replication found that task b on the public table gives 0.403
 
 ## Default weights: the 84-feature tree ensemble
 
-Opal v2 ships the Cycle 8 artifact `C8_HYB15_CANON10_B5X8_SAFEK0_CLEAN16` as `src/weights/default.json`. It uses a seven-member pure-NumPy tree ensemble and a nine-block Bayesian model-averaging (BMA) calibrator with heterogeneous degrees of freedom. The 582,069-byte artifact records 16 licence-clean training labs and lists DU17 under `excluded_labs`. The 9-feature baseline is available as `src/weights/baseline.json`.
+Opal v2 ships the frozen default weights as `src/weights/default.json`. It uses a seven-member pure-NumPy tree ensemble and a nine-block Bayesian model-averaging (BMA) calibrator with heterogeneous degrees of freedom. The 582,069-byte artifact records 16 licence-clean training labs and lists DU17 under `excluded_labs`. The 9-feature baseline is available as `src/weights/baseline.json`.
 
 **Checked in the release checkout**
 
@@ -70,30 +70,41 @@ Opal v2 ships the Cycle 8 artifact `C8_HYB15_CANON10_B5X8_SAFEK0_CLEAN16` as `sr
 | Inference parity | [tests/test_fewshot.py](../../tests/test_fewshot.py) passes against the [frozen reference outputs](../../tests/fixtures/parity_fixture.json) with an absolute tolerance of `1e-8`. The test covers raw and centered epistasis and prediction slices for KO at k = 0, 5, 10, 20 and 50 and CRISPRi at k = 20. |
 | Restricted-lab audit | [tools/check_release.py](../../tools/check_release.py) requires `training_labs` for the ensemble and checks it for restricted entries. |
 | Quickstart, 17 built-in features | 20 measured pairs, 745 predicted pairs, MSE ratio 0.854 against MID and 90% interval coverage of 0.962. This is one illustrative draw. |
+| Local test suite | `python -m pytest -q` passed all 13 cases in [tests/test_fewshot.py](../../tests/test_fewshot.py). The trainer check matches its clean16 roster against the shipped weights. The feature builder checks cover a synthetic DepMap cache and dummy pairs with no sources, for which the builder returns all 67 optional columns filled with zero. |
+| Missing or mismatched DepMap cache | `python main.py check` and `python examples/quickstart.py` exit with status 1 and a message that names the release asset, gives its SHA-256, shows how to rebuild it with `python tools/build_depmap_cache.py DEPMAP_DIR OUT.npz` and explains where to put the file. |
 | Footprint, default weights | [footprint.jsonl](recorded_results/footprint.jsonl) records 1,333.3 MiB peak working set and 15.88 s CPU in default mode, and 1,331.6 MiB and 16.30 s in CRISPRi mode. Both runs used one thread, 1,030 development pairs, k = 20 and the 17 built-in features. The runtime counts 36,231 parameters under its own counting convention. |
 
 The frozen lock retains the research-box filenames. Run `sha256sum src/weights/default.json` from the repository root and compare it with the first entry. The second entry verifies `reference_opal_c8.py` in the research handoff. Both entries can be checked with `sha256sum -c FROZEN_C8.sha256` from that handoff directory.
 
 **Research-box results**
 
-The box ran the following evaluations with all 84 features. The [Cycle 8 summary](recorded_results/cycle8_summary.json) records these results. The evaluations were not re-run in the release checkout.
+The box ran the following evaluations with all 84 features. The [default evaluation summary](recorded_results/cycle8_summary.json) records these results. The evaluations were not re-run in the release checkout.
 
-- **Leave-one-lab-out.** The pooled k = 5-50 MSE ratio against MID was 0.42968, versus 0.5252 for the 9-feature baseline (0.8181x). Cycle 8 won in 13 of 16 licence-clean labs. Its worst relative result was 1.0121x on SLC25. The pooled held-out assay-family result was 0.9205x the baseline, and the pooled result under 10% corruption was 0.7276x. The box reported passing all six pre-registered internal gates.
+- **Leave-one-lab-out.** The pooled k = 5-50 MSE ratio against MID was 0.42968, versus 0.5252 for the 9-feature baseline (0.8181x). Opal v2 won in 13 of 16 licence-clean labs. Its worst relative result was 1.0121x on SLC25. The pooled held-out assay-family result was 0.9205x the baseline, and the pooled result under 10% corruption was 0.7276x. The box reported passing all six pre-registered internal gates.
 - **Zero-shot.** At k = 0, the geometric mean ratio against MID was 0.98548 on the original screens, 0.99999 after sign flip, 1.00000 after positive shift and 0.98773 after 3x scaling. The worst lab scored 1.00000 in each of those regimes. The separate adversarial epistasis diagnostic reached a geometric mean of 1.01599 and a maximum of 1.10279.
 - **One-shot confirmation on GSE154112.** The frozen model passed all three pre-registered criteria. On clean k = 5-50 it beat the 9-feature baseline and the specified five simple and four frontier comparators (0.58576 vs 0.58767 for the 9-feature baseline, or 0.9968x). With 10% corruption it beat the 9-feature baseline (0.66497 vs 0.69487, or 0.957x). Its zero-shot ratio against MID was 0.99859 pooled and 1.00000 at worst across the four units, within the 1.020 and 1.050 limits. The clean pooled win was narrow and two units had higher clean MSE than the baseline. GSE154112 is now spent.
-- **Retrospective diagnostic.** The box subsequently scored five already-spent holdouts with the frozen weights. Cycle 8 lost on clean GSE343308 at 1.0397x the 9-feature baseline's MSE. Cycle 8 scored 0.9731x the baseline there under 10% corruption. Across the five retrospective datasets and GSE154112, Cycle 8 won five of six clean and six of six under 10% corruption. These comparisons have diagnostic status.
+- **Retrospective diagnostic.** The box subsequently scored five already-spent holdouts with the frozen weights. Opal v2 lost on clean GSE343308 at 1.0397x the 9-feature baseline's MSE. Opal v2 scored 0.9731x the baseline there under 10% corruption. Across the five retrospective datasets and GSE154112, Opal v2 won five of six clean and six of six under 10% corruption. These comparisons have diagnostic status.
+
+**Feature ablation recorded by the research box**
+
+The research box evaluated three inference configurations on the same 16 licence-clean labs. Each leave-one-lab-out fold used weights trained with all 84 features on its training labs. The box zero-filled unused optional columns at inference. Each tier is scored against MID, and the clean lab win count uses the 9-feature baseline as its comparator. The [ablation record](recorded_results/oob_feature_ablation.json) includes per-budget results and the zero-shot diagnostics.
+
+| Features available at inference | Optional columns zero-filled | Clean k = 5-50 MSE / MID | 10% corruption MSE / MID | Clean lab wins vs the 9-feature baseline |
+|---|---:|---:|---:|---:|
+| 17 built in | 67 | 0.4986 | 0.5432 | 10/16 |
+| 29 with [tools/build_open_priors.py](../../tools/build_open_priors.py) | 55 | 0.4953 | 0.5392 | 11/16 |
+| 84 in the research-box evaluation | 0 | 0.4297 | 0.4712 | 13/16 |
+| 9-feature baseline | - | 0.5252 | 0.6476 | - |
+
+The research box established that `para_frac` is the mean of `par20` over the screen. The supplied [tools/train_c8.py](../../tools/train_c8.py) implements that definition. The box reports that the trainer reproduces `src/weights/default.json` bit-for-bit from its clean16 cache. The trainer imports without scikit-learn or LightGBM and requires both for fitting. Training was not re-run in this repository because the clean16 training cache is outside the checkout.
 
 **What could not be replicated**
 
-| Research result | Replication limit |
-|---|---|
-| The 84-feature evaluations above | The checkout computes 17 built-in features. [tools/build_open_priors.py](../../tools/build_open_priors.py) builds 12 of the 67 optional features from BioGRID, gnomAD, CORUM and Reactome. Omitted optional columns default to 0.0. |
-| Ensemble fitting and research-box evaluation protocols | The ensemble training code and evaluation harness are outside the repository, so the checkout can exercise inference but cannot re-run those protocols. |
-| Screen-level paralog fraction | `featurize` defines `para_frac` as the mean of the paralog flag across the screen. This implementation assumption still needs confirmation against the research code. |
+The gains above were measured by the research box and were not re-run in this repository. The research box's 84-feature scores cannot be reproduced exactly with this repository's [feature builder](../../tools/build_c8_features.py). It emits all 67 optional columns and computes 62. With the downloaded inputs, `yeast_neg_gi`, `ipr_jacc`, `ipr_ic`, `pfam_ic` and `subcell_jacc` still stay at `0.0` because the builder does not process their inputs. The builder was tested here on synthetic inputs.
 
 ## Weights retrain check of the 9-feature baseline (public inputs; reported by the research-box run)
 
-**Source.** Run by the research-box agent on this computer on 26 Dec 2026, outside the repository (outputs in a temporary folder), and **not re-run in this repository**. Inputs: the public redistributable table `bench_pairs.csv.gz` from the Opal-Bench checkout (sha256 `2328c2efd9be4c4a01fa7946f9616a4201865b63113c735517f7a3f57c017d0c`, the training table for the 9-feature baseline) and the rebuilt DepMap cache (`c9a66d8c…fb463`). Python 3.14.0, numpy 2.3.5, pandas 2.3.3, scikit-learn 1.9.1. Command, from the repository root with `PYTHONPATH` set to the Opal-Bench checkout:
+**Source.** Run by the research box on this computer on 26 Dec 2026, outside the repository (outputs in a temporary folder), and **not re-run in this repository**. Inputs: the public redistributable table `bench_pairs.csv.gz` from the Opal-Bench checkout (sha256 `2328c2efd9be4c4a01fa7946f9616a4201865b63113c735517f7a3f57c017d0c`, the training table for the 9-feature baseline) and the rebuilt DepMap cache (`c9a66d8c…fb463`). Python 3.14.0, numpy 2.3.5, pandas 2.3.3, scikit-learn 1.9.1. Command, from the repository root with `PYTHONPATH` set to the Opal-Bench checkout:
 
 ```
 python main.py train --preset default --seed S --depmap src/data/depmap_24q4_features.npz --exclude ABBVIE25,KLINGBEIL24,SCHEMATIC25,DU17,HAN17 --out <temp>.pkl --json <temp>.json

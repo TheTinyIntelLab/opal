@@ -1,0 +1,302 @@
+{
+  "protocol": "clean16 LOLO (Opal v2 protocol, 20 draws per k in {5,10,20,50}, 10% corruption, 4-regime k=0 invariance)",
+  "prior_baseline": {
+    "k5_50": 0.5252085989886456,
+    "cor_ov": 0.6475623222201091,
+    "per_k": {}
+  },
+  "feature_sets": {
+    "builtin_17": [
+      "lo",
+      "hi",
+      "str7",
+      "par20",
+      "pid",
+      "dmcor",
+      "dmlo",
+      "dmhi",
+      "dmce",
+      "dm_gls",
+      "dm_abs_gls",
+      "dm_skew_lo",
+      "dm_q05_sum",
+      "dm_min_lo",
+      "dm_kurt_hi",
+      "dm_emb_cos",
+      "dm_cond_tail"
+    ],
+    "open_priors_12": [
+      "bg_phys_cnt",
+      "bg_phys_ltp",
+      "bg_phys_aa",
+      "bg_phys_deg_lo",
+      "gn_loeuf_lo",
+      "gn_loeuf_hi",
+      "gn_pli_sum",
+      "gn_mis_lo",
+      "gn_mis_hi",
+      "corum_any",
+      "react_jacc",
+      "react_inv_sz"
+    ]
+  },
+  "settings": {
+    "builtin_17": {
+      "n_populated": 17,
+      "n_zero_filled": 67,
+      "k5_50": 0.49858,
+      "ratio_vs_prior_baseline": 0.94929,
+      "pct_vs_prior_baseline": -5.07,
+      "per_k": {
+        "0": 0.99732,
+        "5": 0.59972,
+        "10": 0.52525,
+        "20": 0.46321,
+        "50": 0.42348
+      },
+      "cor_ov": 0.54315,
+      "cor_ratio_vs_prior_baseline": 0.83876,
+      "cor_pct_vs_prior_baseline": -16.12,
+      "cor_per_k": {
+        "5": 0.70287,
+        "10": 0.5695,
+        "20": 0.49098,
+        "50": 0.44284
+      },
+      "wins_vs_prior_baseline": 10,
+      "worst_lab": "HARLE25",
+      "worst_lab_ratio": 1.1507,
+      "wilcoxon_p_raw": 0.12973,
+      "k0_invariance": {
+        "orig": {
+          "gm": 0.99732,
+          "max": 1.00503
+        },
+        "sign_flip": {
+          "gm": 0.99999,
+          "max": 1.0
+        },
+        "shift_pos15": {
+          "gm": 1.0,
+          "max": 1.0
+        },
+        "scale_3x": {
+          "gm": 0.99909,
+          "max": 1.00163
+        },
+        "adv_neg_e": {
+          "gm": 1.00286,
+          "max": 1.01283
+        }
+      },
+      "per_lab": {
+        "CHYMERA20": 0.92036,
+        "DEDE20": 0.88168,
+        "DIEHL21": 0.35868,
+        "HARLE25": 0.73175,
+        "HORLBECK18": 0.29548,
+        "IN4MER24": 0.7019,
+        "ITO21": 0.21601,
+        "NAJM18": 0.03961,
+        "PARRISH21": 0.75937,
+        "SHEN17": 0.58772,
+        "SLC25": 0.7,
+        "SPIDR25": 0.73261,
+        "TANG22": 0.6069,
+        "THOMPSON21": 0.75795,
+        "WONG16": 0.71948,
+        "ZHAO18": 0.50925
+      },
+      "per_lab_ratio_vs_prior_baseline": {
+        "CHYMERA20": 0.94502,
+        "DEDE20": 1.03394,
+        "DIEHL21": 0.7926,
+        "HARLE25": 1.1507,
+        "HORLBECK18": 0.8689,
+        "IN4MER24": 0.85347,
+        "ITO21": 1.10451,
+        "NAJM18": 0.83494,
+        "PARRISH21": 0.99301,
+        "SHEN17": 1.00327,
+        "SLC25": 1.00934,
+        "SPIDR25": 0.92214,
+        "TANG22": 0.84405,
+        "THOMPSON21": 1.00744,
+        "WONG16": 0.90691,
+        "ZHAO18": 0.998
+      }
+    },
+    "open_29": {
+      "n_populated": 29,
+      "n_zero_filled": 55,
+      "k5_50": 0.49528,
+      "ratio_vs_prior_baseline": 0.94301,
+      "pct_vs_prior_baseline": -5.7,
+      "per_k": {
+        "0": 0.99552,
+        "5": 0.59604,
+        "10": 0.52281,
+        "20": 0.46097,
+        "50": 0.41889
+      },
+      "cor_ov": 0.5392,
+      "cor_ratio_vs_prior_baseline": 0.83267,
+      "cor_pct_vs_prior_baseline": -16.73,
+      "cor_per_k": {
+        "5": 0.69875,
+        "10": 0.56524,
+        "20": 0.48794,
+        "50": 0.43862
+      },
+      "wins_vs_prior_baseline": 11,
+      "worst_lab": "HARLE25",
+      "worst_lab_ratio": 1.12378,
+      "wilcoxon_p_raw": 0.065399,
+      "k0_invariance": {
+        "orig": {
+          "gm": 0.99552,
+          "max": 1.00216
+        },
+        "sign_flip": {
+          "gm": 0.99999,
+          "max": 1.0
+        },
+        "shift_pos15": {
+          "gm": 1.0,
+          "max": 1.0
+        },
+        "scale_3x": {
+          "gm": 0.99846,
+          "max": 1.00062
+        },
+        "adv_neg_e": {
+          "gm": 1.0049,
+          "max": 1.02371
+        }
+      },
+      "per_lab": {
+        "CHYMERA20": 0.9035,
+        "DEDE20": 0.85613,
+        "DIEHL21": 0.35866,
+        "HARLE25": 0.71463,
+        "HORLBECK18": 0.29394,
+        "IN4MER24": 0.69242,
+        "ITO21": 0.21426,
+        "NAJM18": 0.04029,
+        "PARRISH21": 0.7423,
+        "SHEN17": 0.58817,
+        "SLC25": 0.70135,
+        "SPIDR25": 0.73293,
+        "TANG22": 0.61056,
+        "THOMPSON21": 0.75187,
+        "WONG16": 0.71775,
+        "ZHAO18": 0.50894
+      },
+      "per_lab_ratio_vs_prior_baseline": {
+        "CHYMERA20": 0.92771,
+        "DEDE20": 1.00397,
+        "DIEHL21": 0.79256,
+        "HARLE25": 1.12378,
+        "HORLBECK18": 0.8644,
+        "IN4MER24": 0.84193,
+        "ITO21": 1.09556,
+        "NAJM18": 0.84923,
+        "PARRISH21": 0.97069,
+        "SHEN17": 1.00404,
+        "SLC25": 1.01128,
+        "SPIDR25": 0.92253,
+        "TANG22": 0.84915,
+        "THOMPSON21": 0.99937,
+        "WONG16": 0.90472,
+        "ZHAO18": 0.99739
+      }
+    },
+    "full_84": {
+      "n_populated": 84,
+      "n_zero_filled": 0,
+      "k5_50": 0.42968,
+      "ratio_vs_prior_baseline": 0.8181,
+      "pct_vs_prior_baseline": -18.19,
+      "per_k": {
+        "0": 0.98548,
+        "5": 0.52266,
+        "10": 0.45826,
+        "20": 0.39966,
+        "50": 0.35607
+      },
+      "cor_ov": 0.47117,
+      "cor_ratio_vs_prior_baseline": 0.72761,
+      "cor_pct_vs_prior_baseline": -27.24,
+      "cor_per_k": {
+        "5": 0.62724,
+        "10": 0.49906,
+        "20": 0.42359,
+        "50": 0.37169
+      },
+      "wins_vs_prior_baseline": 13,
+      "worst_lab": "SLC25",
+      "worst_lab_ratio": 1.01212,
+      "wilcoxon_p_raw": 0.00058,
+      "k0_invariance": {
+        "orig": {
+          "gm": 0.98548,
+          "max": 1.0
+        },
+        "sign_flip": {
+          "gm": 0.99999,
+          "max": 1.0
+        },
+        "shift_pos15": {
+          "gm": 1.0,
+          "max": 1.0
+        },
+        "scale_3x": {
+          "gm": 0.98773,
+          "max": 1.0
+        },
+        "adv_neg_e": {
+          "gm": 1.01599,
+          "max": 1.10279
+        }
+      },
+      "per_lab": {
+        "CHYMERA20": 0.74019,
+        "DEDE20": 0.52741,
+        "DIEHL21": 0.35865,
+        "HARLE25": 0.29973,
+        "HORLBECK18": 0.29654,
+        "IN4MER24": 0.60177,
+        "ITO21": 0.19622,
+        "NAJM18": 0.0359,
+        "PARRISH21": 0.52389,
+        "SHEN17": 0.5867,
+        "SLC25": 0.70193,
+        "SPIDR25": 0.73356,
+        "TANG22": 0.61462,
+        "THOMPSON21": 0.72314,
+        "WONG16": 0.71709,
+        "ZHAO18": 0.50732
+      },
+      "per_lab_ratio_vs_prior_baseline": {
+        "CHYMERA20": 0.76002,
+        "DEDE20": 0.61849,
+        "DIEHL21": 0.79253,
+        "HARLE25": 0.47133,
+        "HORLBECK18": 0.87203,
+        "IN4MER24": 0.73171,
+        "ITO21": 1.00329,
+        "NAJM18": 0.75666,
+        "PARRISH21": 0.68508,
+        "SHEN17": 1.00152,
+        "SLC25": 1.01212,
+        "SPIDR25": 0.92333,
+        "TANG22": 0.8548,
+        "THOMPSON21": 0.96118,
+        "WONG16": 0.9039,
+        "ZHAO18": 0.99422
+      }
+    }
+  },
+  "source": "research-box result, not re-run in this repository",
+  "note": "The protocol label was updated to the public model name. All measurements and cohort rows are unchanged. The full_84 tier used research-box inputs. The repository builder emits 67 optional columns and computes 62, so it cannot reproduce the full_84 scores exactly."
+}
