@@ -292,7 +292,10 @@ def test_release_trainer_cohort():
     with patch.dict(sys.modules, {"sklearn": None, "lightgbm": None}):
         trainer = load_tool("train_c8")
 
-    training_labs = json.loads(Path(DEFAULT).read_text(encoding="utf-8"))["training_labs"]
+    art = json.loads(Path(DEFAULT).read_text(encoding="utf-8")); training_labs = art["training_labs"]
+    cal = art["calibration"]   # the trainer must export the constants the shipped weights carry
+    assert (trainer.K0_GAIN_MULT, trainer.K0_SD_CAP, trainer.K0_DEPL_MARGIN) == (cal["k0_gain_mult"], cal["k0_sd_cap"], cal["k0_depl_margin"])
+    assert (list(trainer.ROBUST_TAU), list(trainer.ROBUST_S2)) == (cal["robust_tau"], cal["robust_s2"])
     audit = load_tool("check_release")
     assert len(set(trainer.EXPECTED_CLEAN16)) == 16
     assert trainer.EXPECTED_CLEAN16 == training_labs
