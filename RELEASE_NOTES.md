@@ -10,7 +10,7 @@ The default weights use 84 features. Opal builds 17 from single-gene scores, the
 
 With no measured pairs, Opal v2 returns MID (`lo + 0.5 * hi`) except on left-skewed depletion screens, where it adds a bounded epistasis correction. `technology="CRISPRi"` selects the CRISPRi prior centre.
 
-The 9-feature baseline remains available in `src/weights/baseline.json`, with its trainer and calibration options. [`tools/train_c8.py`](tools/train_c8.py) adds the research box's default-weights trainer. Its bit-for-bit reproduction was recorded by the research box and was not re-run in this repository. Tests cover the builder's missing-input fallback and cache reader, the trainer's cohort checks and the CLI's cache guidance.
+The 9-feature baseline remains available in `src/weights/baseline.json`, with its trainer and calibration options. [`tools/train_c8.py`](tools/train_c8.py) adds the research box's default-weights trainer. The research box reports it reproduces the shipped weights bit-for-bit; a local rebuild ran it end to end but could not confirm that (the cache's `epi_std` target is undefined here, and the cohort table differs), see the [replication report](docs/replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer). Tests cover the builder's missing-input fallback and cache reader, the trainer's cohort checks and the CLI's cache guidance.
 
 ## Results
 

@@ -201,7 +201,7 @@ It prints `E2E PASS` when every value agrees within a relative tolerance of 1e-6
 
 ### Default weights
 
-The research box reports that the following command reproduces `src/weights/default.json` bit-for-bit using the 16 clean16 labs. The training cache is not included, so the command was not re-run in this repository.
+The research box reports that the following command reproduces `src/weights/default.json` bit-for-bit using the 16 clean16 labs. The training cache is not included. A rebuild here ran the trainer end to end but did not reproduce the shipped file: the cache's `epi_std` target is not defined in the repository, and the research box's cohort table differs from the public one (see the [replication report](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer)).
 
 ```bash
 python -m pip install numpy pandas scikit-learn lightgbm
