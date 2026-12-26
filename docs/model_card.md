@@ -1,0 +1,86 @@
+---
+license: gpl-3.0-only
+library_name: opal-research
+pipeline_tag: tabular-regression
+tags:
+- biology
+- genomics
+- crispr
+- genetic-interactions
+- synthetic-lethality
+- few-shot
+- empirical-bayes
+- tabular-regression
+datasets:
+- opal-bench
+metrics:
+- mse
+model-index:
+- name: Opal v2
+  results:
+  - task:
+      type: tabular-regression
+      name: Gene-pair growth prediction, leave-one-lab-out, k = 5–50
+    dataset:
+      type: opal-bench
+      name: 16 licence-clean development labs, with all 84 features
+    metrics:
+    - type: mse
+      name: Geometric mean MSE relative to MID, as recorded by the research box
+      value: 0.42968
+---
+# Model card: Opal v2
+*Tiny Intelligence Lab · stone series Opal · not yet released · 2026-12-27 · code and weights under the repository's [GPL-3.0-only licence](../LICENSE) · data per-source ([ATTRIBUTION.md](../src/data/ATTRIBUTION.md), [licence status](../THIRD_PARTY_NOTICES.md#licence-status))*
+
+Use `Opal.from_json` from `opal.fewshot` to load either weights file. The [usage guide](usage.md) has runnable examples.
+
+## The default weights (read first)
+
+The default weights in `src/weights/default.json` were trained on 16 licence-clean labs. The default weights are a 7-member tree ensemble (3 LightGBM L2, 2 histogram gradient boosting, 2 LightGBM Extra Trees) with pure NumPy tree evaluation. The per-line calibrator averages 9 Bayesian model blocks with different degrees of freedom over a bounded 5 × 8 prior-scale and noise grid. It uses 2 Huber steps, 1 Tukey step and a gene-propensity term with κ = 3.
+
+The default weights use 84 features. The 17 built-in features come from single-gene scores, the bundled pair priors and the DepMap cache. The 67 optional external features default to 0.0 when absent. `tools/build_open_priors.py` builds 12 of the 67. The research-box evaluations used all 84 features. The out-of-the-box setting with only the built-in features was unscored. See the [feature attribution](../src/data/ATTRIBUTION.md). The training code for the ensemble is outside this repository.
+
+With no measured pairs, Opal v2 returns MID (`lo + 0.5 * hi`) except on left-skewed depletion screens, where it adds a bounded epistasis correction. `technology="CRISPRi"` selects the CRISPRi prior centre.
+
+Pass the whole screen to `featurize` to centre epistasis scores across pairs. For the KO prior, this checkout derives `para_frac` from the mean of `par20` across that screen. Equivalence to the research-box feature pipeline is unverified.
+
+The file SHA-256 is `3d6655eabdd0eafcc13e81d57987ec9926770a7fd225faf9859086d5850082c7`. The JSON is 582,069 bytes (568.4 KiB raw, 193.9 KiB gzip). The research box recorded 615.6 MB peak RSS, about 1.6 s for the first warm-start featurization and 4.5 ms median CPU for calibration at k = 20. On Windows, the checkout's 1,030-pair development example with 20 measured pairs and intervals used 1,333.3 MiB peak working set and 15.88 s CPU in the built-in-only configuration. See the [local footprint record](replication/recorded_results/footprint.jsonl) for measurements from this checkout.
+
+## Evidence
+
+Recorded by the research box, not re-run here. All results used 84 features.
+
+In leave-one-lab-out evaluation on 16 licence-clean labs, pooled k = 5–50 MSE relative to MID was 0.42968 versus 0.5252 for the 9-feature baseline (0.8181×). Error was 0.9205× the baseline on held-out assay families and 0.7276× with 10% corrupted calibration pairs. Each held-out lab was scored by refitting the recipe with that lab excluded. The recipe was selected on development data.
+
+The lab with the largest relative loss was SLC25 (1.0121×). The held-out paralogue-only assay family also lost (1.0036×). The largest k = 0 error ratio to MID was 1.00000 across the 4 registered stress regimes, and reached 1.10279 in a separate adversarial diagnostic.
+
+On the one-shot human holdout GSE154112, Opal v2 passed all 3 pre-registered criteria. Clean error was 0.9968× the 9-feature baseline and error under 10% corruption was 0.9570×. GSE154112 is now spent. Across it and 5 already-spent holdouts scored retrospectively, Opal v2 had lower error on 5 of 6 clean and 6 of 6 with 10% corruption. It lost on clean GSE343308 (1.0397×) and reached 0.9805× the baseline on the retrospective GSE290153 comparison.
+
+On GSE154112, the k = 0 score was 0.99859× MID pooled, with a maximum of 1.00000 across screens. The clean pooled result ranked fourth of 15 models. Two of the four screens had higher mean clean MSE than the baseline despite the pooled win.
+
+See the [preprint](preprint.md) for the benchmark tables, registration results and study history.
+
+## Known losses
+
+- The default weights lost to the 9-feature baseline on clean GSE343308 (1.0397×) in a retrospective diagnostic. On the public-only Opal-Bench test track, the k = 5 score was 0.3681× MID versus 0.2623× for the baseline.
+- With no external feature tables, the model runs on 17 of its 84 inputs. That configuration was unscored.
+- The 9-feature baseline lost to frozen ADD on near-additive screens, to ADD + k-shot on a locked-test screen and on NAJM18 at k ≤ 10 (0.047 vs 0.027× MID), and to frozen MIN on a CRISPRi holdout at k = 5. It narrowly lost to MID + k-shot on SHEN26 at k = 5 in an earlier comparison (1.003×), and tied MID + k-shot within noise on HORLBECK18 and IN4MER24.
+- The Opal v1 architecture refit on the same measured pairs beat the earlier build at k = 10 on the locked test (0.493 vs 0.529× MID). The earlier zero-shot candidate failed (1.247× MID).
+- Baseline evidence puts strong-negative interval coverage at about 0.33 for nominal 90% intervals. The baseline's strong-negative ranking failed to beat MID on the locked test. The baseline held-out-gene task uses a 4-parameter within-lab regression.
+
+The baseline also showed sensitivity to dropping a training lab (NAJM18 error reached 1.154× when TANG22 was dropped). The historical Tukey fit was slightly worse than the no-Tukey fit on NAJM18 (1.0065×), HARLE25 (1.0055×), ITO21 (1.005×) and BURGOLD25 at k = 5 (1.024×). The no-Tukey fit in turn trailed classic calibration on the locked test at k = 5 (1.021×), on BURGOLD25 (1.044×), on ITO21 in development (1.048×), and on other spent single-lab holdouts. The baseline also trailed the 22-lab build on SHEN26 at k = 20 (1.029×).
+
+## Errata
+
+1. The locked-test BURGOLD25 builder used an incorrect table. The historical baseline was trained on the pre-fix table. A corrected retrain failed the registered per-lab non-inferiority gate, exceeding 1.02× on NAJM18 (1.097×), ITO21 (1.061×) and SPIDR25 (1.028×), even though the aggregate passed (1.0023× vs a 1.005 bound). The default weights exclude BURGOLD25 from training.
+2. The first scoring of a restricted reserved holdout used an off-scale table. The licence restriction prevents publication of its individual scores.
+3. The original DDR26 table was about 4× off-scale, superseding the small-k floor, interval and guard conclusions. At k = 5, the classic calibration scored 0.728× MID after correction, versus 1.014× before correction.
+4. The claim that the 5-seed ensemble improved on development data is withdrawn. It passed the formal rule on only 1 of 10 sets.
+
+## Holdout look counts and multiple testing
+
+The historical look counts, before the December descriptive re-looks, were 4 pre-lock and 24 post-lock locked-test sessions, about 17 SHEN26 looks, and 5 and 4 looks on two other spent holdouts, with additional exploratory training use on the former. A descriptive re-look followed on 5 Dec 2026, and the public locked-test and SHEN26 tables were scored descriptively again on 26 Dec 2026. More than 50 historical pre-registered hypothesis families reused the development labs. The research-box ledger contains 10 spent holdouts, including GSE154112 after its one-shot evaluation. The [preprint](preprint.md) records the study order.
+
+## Licences and reproduction
+
+Code and weights carry the repository's [GPL-3.0-only licence](../LICENSE). The [third-party notices](../THIRD_PARTY_NOTICES.md#licence-status) document training sources and which external features still need provenance confirmation. The [replication record](replication/REPLICATION.md) distinguishes local inference checks from research-box measurements.
