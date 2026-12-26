@@ -1,12 +1,21 @@
 cff-version: 1.2.0
-message: "Please cite this software when using Opal code, models, or evidence."
+message: "Please cite this software when using Opal v2 code, weights or evidence. Also cite Opal-Bench and the data sources listed in THIRD_PARTY_NOTICES.md (DepMap, STRING, Ensembl, and the screens)."
 type: software
-title: "Opal: auditable observed-single perturbation prediction"
+title: "Opal v2: few-shot empirical-Bayes calibration for combinatorial CRISPR growth prediction"
 authors:
   - family-names: "Prakash"
     given-names: "Arjun Vijay"
-version: 1.0.3
+    affiliation: "The Tiny Intelligence Lab"
+version: "2.0.0"
+date-released: 2026-12-26
 repository-code: "https://github.com/TheTinyIntelLab/opal"
 url: "https://github.com/TheTinyIntelLab/opal"
+# Code and model weights (repository LICENSE); see THIRD_PARTY_NOTICES.md for the data sources.
 license: GPL-3.0-only
-abstract: "Observed-single population-mean combinatorial response prediction, residual kernel references, and an auditable research benchmark. Independent transferable superiority and calibrated OOD uncertainty remain unestablished."
+keywords:
+  - CRISPR
+  - genetic interactions
+  - synthetic lethality
+  - few-shot
+  - empirical Bayes
+abstract: "Few-shot, cross-lab prediction of double-knockout growth in a new cell line from single-gene scores and about 20 measured pairs, with a cross-lab empirical-Bayes prior and robust per-line calibration. Superiority over the earlier Opal v1 architecture refit on the same measured pairs is not established, and intervals under-cover strong negative interactions."
