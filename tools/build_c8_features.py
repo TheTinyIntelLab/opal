@@ -96,7 +96,7 @@ def _read_safetensor_matrix(path: str, key: str) -> np.ndarray:
 def _emb_pair_feats(E: np.ndarray, valid: np.ndarray, ia: np.ndarray, ib: np.ndarray, n_pc_rm: int = 5):
     both = valid[ia] & valid[ib]
     En = E / np.maximum(np.linalg.norm(E, axis=1, keepdims=True), 1e-8)
-    cos_raw = np.sum(En[ia] * En[ib], axis=1)
+    cos_raw = _chunked(lambda rows: np.sum(En[ia[rows]] * En[ib[rows]], axis=1), len(ia))
     f_cos = np.where(both, cos_raw, 0.0).astype(np.float32)
 
     Ev = E[valid]
@@ -108,7 +108,7 @@ def _emb_pair_feats(E: np.ndarray, valid: np.ndarray, ia: np.ndarray, ib: np.nda
         Ew = E - mu
         Ew = Ew - (Ew @ V.T) @ V
         Ewn = Ew / np.maximum(np.linalg.norm(Ew, axis=1, keepdims=True), 1e-8)
-        cos_w = np.sum(Ewn[ia] * Ewn[ib], axis=1)
+        cos_w = _chunked(lambda rows: np.sum(Ewn[ia[rows]] * Ewn[ib[rows]], axis=1), len(ia))
         f_wcos = np.where(both, cos_w, 0.0).astype(np.float32)
     else:
         f_wcos = f_cos.copy()
@@ -174,7 +174,7 @@ def find_genept(emb_dir):
     """Path of the GenePT embedding file in emb_dir/genept, or None. Accepts the v0 and v2 file names, v0 first."""
     for name in GENEPT_FILES:
         path = os.path.join(emb_dir, "genept", name)
-        if os.path.exists(path):
+        if os.path.isfile(path):
             return path
     return None
 
@@ -183,6 +183,11 @@ def _chunked(fn, n, chunk=10000):
     """Apply fn(slice) over consecutive slices of range(n) and concatenate the results."""
     parts = [fn(slice(i, min(i + chunk, n))) for i in range(0, n, chunk)]
     return np.concatenate(parts, axis=0) if parts else np.zeros(0)
+
+
+def _profile_pair_dot(left, right, ia, ib):
+    """Take column-wise dot products without gathering every pair's profiles at once."""
+    return _chunked(lambda rows: np.einsum("ij,ij->j", left[:, ia[rows]], right[:, ib[rows]]), len(ia))
 
 
 def build_all_67(pairs_df: pd.DataFrame, raw_dir: str, emb_dir: str | None = None) -> pd.DataFrame:
@@ -537,13 +542,17 @@ def build_all_67(pairs_df: pd.DataFrame, raw_dir: str, emb_dir: str | None = Non
         ia_d = np.array([dm_gi.get(g, -1) for g in a_arr], dtype=np.int32)
         ib_d = np.array([dm_gi.get(g, -1) for g in b_arr], dtype=np.int32)
         both_d = (ia_d >= 0) & (ib_d >= 0)
+        ia_valid, ib_valid = ia_d[both_d], ib_d[both_d]
         U, s, Vt = np.linalg.svd(Zs, full_matrices=False)
         s2 = s ** 2
         for lam, name in ((0.05, "dm_pcor_05"), (0.20, "dm_pcor_20")):
             w = 1.0 / np.sqrt(s2 + lam * float(np.mean(s2)))
             Zp = (w[:, None] * Vt)
             Zpn = Zp / np.maximum(np.linalg.norm(Zp, axis=0, keepdims=True), 1e-8)
-            pc = np.where(both_d, np.sum(Zpn[:, np.maximum(ia_d, 0)] * Zpn[:, np.maximum(ib_d, 0)], axis=0), 0.0).astype(np.float32)
+            pc = np.zeros(n_p, dtype=np.float32)
+            pc[both_d] = _chunked(
+                lambda rows: np.sum(Zpn[:, ia_valid[rows]] * Zpn[:, ib_valid[rows]], axis=0), len(ia_valid)
+            )
             out[name] = pc
             if name == "dm_pcor_05":
                 out["dm_abs_pcor"] = np.abs(pc).astype(np.float32)
@@ -551,9 +560,12 @@ def build_all_67(pairs_df: pd.DataFrame, raw_dir: str, emb_dir: str | None = Non
             Vr = U[:, :npc]
             Zr = Zs - Vr @ (Vr.T @ Zs)
             Zrn = Zr / np.maximum(np.linalg.norm(Zr, axis=0, keepdims=True), 1e-8)
-            rc = np.where(both_d, np.sum(Zrn[:, np.maximum(ia_d, 0)] * Zrn[:, np.maximum(ib_d, 0)], axis=0), 0.0).astype(np.float32)
+            rc = np.zeros(n_p, dtype=np.float32)
+            rc[both_d] = _chunked(
+                lambda rows: np.sum(Zrn[:, ia_valid[rows]] * Zrn[:, ib_valid[rows]], axis=0), len(ia_valid)
+            )
             out[name] = rc
-            if name == "dm_w15":
+            if name == "dm_w15" and both_d.any():
                 # Gene-level CLR z-score on dm_w15
                 # Fast random-sample estimate of per-gene mean/sd of cosine similarity
                 rng = np.random.default_rng(42)
@@ -561,10 +573,10 @@ def build_all_67(pairs_df: pd.DataFrame, raw_dir: str, emb_dir: str | None = Non
                 C_sub = Zrn.T @ Zrn[:, sub_idx]
                 mu_g = C_sub.mean(axis=1)
                 sd_g = np.maximum(C_sub.std(axis=1), 1e-6)
-                za = (rc - mu_g[np.maximum(ia_d, 0)]) / sd_g[np.maximum(ia_d, 0)]
-                zb = (rc - mu_g[np.maximum(ib_d, 0)]) / sd_g[np.maximum(ib_d, 0)]
-                out["dm_clr_w15"] = np.where(both_d, 0.5 * (za + zb), 0.0).astype(np.float32)
-                out["dm_clr_pos"] = np.where(both_d, np.sqrt(np.maximum(za, 0.0) ** 2 + np.maximum(zb, 0.0) ** 2), 0.0).astype(np.float32)
+                za = (rc[both_d] - mu_g[ia_valid]) / sd_g[ia_valid]
+                zb = (rc[both_d] - mu_g[ib_valid]) / sd_g[ib_valid]
+                out["dm_clr_w15"][both_d] = 0.5 * (za + zb)
+                out["dm_clr_pos"][both_d] = np.sqrt(np.maximum(za, 0.0) ** 2 + np.maximum(zb, 0.0) ** 2)
         built_groups.append("DepMap_PCor_CLR(7)")
 
     # 6. gnomAD v4.1 (5)
@@ -631,12 +643,14 @@ def build_all_67(pairs_df: pd.DataFrame, raw_dir: str, emb_dir: str | None = Non
     # 8. DepMap 24Q4 Expression & Buffering (6)
     expr_path = os.path.join(raw_dir, "OmicsExpressionProteinCodingGenesTPMLogp1.csv")
     dep_csv = os.path.join(raw_dir, "CRISPRGeneEffect.csv")
-    if os.path.exists(expr_path) and os.path.exists(dep_csv):
+    if n_p and os.path.exists(expr_path) and os.path.exists(dep_csv):
         edf = pd.read_csv(expr_path, index_col=0)
         ddf = pd.read_csv(dep_csv, index_col=0)
         edf.columns = [_norm(c.split(" ")[0]) for c in edf.columns]
         ddf.columns = [_norm(c.split(" ")[0]) for c in ddf.columns]
         common = edf.index.intersection(ddf.index)
+        if common.empty:
+            raise ValueError("DepMap expression and gene-effect files have no matching cell-line IDs")
         edf = edf.loc[common].fillna(0.0)
         ddf = ddf.loc[common].fillna(0.0)
         E_m = edf.values.astype(np.float32)
@@ -653,8 +667,7 @@ def build_all_67(pairs_df: pd.DataFrame, raw_dir: str, emb_dir: str | None = Non
         idb = np.array([dg2i.get(g, -1) for g in b_arr], dtype=np.int32)
         m_ee = (iea >= 0) & (ieb >= 0)
         if m_ee.any():
-            idx = np.where(m_ee)[0]
-            out["expr_coexp"][idx] = np.einsum("ij,ij->j", E_z[:, iea[idx]], E_z[:, ieb[idx]]) / n_cl
+            out["expr_coexp"][m_ee] = _profile_pair_dot(E_z, E_z, iea[m_ee], ieb[m_ee]) / n_cl
             ea, eb = E_mean[iea[m_ee]], E_mean[ieb[m_ee]]
             out["expr_lo"][m_ee] = np.minimum(ea, eb)
             out["expr_hi"][m_ee] = np.maximum(ea, eb)
@@ -663,17 +676,15 @@ def build_all_67(pairs_df: pd.DataFrame, raw_dir: str, emb_dir: str | None = Non
         c_ba = np.zeros(n_p, dtype=np.float32)
         m_ab = (iea >= 0) & (idb >= 0)
         if m_ab.any():
-            idx = np.where(m_ab)[0]
-            c_ab[idx] = np.einsum("ij,ij->j", E_z[:, iea[idx]], D_z[:, idb[idx]]) / n_cl
+            c_ab[m_ab] = _profile_pair_dot(E_z, D_z, iea[m_ab], idb[m_ab]) / n_cl
         m_ba = (ieb >= 0) & (ida >= 0)
         if m_ba.any():
-            idx = np.where(m_ba)[0]
-            c_ba[idx] = np.einsum("ij,ij->j", E_z[:, ieb[idx]], D_z[:, ida[idx]]) / n_cl
+            c_ba[m_ba] = _profile_pair_dot(E_z, D_z, ieb[m_ba], ida[m_ba]) / n_cl
         out["expr_dep_buf_max"] = np.maximum(c_ab, c_ba)
         out["expr_dep_buf_mean"] = 0.5 * (c_ab + c_ba)
         built_groups.append("DepMap_Expr_Buffering(6)")
 
-    # 9. Learned gene embeddings (optional --emb-dir): Geneformer (Apache-2.0), scGPT (MIT), GenePT (MIT/CC BY 4.0)
+    # 9. Learned gene embeddings (optional --emb-dir). See THIRD_PARTY_NOTICES.md for provenance.
     if emb_dir and os.path.isdir(emb_dir):
         gf_st = os.path.join(emb_dir, "geneformer", "V2-104M.safetensors")
         gf_n2i = os.path.join(emb_dir, "geneformer", "gene_name_id_dict_gc104M.pkl")

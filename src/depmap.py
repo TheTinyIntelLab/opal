@@ -55,8 +55,13 @@ class DepMapFeatures:
     @classmethod
     def from_cache(cls, path=None):
         """path: the .npz cache; None = $OPAL_DEPMAP_CACHE, else the package data folder."""
-        d = np.load(depmap_cache_path(path), allow_pickle=False); o = cls.__new__(cls); o.Zs = d["Zs"]; o.mu = d["mu"]
-        o.gi = {g: i for i, g in enumerate(d["genes"].tolist())}; o.ce = set(d["ce"].tolist()); return o
+        o = cls.__new__(cls)
+        with np.load(depmap_cache_path(path), allow_pickle=False) as d:
+            o.Zs = d["Zs"]
+            o.mu = d["mu"]
+            o.gi = {g: i for i, g in enumerate(d["genes"].tolist())}
+            o.ce = set(d["ce"].tolist())
+        return o
     def pair_features(self, a, b):
         ia = pd.Series(a).map(self.gi).fillna(-1).astype(int).values; ib = pd.Series(b).map(self.gi).fillna(-1).astype(int).values
         ok = (ia >= 0) & (ib >= 0); cor = np.zeros(len(ia), "float32"); idx = np.where(ok)[0]
