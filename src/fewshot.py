@@ -264,11 +264,12 @@ class Opal:
         """LOO split-conformal (1-alpha) interval; locked-test coverage ~0.9 overall but low on strong negative interactions (~0.34).
         method="het" (compact/full presets trained with depmap only): normalised conformal with a learned scale; dev coverage 0.905 overall,
         0.52 on strong negatives (vs 0.42), width 1.15x (G3). It did not pass its rule with the default preset (G3b), so it is not offered there."""
-        if getattr(self, "zero_shot", False): raise ValueError("intervals need k >= 2 measured pairs")
+        Dc = getattr(self, "Dc", None)
+        if Dc is None or len(Dc) < 2: raise ValueError("intervals need k >= 2 measured pairs")
         het = method == "het"
         if het and (getattr(self, "scale", None) is None or "het_scale" not in D or "het_scale" not in self.Dc):
             raise ValueError("method='het' needs a compact/full model trained and featurized with depmap")
-        Dc = self.Dc; loo = []
+        loo = []
         for j in range(len(Dc)):
             m = np.ones(len(Dc), bool); m[j] = False; e = abs(Dc.y.values[j] - self._predict_from(Dc[m], Dc.iloc[[j]])[0])
             loo.append(e / Dc.het_scale.values[j] if het else e)
@@ -283,6 +284,11 @@ class Opal:
         return dict(prior=prior, gbm=g, total=prior + g["scalars"], atlas_entries=0 if self.atlas is None else int(len(getattr(self.atlas, "tab", getattr(self.atlas, "m", [])))))
     def to_json(self, path, meta=None):
         if self.atlas is not None: raise ValueError("JSON export is for atlas-free presets (default, prior_only); atlas presets carry screen data")
+        if getattr(self, "mode", "eb") == "fallback":
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(dict(format="opal-v2-weights/1", mode="fallback", preset=self.preset,
+                               b_fb=self.b_fb.tolist(), labs=list(self.labs), meta=meta or {}), handle)
+            return
         g = self.gbm if (self.gbm is None or isinstance(self.gbm, TreeEnsemble)) else TreeEnsemble.from_sklearn(self.gbm)
         d = dict(format="opal-v2-weights/1", preset=self.preset, gbm_cfg=self.gbm_cfg, mu=list(map(float, self.mu)), S=np.asarray(self.S).tolist(), s2med=self.s2med,
                  labs=list(self.labs), gbm=None if g is None else g.to_dict(), n_params=self.n_params(), meta=meta or {})
@@ -297,10 +303,17 @@ class Opal:
             if tukey != TUKEY_C: raise ValueError("the default weights always use the Tukey step (tukey=4.685); use weights/baseline.json for tukey=None")
             return OpalDefault.from_dict(d)
         o = cls(d["preset"], calibration=calibration, tukey=tukey, crispri_centre=crispri_centre)
+        if d.get("mode") == "fallback":
+            o.mode = "fallback"
+            o.b_fb = np.asarray(d["b_fb"], dtype=float)
+            o.labs = d["labs"]
+            o.meta = d.get("meta", {})
+            o.atlas = o.gbm = o.scale = None
+            return o
         o.crispri_mu = np.array(d["crispri_mu"]) if "crispri_mu" in d else None; o.crispri_labs = d.get("crispri_labs"); o.gbm_cfg = _cfg(d["gbm_cfg"]); o.mu = np.array(d["mu"]); o.S = np.array(d["S"]); o.s2med = float(d["s2med"])
         o.labs = d["labs"]; o.atlas = None; o.scale = None; o.gbm = None if d["gbm"] is None else TreeEnsemble(d["gbm"]["baseline"], d["gbm"]["trees"]); o.meta = d.get("meta", {}); return o
     def save(self, path):
-        keys = ("preset", "gbm_cfg", "atlas", "gbm", "B", "mu", "S", "s2med", "labs", "scale", "scale_floor", "crispri_mu", "crispri_labs")
+        keys = ("preset", "gbm_cfg", "atlas", "gbm", "B", "mu", "S", "s2med", "labs", "scale", "scale_floor", "crispri_mu", "crispri_labs", "mode", "b_fb")
         pickle.dump({k: getattr(self, k) for k in keys if hasattr(self, k)}, open(path, "wb"))
     @classmethod
     def load(cls, path):
