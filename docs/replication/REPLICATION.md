@@ -96,11 +96,11 @@ The research box evaluated three inference configurations on the same 16 licence
 | 84 in the research-box evaluation | 0 | 0.4297 | 0.4712 | 13/16 |
 | 9-feature baseline | - | 0.5252 | 0.6476 | - |
 
-The research box established that `para_frac` is the mean of `par20` over the screen. The supplied [tools/train_c8.py](../../tools/train_c8.py) implements that definition. The box reports that the trainer reproduces `src/weights/default.json` bit-for-bit from its clean16 cache. The trainer imports without scikit-learn or LightGBM and requires both for fitting. Training was not re-run in this repository because the clean16 training cache is outside the checkout.
+The research box established that `para_frac` is the mean of `par20` over the screen. The supplied [tools/train_c8.py](../../tools/train_c8.py) implements that definition. The box reports that the trainer reproduces `src/weights/default.json` bit-for-bit from its clean16 cache, which is outside this checkout. The [local rebuild](#local-rebuild-of-the-features-and-the-trainer) used a cache assembled from public inputs. The trainer requires scikit-learn and LightGBM for fitting.
 
 **What could not be replicated**
 
-The gains above were measured by the research box and were not re-run in this repository. The research box's 84-feature scores cannot be reproduced exactly with this repository's [feature builder](../../tools/build_c8_features.py). It emits all 67 optional columns and computes 62. With the downloaded inputs, `yeast_neg_gi`, `ipr_jacc`, `ipr_ic`, `pfam_ic` and `subcell_jacc` still stay at `0.0` because the builder does not process their inputs. The builder was tested here on synthetic inputs.
+The gains above were measured by the research box and were not re-run in this repository. The research box's 84-feature scores cannot be reproduced exactly with this repository's [feature builder](../../tools/build_c8_features.py). It emits all 67 optional columns and computes up to 62. It leaves `yeast_neg_gi`, `ipr_jacc`, `ipr_ic`, `pfam_ic` and `subcell_jacc` at `0.0` because it does not process their inputs.
 
 ### Local rebuild of the features and the trainer
 

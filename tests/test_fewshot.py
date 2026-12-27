@@ -31,6 +31,23 @@ from opal.fewshot import (
 W = os.path.join(WEIGHTS_DIR, "baseline.json")      # the 9-feature single-tree baseline (class Opal)
 DEFAULT = os.path.join(WEIGHTS_DIR, "default.json")
 
+def test_baseline_fallback_round_trip(tmp_path):
+    screen = pd.DataFrame({"lab": ["test"] * 5, "sa": [-2., -1., 0., 1., 2.], "sb": [0., 1., 1., 0., .5],
+                           "y": [-2., .5, 1., 1., 2.5]})
+    model = Opal().train(screen, None)
+    expected = model.predict(screen)
+    pickle_path = tmp_path / "baseline.pkl"
+    json_path = tmp_path / "baseline.json"
+    model.save(pickle_path)
+    model.to_json(json_path)
+    for loaded in (Opal.load(pickle_path), Opal.from_json(json_path)):
+        X = loaded.featurize(screen, None)
+        loaded.calibrate(X)
+        np.testing.assert_array_equal(loaded.predict(X), expected)
+        assert loaded.n_params()["total"] == 4
+        with pytest.raises(ValueError, match="intervals need k >= 2"):
+            loaded.interval(X)
+
 def test_classic_calibration():
     rng = np.random.default_rng(0)
     def screen(lab, n=300):
@@ -281,11 +298,24 @@ def test_external_builder_reads_release_cache_schema(tmp_path):
     rng = np.random.default_rng(21)
     cache = DepMapFeatures(rng.normal(size=(60, 24)), [f"G{i}" for i in range(24)], ["G0"])
     cache.save_cache(tmp_path / CACHE_NAME)
-    pairs = pd.DataFrame({"a": ["G0", "G0"], "b": ["G1", "MISSING"]})
+    expression_file = tmp_path / "OmicsExpressionProteinCodingGenesTPMLogp1.csv"
+    effect_file = tmp_path / "CRISPRGeneEffect.csv"
+    expression = pd.DataFrame({"G0": [0., 1., 2.], "G1": [2., 1., 0.], "G2": [0., 0., 1.]},
+                              index=["line1", "line2", "line3"])
+    expression.to_csv(expression_file)
+    expression.to_csv(effect_file)
+    pairs = pd.DataFrame({"a": ["G0", "G0", "G0"], "b": ["G1", "G2", "MISSING"]})
     features = builder.build_all_67(pairs, tmp_path)
     assert np.isfinite(features.to_numpy()).all()
     assert features.loc["G0|G1", "dm_abs_pcor"] > 0.0
+    assert features.loc["G0|G1", "expr_coexp"] == pytest.approx(-1.0)
     np.testing.assert_array_equal(features.loc["G0|MISSING"].to_numpy(), 0.0)
+    chunked = builder._chunked
+    with patch.object(builder, "_chunked", lambda fn, n: chunked(fn, n, chunk=1)):
+        pd.testing.assert_frame_equal(builder.build_all_67(pairs, tmp_path), features)
+    expression.set_axis(["other1", "other2", "other3"]).to_csv(effect_file)
+    with pytest.raises(ValueError, match="no matching cell-line IDs"):
+        builder.build_all_67(pairs, tmp_path)
 
 
 def test_external_builder_accepts_both_genept_files(tmp_path):
@@ -328,6 +358,22 @@ def test_release_trainer_cohort():
     assert trainer.EXPECTED_CLEAN16 == training_labs
     assert trainer.RESTRICTED_LABS == audit.RESTRICTED_LABS
     assert set(training_labs).isdisjoint(trainer.RESTRICTED_LABS)
+
+
+def test_release_check_rejects_modified_default_weights(tmp_path):
+    audit = load_tool("check_release")
+    weights = tmp_path / "src" / "weights"
+    weights.mkdir(parents=True)
+    lock = Path("docs/replication/recorded_results/FROZEN_C8.sha256")
+    (tmp_path / lock).parent.mkdir(parents=True)
+    (tmp_path / lock).write_bytes((Path(HERE) / lock).read_bytes())
+    default = weights / "default.json"
+    default.write_bytes(Path(DEFAULT).read_bytes())
+    with patch.object(audit, "ROOT", tmp_path):
+        assert audit.check_weights() == 1
+        default.write_bytes(default.read_bytes() + b" ")
+        with pytest.raises(ValueError, match="does not match FROZEN_C8.sha256"):
+            audit.check_weights()
 
 
 @pytest.mark.parametrize("args", [("main.py", "check"), ("examples/quickstart.py",)])

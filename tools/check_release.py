@@ -19,6 +19,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FORMAT = 'opal_v2_cycle7_het_dof_bma_safek0_v1'  # Match opal.fewshot without importing inference dependencies.
+FROZEN_WEIGHTS = 'C8_HYB15_CANON10_B5X8_SAFEK0_CLEAN16.json'
 CACHE_NAME = 'depmap_24q4_features.npz'   # published only as a separate file with this hash
 CACHE_SHA256 = 'c9a66d8ce7af29823a9b4b142e6273c3138683c6ddd6b42cfa3815c67c7fb463'
 FORBIDDEN_SUFFIXES = {'.npz', '.npy', '.pkl', '.pt', '.pth', '.h5', '.h5ad', '.parquet', '.xlsx'}
@@ -45,9 +46,13 @@ def check_weights():
     files = sorted((ROOT / 'src' / 'weights').rglob('*.json'))
     if not files:
         raise ValueError('no weights files under src/weights')
+    frozen = ROOT / 'src' / 'weights' / 'default.json'
+    expected_hash = one(r'^([0-9a-f]{64})  ' + re.escape(FROZEN_WEIGHTS) + r'$', 'docs/replication/recorded_results/FROZEN_C8.sha256')
+    if not frozen.is_file() or hashlib.sha256(frozen.read_bytes()).hexdigest() != expected_hash:
+        raise ValueError('src/weights/default.json does not match FROZEN_C8.sha256')
     for path in files:
         data = json.loads(path.read_text(encoding='utf-8'))
-        trained_on = set(data.get('training_labs') or data.get('labs') or [])
+        trained_on = set(data.get('training_labs', [])) | set(data.get('labs', []))
         if trained_on & RESTRICTED_LABS:
             raise ValueError(f'{path.relative_to(ROOT).as_posix()} lists restricted training labs: {sorted(trained_on & RESTRICTED_LABS)}')
         if data.get('format') == DEFAULT_FORMAT and not data.get('training_labs'):
