@@ -299,6 +299,8 @@ The research-box ledger lists 10 spent holdouts. The table shows the public reco
 
 ### Retrospective follow-up on low-data calibration
 
+The research log records the unsuccessful and mixed experiments from the release study and later development replays. [Negative findings](research/negative_findings.md)
+
 We tested a residual correction on six pinned public cancer-cell-line growth studies using the scale-invariant research model at `74dabc3` as the comparator. Each fold held out one whole study. A second panel also removed every target pair from the source studies before fitting. Both models received the same 5, 10, 20 or 50 calibration labels in each draw. The correction used a small forest fitted to source-study residuals and used target calibration labels to adjust the weight of its lower-tail prediction. The six studies informed candidate selection, so these results describe development performance.
 
 | Clean panel | Scale-invariant comparator | Residual correction | Error reduction | Paired whole-study 95% error-ratio interval |
