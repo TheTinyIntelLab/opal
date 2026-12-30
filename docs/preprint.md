@@ -4,6 +4,8 @@
 
 27 December 2026
 
+The [Opal v2 release bundle](https://huggingface.co/TheTinyIntelLab/opal-v2/tree/v2.0.0) contains the frozen weights, Python wheel, CPU example and file hashes. The [replication report](replication/REPLICATION.md) records which results were reproduced locally.
+
 ## Abstract
 
 Opal v2 predicts combinatorial gene-pair growth from single-gene scores and a small number of target-screen measurements. The default weights were fitted on 16 licence-clean labs. The model uses a 7-member tree ensemble and calibrates its predictions against the measured pairs. A zero-shot MID rule applies a bounded epistasis correction only on left-skewed depletion screens.
