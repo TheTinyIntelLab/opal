@@ -14,6 +14,7 @@ from pathlib import Path
 import runpy
 import subprocess
 import sys
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
@@ -374,6 +375,114 @@ def test_release_check_rejects_modified_default_weights(tmp_path):
         default.write_bytes(default.read_bytes() + b" ")
         with pytest.raises(ValueError, match="does not match FROZEN_C8.sha256"):
             audit.check_weights()
+
+
+def test_release_artifact_allowlist(tmp_path, monkeypatch):
+    audit = load_tool("check_release")
+    version = audit.check_version()
+    wheel = tmp_path / f"opal_research-{version}-py3-none-any.whl"
+    sdist = tmp_path / f"opal_research-{version}.tar.gz"
+    for package in (wheel, sdist):
+        package.touch()
+    monkeypatch.setattr(audit, "check_package", lambda path, version: 1)
+    assert set(audit.check_artifacts(tmp_path, version)) == {wheel.name, sdist.name}
+
+    for name in ("notes.md", "screen.csv", "archive.zip", "README.txt", "wrong.whl"):
+        extra = tmp_path / name
+        extra.touch()
+        with pytest.raises(ValueError, match="Unexpected release artifact"):
+            audit.check_artifacts(tmp_path, version)
+        extra.unlink()
+    (tmp_path / wheel.name).unlink()
+    with pytest.raises(ValueError, match="Missing release artifacts"):
+        audit.check_artifacts(tmp_path, version)
+    wheel.touch()
+
+    cache = tmp_path / audit.CACHE_NAME
+    payload = b"test cache"
+    monkeypatch.setattr(audit, "CACHE_SHA256", hashlib.sha256(payload).hexdigest())
+    cache.write_bytes(payload)
+    assert set(audit.check_artifacts(tmp_path, version)) == {wheel.name, sdist.name}
+    cache.write_bytes(b"wrong cache")
+    with pytest.raises(ValueError, match="Altered data file"):
+        audit.check_artifacts(tmp_path, version)
+
+
+@pytest.mark.parametrize(("field", "value", "error"), [
+    ("labs", [], "at least one training lab"),
+    ("labs", "HORLBECK18", "list of lab IDs"),
+    ("labs", ["HORLBECK18", "HORLBECK18"], "duplicate lab IDs"),
+    ("labs", ["DU17"], "restricted training labs"),
+    ("crispri_labs", ["du17"], "restricted training labs"),
+    ("crispri_labs", ["SPIDR25"], "nonempty subset"),
+    ("meta", {"trained_on": ["DU17"]}, "restricted training labs"),
+    ("meta", {"trained_on": ["SPIDR25"]}, "must match labs"),
+    ("meta", {"excluded": ["HORLBECK18"]}, "also lists training labs"),
+    ("meta", [], "meta must be a JSON object"),
+    ("crispri_mu", [0.1], "requires crispri_labs provenance"),
+])
+def test_release_rejects_invalid_baseline_provenance(field, value, error):
+    audit = load_tool("check_release")
+    data = {"format": audit.BASELINE_FORMAT, "labs": ["HORLBECK18"],
+            "meta": {"trained_on": ["HORLBECK18"], "excluded": ["DU17"]}}
+    audit.check_training_provenance(data)
+    data[field] = value
+    with pytest.raises(ValueError, match=error):
+        audit.check_training_provenance(data)
+
+
+def test_release_ensemble_provenance():
+    audit = load_tool("check_release")
+    data = {"format": audit.DEFAULT_FORMAT, "excluded_labs": ["DU17"]}
+    with pytest.raises(ValueError, match="training_labs must record"):
+        audit.check_training_provenance(data)
+    data["training_labs"] = ["HORLBECK18"]
+    audit.check_training_provenance(data)
+    data["labs"] = ["SPIDR25"]
+    with pytest.raises(ValueError, match="labs must match training_labs"):
+        audit.check_training_provenance(data)
+
+
+@pytest.fixture
+def bench_adapter():
+    from unittest.mock import Mock
+
+    screen = pd.DataFrame({"lab": ["test"], "key": ["A|B"], "ADD": [2.]})
+    data = SimpleNamespace(load_pairs=Mock(return_value=screen), load_priors=lambda _: screen,
+                           calibration_mask=lambda _: [True], gene_split_rows=lambda _: screen.iloc[:0],
+                           gene_split_train_mask=None, K_FEWSHOT=20)
+    spec = importlib.util.spec_from_file_location("opal.bench_adapter", Path(HERE) / "src" / "bench_adapter.py")
+    adapter = importlib.util.module_from_spec(spec)
+    with patch.dict(sys.modules, {"opal_bench.data": data}), patch.dict(os.environ), patch.object(sys, "path", sys.path.copy()):
+        spec.loader.exec_module(adapter)
+    model = SimpleNamespace(fit=lambda *args: model, predict=lambda *args, **kwargs: [1.],
+                            fewshot_alpha=lambda *args: 0.5, alpha=lambda _: 0.5, lam=0, am=SimpleNamespace(a0=0.5),
+                            m=1, corr="none", cols=[], beta=[], corr_scores={}, lam_scores={}, n_params=dict)
+    adapter.ZeroShot = lambda: model
+    adapter.lab_features = lambda _: None
+    return adapter
+
+
+@pytest.mark.parametrize("name", ["preds.csv", "preds.CSV", "preds"])
+def test_bench_adapter_writes_distinct_sibling_outputs(tmp_path, bench_adapter, name):
+    parent = tmp_path / "run.csv"
+    parent.mkdir()
+    output = parent / name
+    bench_adapter.main(["--out", str(output)])
+    assert pd.read_csv(output)["task"].tolist() == ["a", "c", "a_fs20"]
+    report = json.loads((parent / "preds_decisions.json").read_text(encoding="utf-8"))
+    assert report["decisions"]["test"]["alpha_target"] == 0.5
+
+
+def test_bench_adapter_rejects_aliased_outputs_before_writing(tmp_path, bench_adapter):
+    output = tmp_path / "preds.csv"
+    output.write_bytes(b"original")
+    (tmp_path / "preds_decisions.json").hardlink_to(output)
+    with pytest.raises(SystemExit) as exc:
+        bench_adapter.main(["--out", str(output)])
+    assert exc.value.code == 2
+    assert output.read_bytes() == b"original"
+    bench_adapter.load_pairs.assert_not_called()
 
 
 @pytest.mark.parametrize("args", [("main.py", "check"), ("examples/quickstart.py",)])

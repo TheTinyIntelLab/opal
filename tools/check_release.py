@@ -19,6 +19,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FORMAT = 'opal_v2_cycle7_het_dof_bma_safek0_v1'  # Match opal.fewshot without importing inference dependencies.
+BASELINE_FORMAT = 'opal-v2-weights/1'
 FROZEN_WEIGHTS = 'C8_HYB15_CANON10_B5X8_SAFEK0_CLEAN16.json'
 CACHE_NAME = 'depmap_24q4_features.npz'   # published only as a separate file with this hash
 CACHE_SHA256 = 'c9a66d8ce7af29823a9b4b142e6273c3138683c6ddd6b42cfa3815c67c7fb463'
@@ -37,8 +38,59 @@ PUBLIC_TABLES = {
 }
 
 
-# Labs whose data may not be redistributed, directly or through weights trained on them. A weights file may name them only under "excluded_labs" or "excluded".
+# Labs whose data may not be redistributed, directly or through weights trained on them.
 RESTRICTED_LABS = {'ABBVIE25', 'KLINGBEIL24', 'SCHEMATIC25', 'DU17', 'HAN17', 'PARPI25', 'RAS+', 'ChemoGenix'}
+
+
+def lab_set(value, field):
+    if not isinstance(value, list) or any(
+            not isinstance(lab, str) or not lab or lab != lab.strip() for lab in value):
+        raise ValueError(f'{field} must be a list of lab IDs')
+    labs = set(value)
+    if len(labs) != len(value):
+        raise ValueError(f'{field} contains duplicate lab IDs')
+    return labs
+
+
+def check_training_provenance(data):
+    if not isinstance(data, dict):
+        raise ValueError('weights must be a JSON object')
+    fmt = data.get('format')
+    if fmt == DEFAULT_FORMAT:
+        primary = 'training_labs'
+    elif fmt == BASELINE_FORMAT:
+        primary = 'labs'
+    else:
+        raise ValueError(f'unsupported weights format: {fmt!r}')
+
+    meta = data.get('meta', {})
+    if not isinstance(meta, dict):
+        raise ValueError('meta must be a JSON object')
+    cohorts = {field: lab_set(data[field], field) for field in ('training_labs', 'labs', 'crispri_labs') if field in data}
+    if 'trained_on' in meta:
+        cohorts['meta.trained_on'] = lab_set(meta['trained_on'], 'meta.trained_on')
+    restricted_ids = {lab.casefold() for lab in RESTRICTED_LABS}
+    for field, labs in cohorts.items():
+        restricted = sorted(lab for lab in labs if lab.casefold() in restricted_ids)
+        if restricted:
+            raise ValueError(f'{field} lists restricted training labs: {restricted}')
+
+    trained = cohorts.get(primary)
+    if not trained:
+        raise ValueError(f'{primary} must record at least one training lab')
+    for field, labs in cohorts.items():
+        if field == 'crispri_labs':
+            if not labs or not labs <= trained:
+                raise ValueError(f'{field} must be a nonempty subset of {primary}')
+        elif labs != trained:
+            raise ValueError(f'{field} must match {primary}')
+    if 'crispri_mu' in data and 'crispri_labs' not in cohorts:
+        raise ValueError('crispri_mu requires crispri_labs provenance')
+
+    for field, value in (('excluded_labs', data.get('excluded_labs', [])), ('meta.excluded', meta.get('excluded', []))):
+        overlap = trained & lab_set(value, field)
+        if overlap:
+            raise ValueError(f'{field} also lists training labs: {sorted(overlap)}')
 
 
 def check_weights():
@@ -52,11 +104,10 @@ def check_weights():
         raise ValueError('src/weights/default.json does not match FROZEN_C8.sha256')
     for path in files:
         data = json.loads(path.read_text(encoding='utf-8'))
-        trained_on = set(data.get('training_labs', [])) | set(data.get('labs', []))
-        if trained_on & RESTRICTED_LABS:
-            raise ValueError(f'{path.relative_to(ROOT).as_posix()} lists restricted training labs: {sorted(trained_on & RESTRICTED_LABS)}')
-        if data.get('format') == DEFAULT_FORMAT and not data.get('training_labs'):
-            raise ValueError(f'{path.relative_to(ROOT).as_posix()} does not record its training labs')
+        try:
+            check_training_provenance(data)
+        except ValueError as exc:
+            raise ValueError(f'{path.relative_to(ROOT).as_posix()}: {exc}') from exc
     return len(files)
 
 
@@ -164,14 +215,19 @@ def check_package(path, version):
 
 
 def check_artifacts(directory, version):
-    paths = sorted(p for p in directory.iterdir() if p.is_file())
-    packages = [p for p in paths if p.suffix == '.whl' or p.name.endswith('.tar.gz')]
-    if sorted(p.suffix for p in packages) != ['.gz', '.whl']:
-        raise ValueError('Expected one wheel and one sdist in ' + str(directory))
-    for path in set(paths) - set(packages):
-        if path.suffix.lower() in FORBIDDEN_SUFFIXES and (
-                path.name != CACHE_NAME or hashlib.sha256(path.read_bytes()).hexdigest() != CACHE_SHA256):
-            raise ValueError('Unknown or altered data file: ' + path.name)
+    package_names = (f'opal_research-{version}-py3-none-any.whl', f'opal_research-{version}.tar.gz')
+    allowed = {*package_names, CACHE_NAME}
+    paths = {}
+    for path in sorted(directory.iterdir()):
+        if path.name not in allowed or not path.is_file() or path.is_symlink():
+            raise ValueError('Unexpected release artifact: ' + path.name)
+        paths[path.name] = path
+    missing = [name for name in package_names if name not in paths]
+    if missing:
+        raise ValueError(f'Missing release artifacts in {directory}: {", ".join(missing)}')
+    if CACHE_NAME in paths and hashlib.sha256(paths[CACHE_NAME].read_bytes()).hexdigest() != CACHE_SHA256:
+        raise ValueError('Altered data file: ' + CACHE_NAME)
+    packages = [paths[name] for name in package_names]
     return {p.name: dict(source_files=check_package(p, version), bytes=p.stat().st_size,
                          sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in packages}
 

@@ -44,6 +44,12 @@ The 78 MB DepMap feature cache is not in git or in the package. Download `depmap
 
 Opal v2 is a research tool. It is not for clinical use, and predicted hits need experimental validation.
 
+## Using v1.0.3 checkpoints
+
+Opal v2 uses a different model and weight format. To run an existing v1.0.3 checkpoint, check out the `v1.0.3` tag and install it in a separate Python environment with `python -m pip install ".[data]"`. Both releases install as `opal-research` and import as `opal`.
+
+Keep the downloaded bundle layout and manifest. Load a legacy growth bundle with `opal.trained_growth.TrainedGrowth.load` and a legacy expression checkpoint with `opal.load_model`, following the [v1.0.3 usage guide](https://github.com/TheTinyIntelLab/opal/blob/v1.0.3/docs/usage.md). For v2 predictions, use the v2 weights and the single-gene scores and measured pairs from the target screen.
+
 ## Licences
 - **Code:** [GPL-3.0-only](LICENSE) (the repository LICENSE).
 - **Weights:** GPL-3.0-only. 10 of the 16 training labs of the default weights come from the SLKB deposit, which is GPL-3.0+.

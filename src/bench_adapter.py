@@ -3,6 +3,7 @@ python -m opal.bench_adapter --out preds.csv [--data DIR]"""
 import os
 for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"): os.environ[v] = "1"
 import sys, json, time, argparse, numpy as np, pandas as pd
+from pathlib import Path
 try: import resource
 except ImportError: resource = None   # Unix-only; peak RSS is not reported without it
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "opal-bench"))
@@ -96,8 +97,14 @@ def task_b_lab_fold(P, L, f, zs, PR):
     return te.key.values, pv + apply_corr(corr_features(te, PR, atl(te)), b, cols), choice
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True); ap.add_argument("--data"); ap.add_argument("--labs")
+    ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True, type=Path); ap.add_argument("--data"); ap.add_argument("--labs")
     a = ap.parse_args(argv); T0 = time.time(); C0 = time.process_time()
+    output = a.out
+    stem = output.stem if output.suffix.lower() == ".csv" else output.name
+    decisions = output.with_name(f"{stem}_decisions.json")
+    if output.resolve() == decisions.resolve() or (
+            output.exists() and decisions.exists() and output.samefile(decisions)):
+        ap.error("predictions and decisions must use distinct output files")
     P = load_pairs(a.data); PR = load_priors(a.data).set_index("key"); P["is_cal"] = calibration_mask(P); F = lab_features(P)
     labs = sorted(P.lab.unique()) if not a.labs else a.labs.split(","); rows = []; dec = {}
     G = gene_split_rows(P); blabs = set(G.lab)
@@ -117,10 +124,11 @@ def main(argv=None):
                 k, p, ch = task_b_lab_fold(P, L, f, zs, PR); rows.append(pd.DataFrame({"task": "b", "lab": L, "key": k, "pred": p})); d["task_b"][int(f)] = list(ch)
         d["cpu_s"] = round(time.time() - t, 1); dec[L] = d
         print(L, {k: d[k] for k in ("alpha_model_lambda", "alpha0", "alpha_target", "fewshot_m", "corr_set")}, d.get("task_b"), d["cpu_s"], "s", flush=True)
-    out = pd.concat(rows, ignore_index=True); out.to_csv(a.out, index=False)
+    out = pd.concat(rows, ignore_index=True); out.to_csv(output, index=False)
     foot = {"wall_s": round(time.time() - T0, 1), "cpu_s": round(time.process_time() - C0, 1),
             "peak_rss_mb": None if resource is None else round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1), "threads": 1}
-    json.dump({"decisions": dec, "footprint": foot}, open(a.out.replace(".csv", "_decisions.json"), "w"), indent=1, default=str)
+    with decisions.open("w", encoding="utf-8") as handle:
+        json.dump({"decisions": dec, "footprint": foot}, handle, indent=1, default=str)
     print(foot)
 
 if __name__ == "__main__":
