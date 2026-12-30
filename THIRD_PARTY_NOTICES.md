@@ -1,23 +1,97 @@
-# Data and third-party notices
+# Third-party notices and licence status
 
-Copyright (c) 2026 The Tiny Intelligence Project. Opal's original code is under the [GNU General Public License, version 3 only](LICENSE). Source data, external code, and pretrained resources carry their own terms. No raw single-cell datasets are bundled.
+Copyright (c) 2026 The Tiny Intelligence Project. This file records the licence status of the code and the weights, the third-party data that Opal v2 includes or uses, and the licences of its training sources. Predictions have no clinical-use validation. Not legal advice.
 
-The Norman reference derives from the scPerturb v1.1 release, [Zenodo record 7278143](https://zenodo.org/records/7278143), specifically `NormanWeissman2019_filtered.h5ad`. The deposited collection is CC BY 4.0. Credit the scPerturb creators and Norman et al., *Exploring genetic interaction manifolds constructed from rich single-cell phenotypes*, Science, 2019. Opal aggregates retained cells into matched population means and fits a residual model. Dataset-derived profiles and fitted content are adaptations under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), separately from Opal's code. Full source creators are in the linked deposit; source identifiers and checksums are in `data/source_registry.json`.
+## Licence status
 
-The EmeraldBay reference derives from [Tahoe Bio's EmeraldBay dataset](https://huggingface.co/datasets/tahoebio/EmeraldBay), pinned revision `f2a0be6b02f731553657f0115c345b20bb020ede`, under CC BY 4.0. Credit Tahoe Bio and the EmeraldBay creators listed in the pinned dataset card. Opal creates matched aggregate effects and fits a contextual kernel. Dataset-derived content retains CC BY 4.0 attribution requirements; exact provenance is in the checkpoint and preparation manifests.
+| Part | Licence | Facts |
+|---|---|---|
+| Code (`src/`, `tools/`, `tests/`, `examples/quickstart.py`) | **GPL-3.0-only**, the repository [LICENSE](LICENSE) | The repository licence covers the few-shot code. |
+| Weights (`src/weights/`) | **GPL-3.0-only**, the repository [LICENSE](LICENSE) | The default weights (`default.json`) are trained on 16 labs, 10 of which come from the SLKB data deposit (GPL-3.0+); the baseline weights (`baseline.json` and the ensemble members) are trained on 17, also 10 from SLKB. The repository marks the fitted artifact GPL-3.0-only. The other labs are CC BY 4.0 or public GEO data (table below). |
+| Data files (`src/data/`, the example screen in `examples/`) | Their sources' terms | See [ATTRIBUTION.md](src/data/ATTRIBUTION.md) and the sections below. |
 
-Wessels GSE213957, D-SPIN, and other original deposits are identified in source manifests. This release includes compact computational reports and original Opal adapters, but excludes raw measurements, profile banks, prediction arrays, and their weights because redistribution terms haven't been resolved for this release.
+**The MIT text the box shipped.** The original box build of the model included an MIT licence file (`Copyright (c) 2026 Arjun Vijay Prakash / The Tiny Intelligence Lab`). Its last line said that it covered the code only and that data files keep their sources' licences. That MIT claim is **not adopted** here, and the file is no longer in the tree.
 
-CPA and GEARS are optional external dependencies, not vendored implementations in this release. CPA uses BSD 3-Clause and GEARS uses MIT; retain their upstream notices when downloading them. External GenePT, ESM2, PRESAGE, STRING, GO, Hallmark, PertAdapt, and TabICL resources aren't bundled. Their upstream terms and resource costs apply separately.
+## Data included or used
 
-The manuscript and original documentation use the repository's MIT terms; this doesn't relicense cited works or source data. Predictions have no clinical-use validation.
+The default weights use 84 features. Opal builds 17 from single-gene scores, the bundled pair priors and the DepMap cache, and zero-fills missing optional inputs. [The open-priors builder](tools/build_open_priors.py) computes 12 optional inputs. [The full feature builder](tools/build_c8_features.py) writes all 67 optional columns and implements 62 from user-downloaded sources. The yeast interaction and four UniProt annotation columns stay at zero. See the [data attribution](src/data/ATTRIBUTION.md) for shipped files.
 
-The requested preprint style is George Kour's unmodified `arxiv.sty`, pinned at revision `920514696f6e7270cab0558fd97c44515c63b4c4` of [arxiv-style](https://github.com/kourgeorge/arxiv-style), as used by the [Overleaf template](https://www.overleaf.com/latex/templates/style-and-template-for-preprints-arxiv-bio-arxiv/fxsnsrzpnvwc). Upstream's README General Notes permits use and redistribution and disclaims responsibility; no separate LICENSE is present at that revision. The style is based on NeurIPS 2018.
+- **DepMap 24Q4 Public** (figshare+ 27993248, CC BY 4.0): z-scored gene-effect profiles, a gene mean and a common-essential flag in `depmap_24q4_features.npz`. This file is a release asset. It isn't stored in git or included in the package.
+- **STRING v12** (CC BY 4.0): scores of at least 700 in `gene_pair_priors.csv.gz`.
+- **Ensembl Compara** (no restrictions on use): paralogue identity in the same file.
+- **NCBI Gene** (public domain): symbol synonyms in `gene_synonyms.csv.gz`.
 
-Source-inspection excerpts under `data/source_audits/architecture-20261005/` retain their recorded source manifest and original `LICENSE.txt`.
+- **SHEN26** (Shen et al., Natl Sci Rev 2026, PMC13715443, CC BY 4.0): the rescored HCT116 example screen in `examples/`.
 
-The GxE recovery uses locally retained GSM7056151 measurements and the published sci-Plex-GxE methods. The source paper and author code have separate terms; neither is treated as a dataset redistribution licence. Raw counts, recovered aggregate/variance banks and derived weights are not included in source distributions. The corrected sci-Plex single-response source is scPerturb v1.4, Zenodo 13350497; source-specific attribution/rights apply separately from Opal's software license. Numerical reproduction does not establish legal or institutional approval for public data/model export.
+Opal-Bench, which training and the end-to-end check use, is maintained separately and is not included; its data keep the terms below.
 
-The external-repeat diagnostic locally analyzes the public GSE95153 RSEM-derived count table, attributed to Echevarria-Vargas et al., EMBO Molecular Medicine 2018, DOI 10.15252/emmm.201708446. GEO's public-access disclaimer preserves possible submitter rights; this work does not relabel measurements as MIT or claim unrestricted derivative/export clearance. Counts, full contact-bearing SOFT records, Zenodo API snapshots, the PertSpectra supplemental PDF and private delivery notifications are excluded from distributions. PertSpectra deposit records 14740509 and 18180141 both explicitly declare CC-BY-4.0; that recorded licence is separate from the primary paper's terms and from institutional approval or biological source qualification.
+## Feature source inventory
 
-The optional native NAIAD comparator imports [NeptuneBio/NAIAD](https://github.com/NeptuneBio/NAIAD) at revision `9207e9e855e865160a196a6989392f6db622b0d6`, under Apache 2.0. Upstream code and biological tutorial data are not vendored or distributed. The `native-naiad` extra supplies optional package dependencies only; obtain the pinned checkout separately and retain its license and notices. Opal supplies registered splits, test-label exclusion, numerical export and symmetric inference; this is a declared evaluation adaptation, not an exact reproduction of published benchmark scores.
+The research box's provenance audit recorded the sources and licences below for all 84 default features. The first four rows cover the 17 built-in features. The remaining rows cover the 67 optional inputs, which default to zero when absent. Release identifiers are included where the audit records them.
+
+| Source and release | Licence recorded by the research box | Features |
+| --- | --- | --- |
+| Target-screen single-gene scores | User-supplied | `lo`, `hi` |
+| STRING v12.0, bundled score | CC BY 4.0 | `str7` |
+| Ensembl Compara, bundled paralogue identity | Open / no restrictions | `par20`, `pid` |
+| DepMap Public 24Q4, built-in cache | CC BY 4.0 | `dmcor`, `dmlo`, `dmhi`, `dmce`, `dm_gls`, `dm_abs_gls`, `dm_skew_lo`, `dm_q05_sum`, `dm_min_lo`, `dm_kurt_hi`, `dm_emb_cos`, `dm_cond_tail` |
+| STRING v12.0, human protein links | CC BY 4.0 | `str_comb`, `str_exp`, `str_db`, `str_aa`, `str_2hop_jacc`, `str_deg_lo`, `str_deg_hi`, `str_emb_cos` |
+| Ensembl Compara, `hs_paralogs.tsv.gz` | Open / no restrictions | `para_inv_fam`, `para_closest`, `para_min_id` |
+| Reactome, `NCBI2Reactome_All_Levels.txt` | CC0 | `react_jacc`, `react_inv_sz` |
+| Gene Ontology Annotation, human, `goa_human.gaf.gz` | CC BY 4.0 | `go_bp_ic`, `go_cc_ic`, `go_mf_ic` |
+| Reactome + GOA Human | CC0 + CC BY 4.0 | `path_emb_cos` |
+| CORUM human complexes, `corum_human.txt` | CC BY 4.0 per the CORUM 2022 and 2024 papers; the website About page still shows a 2018 CC BY-NC 4.0 notice (see provenance notes below) | `corum_any` |
+| BioGRID v5.0.264 Human Physical | MIT | `bg_phys_cnt`, `bg_phys_ltp`, `bg_phys_aa`, `bg_phys_deg_lo` |
+| BioGRID v5.0.264 Yeast SGA + Alliance of Genome Resources Orthology | MIT + CC BY 4.0 | `yeast_neg_gi` |
+| gnomAD v4.1 Constraint Metrics | CC0 | `gn_loeuf_lo`, `gn_loeuf_hi`, `gn_pli_sum`, `gn_mis_lo`, `gn_mis_hi` |
+| UniProtKB human InterPro, Pfam and subcellular location annotations | CC BY 4.0 | `ipr_jacc`, `ipr_ic`, `pfam_ic`, `subcell_jacc` |
+| STRING v12.0 + BioGRID v5.0.264 Human Physical + CORUM + DepMap Public 24Q4 | CC BY 4.0 + MIT | `sh_ppi_n_ess05`, `sh_ppi_sum_neg`, `sh_ppi_n_ess08`, `sh_ppi_ess_jacc`, `sh_ppi_min_dep`, `sh_ppi_mean_dep`, `un_ppi_mean_dep` |
+| STRING v12.0 + BioGRID v5.0.264 Human Physical + CORUM | CC BY 4.0 + MIT | `diff_p2_cos`, `diff_p2`, `diff_ppr_cos`, `diff_ppr`, `comb_spec_cos` |
+| DepMap Public 24Q4, `CRISPRGeneEffect.csv` via the cache | CC BY 4.0 | `dm_abs_pcor`, `dm_pcor_05`, `dm_pcor_20`, `dm_w40`, `dm_w15`, `dm_clr_w15`, `dm_clr_pos` |
+| GenePT (Chen & Zou 2024), v0 `GPT_3_5_gene_embeddings.pickle` (Zenodo 10030426) or v2 `GenePT_gene_embedding_ada_text.pickle` (Zenodo 10833191) | MIT (code) / CC BY 4.0 (Zenodo deposits); embeddings generated with OpenAI `text-embedding-ada-002` (see provenance notes below) | `genept_wcos`, `genept_cos` |
+| Geneformer V2-104M, `ctheodoris/Geneformer`, `V2-104M.safetensors` | Apache-2.0 | `gf_cos` |
+| scGPT whole-human checkpoint (Cui et al. 2024, `bowang-lab/scGPT`), `tdc.safetensors` | MIT, as listed by the repository, Zenodo, PyPI and the CZI Virtual Cells Platform; the checkpoint folder has no separate weights licence file (see provenance notes below) | `scgpt_cos` |
+| MSigDB v2026.1.Hs WikiPathways, `c2.cp.wikipathways.v2026.1.Hs.symbols.gmt` | CC BY 4.0 / CC0 (MSigDB terms, see provenance notes below) | `wikipw_ic`, `wikipw_jacc` |
+| MSigDB v2026.1.Hs TF Targets, `c3.tft.v2026.1.Hs.symbols.gmt` | CC BY 4.0 | `tft_ic` |
+| MSigDB v2026.1.Hs Hallmark, `h.all.v2026.1.Hs.symbols.gmt` | CC BY 4.0 | `hallmark_ic` |
+| MSigDB v2026.1.Hs Positional Gene Sets, `c1.all.v2026.1.Hs.symbols.gmt` | CC BY 4.0 (HGNC/NCBI public domain) | `same_band`, `same_arm` |
+| DepMap Public 24Q4, `OmicsExpressionProteinCodingGenesTPMLogp1.csv` and `CRISPRGeneEffect.csv` | CC BY 4.0 | `expr_coexp`, `expr_dep_buf_max`, `expr_dep_buf_mean`, `expr_lo`, `expr_hi`, `expr_abs_diff` |
+
+### Provenance notes
+
+The research box recorded these details from the upstream pages. They were not re-checked in this repository. No data or embeddings from these sources are redistributed here; the repository ships only the fitted tree weights and the code that builds the features.
+
+- **MSigDB v2026.1.Hs** (`wikipw_ic`, `wikipw_jacc`, `tft_ic`, `hallmark_ic`, `same_band`, `same_arm`). The [MSigDB licence terms](https://www.gsea-msigdb.org/gsea/msigdb_license_terms.jsp) place v2022.1 and later under CC BY 4.0. Extra restrictions apply only to KEGG_LEGACY, KEGG_MEDICUS (CC BY-SA 4.0) and BIOCARTA. Opal v2 uses none of those subcollections, only C1, C2:CP:WIKIPATHWAYS, C3:TFT and H.
+- **GenePT** (`genept_cos`, `genept_wcos`). The research box trained `src/weights/default.json` on GenePT v0 (`GPT_3_5_gene_embeddings.pickle`, Zenodo 10030426, CC BY 4.0). GenePT v2 (`GenePT_gene_embedding_ada_text.pickle`, Zenodo 10833191, CC BY 4.0) provides the equivalent `text-embedding-ada-002` embeddings of NCBI Gene summaries, with a slightly expanded gene list. The upstream embeddings were generated through OpenAI's `text-embedding-ada-002` API. `tools/build_c8_features.py` accepts either file name and prefers the v0 name when both are present.
+- **scGPT** (`scgpt_cos`). The `bowang-lab/scGPT` repository, Zenodo 10466117, the PyPI package and the CZI Virtual Cells Platform all list the MIT licence. The downloaded whole-human checkpoint folder itself does not ship a separate weights licence file.
+- **CORUM** (`corum_any` and the CORUM edges in the combined protein-interaction graph). The sources disagree. The CORUM 2022 and 2024 *Nucleic Acids Research* papers ([doi:10.1093/nar/gkac1015](https://doi.org/10.1093/nar/gkac1015), [doi:10.1093/nar/gkae1033](https://doi.org/10.1093/nar/gkae1033)) state that downloads are under CC BY 4.0. The [CORUM About page](https://mips.helmholtz-munich.de/corum/about) retains a 2018 notice stating CC BY-NC 4.0.
+
+## Training and data source licences
+Rechecked 2026-11-25 IST from primary records.
+Checked through the Europe PMC REST API (article licence field), the figshare and Zenodo APIs (deposit licence), STRING's licensing page and the Ensembl disclaimer. The query script and raw responses are not shipped.
+
+"Raw" means the published counts or phenotype tables. "Derived" means Opal-Bench's harmonised lab-level table and anything trained on it. Where an article licence and a data-deposit licence disagree, the **stricter** one is applied.
+
+| Source (Opal-Bench id) | Primary record checked | Licence found | Redistribute raw / derived table? | Derivatives + commercial OK? | In Opal-Bench | In public baseline weights |
+|---|---|---|---|---|---|---|
+| WONG16, SHEN17, NAJM18, ZHAO18, HORLBECK18, THOMPSON21, DIEHL21, PARRISH21, ITO21, TANG22 (via SLKB) | figshare 10.6084/m9.figshare.22902839 (SLKB deposited data) | **GPL-3.0+** (data deposit). The SLKB paper (NAR 2024) is CC BY-NC; individual articles vary (e.g. Parrish 2021 Cell Rep CC BY-NC-ND; Thompson 2021 Nat Commun CC BY) | yes, under GPL-3.0+ with attribution | yes (copyleft) | shipped | yes |
+| CHYMERA20 | GEO GSE144281 (Gonatopoulos-Pournatzis 2020, Nat Biotechnol) | GEO public data: NCBI places no restrictions (submitters may claim rights; none stated) | yes | yes | shipped | yes |
+| SPIDR25 | Fielden 2025, Nature, PMC12018271 | **CC BY 4.0** | yes | yes | shipped | yes |
+| IN4MER24 | Esmaeili Anvar 2024, Nat Commun, PMC11055879 | **CC BY 4.0** | yes | yes | shipped | yes |
+| HARLE25 | Harle 2025, Genome Biol, PMC12445041 | **CC BY 4.0** | yes | yes | shipped | yes |
+| BURGOLD25 | Burgold 2025, Nat Commun, PMC12808759; Zenodo 17191951 | **CC BY 4.0** (article and deposit) | yes | yes | shipped | yes |
+| DEDE20 | Dede 2020, Genome Biol, PMC7558751; figshare 13101142 | **CC BY 4.0** (article); **CC BY + CC0** (figshare item) | yes (**upgraded** from script-only) | yes | shipped | yes |
+| SLC25 | Wolf 2025, Mol Syst Biol, PMC12130552 (Dataset EV3) | **CC BY 4.0** (article, including EV files) | yes (**upgraded** from script-only) | yes | shipped | yes |
+| SHEN26 (fresh confirmation screen) | Shen 2026, Natl Sci Rev, PMC13715443 (10.1093/nsr/nwag565) | **CC BY 4.0** | yes | yes | shipped as data/fresh (not in training) | not trained on |
+| DepMap 24Q4 Public | figshare+ 27993248 | **CC BY 4.0** | yes (a z-scored derivative ships as depmap_24q4_features.npz) | yes | — | input features |
+| STRING v12 | string-db.org licensing page | attribution-only licence covering data files and scores; commercial use allowed ("CC BY" terms) | yes | yes | priors | input features |
+| Reactome, GOA (human), CORUM, BioGRID v5.0.264 (human physical; yeast SGA), Alliance orthology, gnomAD v4.1, UniProtKB | the resources' licence pages, as listed in the headers of tools/build_open_priors.py | CC0 (Reactome, gnomAD); CC BY 4.0 (GOA, CORUM, Alliance, UniProtKB); MIT (BioGRID). CORUM's sources disagree; see the provenance notes above | yes | yes | — | optional input features of the default weights |
+| Ensembl Compara (paralogues) | ensembl.org legal disclaimer | "no restrictions on access to, or use of, the data" | yes | yes | priors | input features |
+| NCBI gene_info (symbol synonyms) | NCBI | public domain (US government work) | yes | yes | synonyms table | symbol mapping |
+
+**Summary**
+- **17 labs ship as data:** 15 shipped before, plus DEDE20 and SLC25, upgraded after the recheck. Together that is 334,669 lab-level pairs, plus the SHEN26 fresh table.
+- **Excluded script-only labs** are ABBVIE25, KLINGBEIL24, SCHEMATIC25, DU17 and HAN17. Their data were excluded from the redistributed weights. The previous source audit applied the stricter terms when the article and linked deposit disagreed.
+- The 9-feature baseline uses the 17 shipped labs. The default weights use 16 of them, excluding BURGOLD25. [The usage guide](docs/usage.md#retrain-the-weights) gives the commands for both trainers.
+- The weights contain fitted values. The SLKB deposit terms are GPL-3.0+. The feature inventory records the research box's audit of the sources used for the default weights.
+- Not legal advice: the licences are recorded as found on 2026-11-25.

@@ -1,0 +1,249 @@
+"""Check that this checkout, and the packages built from it, are fit to release.
+
+    python tools/check_release.py                   # versions and documentation links
+    python -m build --outdir release-dist
+    python tools/check_release.py --artifacts release-dist   # also the wheel and the sdist
+
+Needs only the standard library. The expected version is the one in pyproject.toml.
+"""
+import argparse
+import hashlib
+import io
+import json
+from pathlib import Path
+import re
+import tarfile
+import tomllib
+from urllib.parse import unquote, urlsplit
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_FORMAT = 'opal_v2_cycle7_het_dof_bma_safek0_v1'  # Match opal.fewshot without importing inference dependencies.
+BASELINE_FORMAT = 'opal-v2-weights/1'
+FROZEN_WEIGHTS = 'C8_HYB15_CANON10_B5X8_SAFEK0_CLEAN16.json'
+CACHE_NAME = 'depmap_24q4_features.npz'   # published only as a separate file with this hash
+CACHE_SHA256 = 'c9a66d8ce7af29823a9b4b142e6273c3138683c6ddd6b42cfa3815c67c7fb463'
+FORBIDDEN_SUFFIXES = {'.npz', '.npy', '.pkl', '.pt', '.pth', '.h5', '.h5ad', '.parquet', '.xlsx'}
+# Local planning and correspondence files that must never leave the owner's machine.
+PRIVATE_NAMES = {'plan.md', 'outreach.md', 'outreach_register.json', 'context.md', 'roadmap.md', 'build_evidence_demo.py'}
+TABLE_SUFFIXES = {'.csv', '.tsv', '.gz', '.jsonl'}
+# The only tables a package may carry. Any other table could be screen data whose
+# licence does not allow redistribution, so a new one must be reviewed and added here.
+PUBLIC_TABLES = {
+    'src/data/gene_pair_priors.csv.gz',
+    'src/data/gene_synonyms.csv.gz',
+    'examples/example_screen_SHEN26_HCT116.csv',
+    # Aggregate memory and timing runs, no screen data.
+    'docs/replication/recorded_results/footprint.jsonl',
+}
+
+
+# Labs whose data may not be redistributed, directly or through weights trained on them.
+RESTRICTED_LABS = {'ABBVIE25', 'KLINGBEIL24', 'SCHEMATIC25', 'DU17', 'HAN17', 'PARPI25', 'RAS+', 'ChemoGenix'}
+
+
+def lab_set(value, field):
+    if not isinstance(value, list) or any(
+            not isinstance(lab, str) or not lab or lab != lab.strip() for lab in value):
+        raise ValueError(f'{field} must be a list of lab IDs')
+    labs = set(value)
+    if len(labs) != len(value):
+        raise ValueError(f'{field} contains duplicate lab IDs')
+    return labs
+
+
+def check_training_provenance(data):
+    if not isinstance(data, dict):
+        raise ValueError('weights must be a JSON object')
+    fmt = data.get('format')
+    if fmt == DEFAULT_FORMAT:
+        primary = 'training_labs'
+    elif fmt == BASELINE_FORMAT:
+        primary = 'labs'
+    else:
+        raise ValueError(f'unsupported weights format: {fmt!r}')
+
+    meta = data.get('meta', {})
+    if not isinstance(meta, dict):
+        raise ValueError('meta must be a JSON object')
+    cohorts = {field: lab_set(data[field], field) for field in ('training_labs', 'labs', 'crispri_labs') if field in data}
+    if 'trained_on' in meta:
+        cohorts['meta.trained_on'] = lab_set(meta['trained_on'], 'meta.trained_on')
+    restricted_ids = {lab.casefold() for lab in RESTRICTED_LABS}
+    for field, labs in cohorts.items():
+        restricted = sorted(lab for lab in labs if lab.casefold() in restricted_ids)
+        if restricted:
+            raise ValueError(f'{field} lists restricted training labs: {restricted}')
+
+    trained = cohorts.get(primary)
+    if not trained:
+        raise ValueError(f'{primary} must record at least one training lab')
+    for field, labs in cohorts.items():
+        if field == 'crispri_labs':
+            if not labs or not labs <= trained:
+                raise ValueError(f'{field} must be a nonempty subset of {primary}')
+        elif labs != trained:
+            raise ValueError(f'{field} must match {primary}')
+    if 'crispri_mu' in data and 'crispri_labs' not in cohorts:
+        raise ValueError('crispri_mu requires crispri_labs provenance')
+
+    for field, value in (('excluded_labs', data.get('excluded_labs', [])), ('meta.excluded', meta.get('excluded', []))):
+        overlap = trained & lab_set(value, field)
+        if overlap:
+            raise ValueError(f'{field} also lists training labs: {sorted(overlap)}')
+
+
+def check_weights():
+    """No shipped weights file may list a restricted lab among its training labs."""
+    files = sorted((ROOT / 'src' / 'weights').rglob('*.json'))
+    if not files:
+        raise ValueError('no weights files under src/weights')
+    frozen = ROOT / 'src' / 'weights' / 'default.json'
+    expected_hash = one(r'^([0-9a-f]{64})  ' + re.escape(FROZEN_WEIGHTS) + r'$', 'docs/replication/recorded_results/FROZEN_C8.sha256')
+    if not frozen.is_file() or hashlib.sha256(frozen.read_bytes()).hexdigest() != expected_hash:
+        raise ValueError('src/weights/default.json does not match FROZEN_C8.sha256')
+    for path in files:
+        data = json.loads(path.read_text(encoding='utf-8'))
+        try:
+            check_training_provenance(data)
+        except ValueError as exc:
+            raise ValueError(f'{path.relative_to(ROOT).as_posix()}: {exc}') from exc
+    return len(files)
+
+
+def read(name):
+    return (ROOT / name).read_text(encoding='utf-8')
+
+
+def one(pattern, name):
+    found = re.findall(pattern, read(name), re.M)
+    if len(found) != 1:
+        raise ValueError(f'Expected one match of {pattern} in {name}, found {found}')
+    return found[0]
+
+
+def check_version():
+    version = tomllib.loads(read('pyproject.toml'))['project']['version']
+    stated = {
+        'src/__init__.py': one(r'^BUILD_ID = "([^"]+)"', 'src/__init__.py'),
+        'CITATION.cff': one(r'^version: "?([^"\s]+)"?', 'CITATION.cff'),
+    }
+    for name, value in stated.items():
+        if value != version:
+            raise ValueError(f'{name} states version {value}, pyproject.toml {version}')
+    return version
+
+
+def prose(path):
+    """Markdown without code, where brackets are not links."""
+    text = re.sub(r'^\s*(```|~~~).*?^\s*\1', '', path.read_text(encoding='utf-8'), flags=re.M | re.S)
+    return re.sub(r'`[^`\n]*`', lambda m: m[0].replace('[', '').replace('](', ''), text)
+
+
+def anchors(path):
+    """Heading anchors as GitHub makes them."""
+    text = re.sub(r'^\s*(```|~~~).*?^\s*\1', '', path.read_text(encoding='utf-8'), flags=re.M | re.S)
+    found = set(re.findall(r'(?:id|name)="([^"]+)"', text))
+    for title in re.findall(r'^#{1,6}\s+(.+?)\s*#*\s*$', text, re.M):
+        title = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', title).replace('`', '').replace('*', '')
+        slug = re.sub(r'[^\w\- ]', '', title.lower()).replace(' ', '-')
+        name, n = slug, 0
+        while name in found:
+            n += 1
+            name = f'{slug}-{n}'
+        found.add(name)
+    return found
+
+
+def check_links():
+    documents = [*ROOT.glob('*.md'), *(ROOT / 'docs').rglob('*.md'), *(ROOT / 'src').rglob('*.md')]
+    broken, count = [], 0
+    for document in sorted(documents):
+        text = prose(document)
+        for target in re.findall(r'\]\(\s*<?([^)\s>]+)', text) + re.findall(r'(?:href|src)="([^"]+)"', text):
+            parsed = urlsplit(target)
+            if parsed.scheme or parsed.netloc:
+                continue
+            count += 1
+            path = document.parent / unquote(parsed.path) if parsed.path else document
+            # The cache exists in some working trees but never in the repository.
+            if not path.exists() or path.name == CACHE_NAME:
+                broken.append(f'{document.relative_to(ROOT).as_posix()}: {target}')
+            elif parsed.fragment and path.suffix == '.md' and unquote(parsed.fragment) not in anchors(path):
+                broken.append(f'{document.relative_to(ROOT).as_posix()}: {target} (no such heading)')
+    if broken:
+        raise ValueError('Broken links:\n  ' + '\n  '.join(broken))
+    return len(documents), count
+
+
+def inspect(name, payload):
+    """Reject array banks, checkpoints and private files, also when renamed or inside another archive."""
+    if Path(name).name.casefold() in PRIVATE_NAMES:
+        raise ValueError('Private file in a package: ' + name)
+    if Path(name).suffix.lower() in FORBIDDEN_SUFFIXES:
+        raise ValueError('Data or checkpoint file in a package: ' + name)
+    if payload[:4] == b'PK\x03\x04':
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            for member in archive.namelist():
+                inspect(f'{name}/{member}', archive.read(member))
+
+
+def check_package(path, version):
+    """The package holds every source file unchanged, no stray module and no unlisted table."""
+    if path.suffix == '.whl':
+        expected, prefix = f'opal_research-{version}-py3-none-any.whl', 'opal/'
+        with zipfile.ZipFile(path) as archive:
+            members = {m: archive.read(m) for m in archive.namelist() if not m.endswith('/')}
+        members = {('src/' + m[len(prefix):] if m.startswith(prefix) else m): p for m, p in members.items()}
+    else:
+        expected, prefix = f'opal_research-{version}.tar.gz', f'opal_research-{version}/'
+        with tarfile.open(path) as archive:
+            members = {m.name.removeprefix(prefix): archive.extractfile(m).read() for m in archive if m.isfile()}
+    if path.name != expected:
+        raise ValueError(f'Unexpected package {path.name}, expected {expected}')
+    for name, payload in members.items():
+        inspect(name, payload)
+        if Path(name).suffix.lower() in TABLE_SUFFIXES and name not in PUBLIC_TABLES:
+            raise ValueError(f'Unlisted table in {path.name}: {name}')
+    source = {p.relative_to(ROOT).as_posix(): p.read_bytes() for p in (ROOT / 'src').rglob('*')
+              if p.is_file() and (p.suffix in {'.py', '.json'} or p.relative_to(ROOT).as_posix() in PUBLIC_TABLES)}
+    packed = {n for n in members if n.startswith('src/') and Path(n).suffix in {'.py', '.json'}}
+    wrong = sorted(n for n in source if members.get(n) != source[n]) + sorted(packed - set(source))
+    if wrong:
+        raise ValueError(f'{path.name} differs from the source tree: {wrong}')
+    return len(source)
+
+
+def check_artifacts(directory, version):
+    package_names = (f'opal_research-{version}-py3-none-any.whl', f'opal_research-{version}.tar.gz')
+    allowed = {*package_names, CACHE_NAME}
+    paths = {}
+    for path in sorted(directory.iterdir()):
+        if path.name not in allowed or not path.is_file() or path.is_symlink():
+            raise ValueError('Unexpected release artifact: ' + path.name)
+        paths[path.name] = path
+    missing = [name for name in package_names if name not in paths]
+    if missing:
+        raise ValueError(f'Missing release artifacts in {directory}: {", ".join(missing)}')
+    if CACHE_NAME in paths and hashlib.sha256(paths[CACHE_NAME].read_bytes()).hexdigest() != CACHE_SHA256:
+        raise ValueError('Altered data file: ' + CACHE_NAME)
+    packages = [paths[name] for name in package_names]
+    return {p.name: dict(source_files=check_package(p, version), bytes=p.stat().st_size,
+                         sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in packages}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--artifacts', type=Path, help='directory with one built wheel and one sdist')
+    args = parser.parse_args()
+    version = check_version()
+    weights = check_weights()
+    documents, links = check_links()
+    report = dict(status='passed', version=version, weights_files=weights, documents=documents, relative_links=links)
+    if args.artifacts:
+        report['artifacts'] = check_artifacts(args.artifacts, version)
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == '__main__':
+    main()

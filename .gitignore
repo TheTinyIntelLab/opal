@@ -1,207 +1,29 @@
 __pycache__/
 *.py[cod]
-.pytest_cache/
-.pytest-tmp/
-.pytest-integrity-tmp/
-.pytest-harden-tmp/
-tmp/
-dist/
-dist-public-diagnostic/
-build/
-.venv/
 *.egg-info/
-data/raw/
-data/prepared/
-results/runs/
-results/synthetic/
-releases/
-OneDrive_1_10-5-2026/
-tools/vendor/
-tools/external/
-results/robustness/
-results/public_references/
-paper/*.aux
-paper/*.bbl
-paper/*.blg
-paper/*.log
-paper/*.out
-paper/*.synctex.gz
+.pytest_cache/
+.venv/
+venv/
+/build/
+/dist/
+/release-dist/
+.env
 
-# Local research resources and generated prediction banks
-OneDrive_1_10-5-2026.zip
-.pytest-architecture-tmp*/
-.pytest-final-architecture-tmp/
-data/architecture_resources/
-results/architecture/**/*.npz
-results/architecture/**/checkpoint/
+# The 78 MB DepMap cache is a release asset; local weights and training output stay local.
+*.npz
+/weights_local/
+/artifacts/
 
-.pytest-noise-final-tmp/
-
-.pytest-linear-scaling-tmp/
-
-# Derived local banks; compact JSON evidence and publication figures are versioned.
-results/improvements/**/*.npz
-results/improvements/**/checkpoint/
-# Per-fold searches are also retained in each dataset results.json.
-results/architecture/**/*_fold_*.json
-results/architecture/experts-v1/summary.json
-results/architecture/tabular-v1/summary.json
-results/architecture/prior-kernels-v1/summary.json
-results/architecture/noise-kernels-v*/summary.json
-results/architecture/transfer-v*/summary.json
-results/*.log
-
-# Next-cycle arrays and source archives stay local; compact evidence is versioned.
-results/next/**/*.npz
-results/next/**/*.zip
-results/next/**/*.whl
-.pytest-next-*/
-
-results/architecture/linear-bounded-v1/summary.json
-
-.pytest-joint-tmp/
-results/architecture/joint-uncertainty-v*/summary.json
-results/architecture/retuned-curves-v*/summary.json
-.venv-gpu/
-.venv-cpa/
-
-# Private local preview artifacts are outside the research release.
-/web/next/
-/web/
-/tools/build_evidence_demo.py
-/results/next/demo-v1/
-/results/next/local-release-v1/
-/results/next/local-release-v2/
-
-# State-model datasets, resumable optimizers and prediction banks stay local.
-results/state/**/*.npz
-results/state/**/*.pt
-results/state/**/checkpoint/
-results/state/**/resume/
-results/state/**/clean-install/
-results/state/**/exports/
-results/state/**/*.whl
-results/state/**/*.zip
-.pytest-state-*/
-
-# Keep the next-cycle research plan local.
+# Local replication inputs, private notes and correspondence (never commit)
+replication_inputs*
+/PLAN.md
 /plan.md
-!configs/releases/
-!configs/releases/*.json
-
-# Local research scope and roadmap documents stay off GitHub.
 /context.md
 /roadmap.md
-
-# Private endorsement correspondence.
 /docs/outreach.md
-
-# Successor research arrays and source snapshots remain local.
-results/stage1-*/**/*.npz
-results/stage1-*/**/*.zip
-results/stage1-*/**/*.whl
-results/stage1-*/exports-*/
-results/dose-design-*/**/*.npz
-results/dose-design-*/exports-*/
-results/dose-design-*/**/*.zip
-results/dose-design-*/verification/*.png
-results/identity-reference-*/**/*.npz
-results/identity-reference-*/**/*.zip
-results/identity-reference-*/verification/*.png
-results/joint-development-*/**/*.npz
-results/joint-development-*/**/*.zip
-results/joint-development-*/verification/*.png
-results/panel-scale-*/**/*.npz
-results/panel-scale-*/**/*.zip
-results/panel-scale-*/verification/*.png
-results/adamson-transfer-*/**/*.npz
-results/adamson-transfer-*/**/*.zip
-results/adamson-transfer-*/verification/*.png
-
-results/recheck-*/**/*.npz
-results/recheck-*/**/*.zip
-results/recheck-*/verification/*.png
-results/recheck-*/**/exports-*/
-
-# Replicated-study response banks and custodian storage remain local.
-/PLAN.md
-
-# Successor numerical banks/checkpoints stay local; compact reviewed receipts only.
-results/opal_context_contrast_v1/**/*.npz
-results/opal_context_contrast_v1/**/attempts/
-results/opal_context_contrast_v1/**/inference/
-results/opal_context_contrast_v1/**/arrays/
-results/replicated_fixed_state_v1/**/*.npz
-results/opal_model_series_v1/**/*.npz
-results/opal_model_series_v1/**/checkpoint/
-results/opal_model_series_v1/**/*.whl
-results/opal_model_series_v1/**/*.log
-results/opal_model_series_v2/**/*.npz
-results/opal_model_series_v2/**/*.npy
-results/opal_model_series_v2/**/checkpoint/
-results/opal_model_series_v2/**/*.log
-results/opal_model_series_v2/**/*.whl
-data/source_audits/replicated_fixed_state_v1/source_snapshots/
-
-# Information-cycle arrays, weights and local review binaries remain private.
-results/opal_information_v1/**/*.npz
-results/opal_information_v1/**/*.npy
-results/opal_information_v1/**/*.whl
-results/opal_information_v1/**/*.png
-
-# Frozen bridge numerical dependencies and generated test/code copies stay local.
-results/opal_frontier_bridge_v1/**/*.npz
-results/opal_frontier_bridge_v1/**/*.npy
-results/opal_frontier_bridge_v1/**/checkpoint-*/
-results/opal_frontier_bridge_v1/**/shared_arrays/
-results/opal_frontier_bridge_v1/**/prepared/
-results/opal_frontier_bridge_v1/**/code_snapshot/
-results/opal_frontier_bridge_v1/**/source_snapshots/
-results/opal_frontier_bridge_v1/**/*.jsonl
-results/opal_frontier_bridge_v1/**/*.log
-results/opal_frontier_bridge_v1/*tests*/
-!results/opal_frontier_bridge_v1/continuation-tests-20261012-a4/
-results/opal_frontier_bridge_v1/continuation-tests-20261012-a4/*
-!results/opal_frontier_bridge_v1/continuation-tests-20261012-a4/test_cli_template_is_not_ready0/
-results/opal_frontier_bridge_v1/continuation-tests-20261012-a4/test_cli_template_is_not_ready0/*
-!results/opal_frontier_bridge_v1/continuation-tests-20261012-a4/test_cli_template_is_not_ready0/template/
-results/opal_frontier_bridge_v1/continuation-tests-20261012-a4/test_cli_template_is_not_ready0/template/*
-!results/opal_frontier_bridge_v1/continuation-tests-20261012-a4/test_cli_template_is_not_ready0/template/report.md
-# Historical compact receipts are explicitly reviewed and tracked; remaining
-# generated metadata/numerical dependencies are preserved in the local inventory.
-/results/opal_frontier_bridge_v1/**
-
-# Real source metadata and downloaded methods stay local; compact receipts are explicitly staged.
-/results/opal_context_contrast_v1/**
-
-# Single-response feasibility counts, inference states and prediction arrays stay local.
-/results/opal_crossed_single_v1/**
-
-# Official GxE raw inputs and large intermediate assets remain local.
-/results/opal_gxe_measurement_v1/**
-
-/results/opal_evidence_audit_v1/**
-
-/results/opal_gxe_reconstruction_v1/**
-
-/results/opal_gxe_reconstruction_v2/**
-
-# External source arrays and private reply snapshots remain local.
-/results/opal_external_validation_v1/**
-/data/source_audits/opal_external_validation_20261015/**
-
-# Private correspondence must never enter Git, even in this private repository.
 /docs/frontier/outreach_register.json
-
-# Optional native-comparator synthetic states remain local; compact receipts are tracked.
-results/research-reset-naiad-qualification/**/*.npz
-results/research-reset-naiad-qualification/**/synthetic_model/
-
-# Wave-three numerical states and full design assignments remain local.
-results/research-wave3-*/**/*.npz
-results/research-wave3-*/**/*.tsv
-
-# Private operational cleanup records; published release notes stay tracked.
+/tools/build_evidence_demo.py
+/web/
 /RELEASE_CLEANUP_PLAN.md
 /RELEASE_DELETIONS.json
 /OPAL_REPOSITORY_AUDIT.md

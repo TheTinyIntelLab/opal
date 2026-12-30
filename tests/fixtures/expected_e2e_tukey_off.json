@@ -1,0 +1,38 @@
+{
+ "baseline_n_params": 496,
+ "SHEN26_k20_registered_priors": {
+  "per_unit": {
+   "SHEN26_GM12878": {
+    "ratio_vs_MID": 0.8434772160290324,
+    "coverage": 0.9133959731543624,
+    "coverage_strong_neg": 0.3246429632459044,
+    "auroc_strong_negative_score": 0.742051451476344,
+    "auroc_MID": 0.7355619537554337
+   },
+   "SHEN26_HCT116": {
+    "ratio_vs_MID": 0.9278060615563409,
+    "coverage": 0.900510067114094,
+    "coverage_strong_neg": 0.274476822687349,
+    "auroc_strong_negative_score": 0.5698519594120439,
+    "auroc_MID": 0.5886424975119084
+   }
+  },
+  "geo_ratio_vs_MID": 0.8846373685394504
+ },
+ "SHEN26_k20_genome_wide_priors": {
+  "per_unit": {
+   "SHEN26_GM12878": {
+    "ratio_vs_MID": 0.8435705330677374
+   },
+   "SHEN26_HCT116": {
+    "ratio_vs_MID": 0.9275504955492178
+   }
+  },
+  "geo_ratio_vs_MID": 0.8845644498721943
+ },
+ "PARRISH21_LOLO_k20": {
+  "ratio_vs_MID": 0.7836996356156665
+ },
+ "train_labs_LOLO": 16,
+ "wall_s": 20.4
+}

@@ -1,25 +1,17 @@
-"""Opal research implementation. No biological checkpoint is bundled."""
-__version__ = "1.0.3"
+"""Opal v2 (The Tiny Intelligence Lab): few-shot empirical-Bayes prediction of combinatorial CRISPR pair growth from single-gene scores + ~20 measured pairs.
+  from opal.fewshot import Opal, DepMapFeatures, PairPriors      (also available lazily as opal.Opal, ...)
+Modules: fewshot (model), depmap (DepMap pair features), priors (gene-pair priors), train_fewshot (training), cli (command line),
+zeroshot_atlas / bench_adapter (the rejected zero-shot candidate, kept as a published negative, and the cross-lab Atlas of the full/compact presets)."""
+import os as _os
 
-def load_model(path, *, array_store=None):
-    from pathlib import Path
-    from .artifacts import read_json
-    path = Path(path)
-    if (path / 'model.json').exists() and (path / 'integrity.json').exists():
-        from .series import OpalBase
-        return OpalBase.load(path, array_store=array_store)
-    schema = read_json(path / 'manifest.json').get('schema')
-    if schema == 'opal-dose-reference-v1':
-        from .state.models import DoseReference
-        return DoseReference.load(path)
-    if schema in {'opal-state-response-v1', 'opal-state-response-ensemble-v1'}:
-        from .state import StatePredictor
-        return StatePredictor(path)
-    if schema == 'opal-contextual-observed-singles-v2':
-        if (path / 'estimated_manifest.json').exists():
-            from .contextual.main_effects import load_estimated_checkpoint
-            return load_estimated_checkpoint(path)
-        from .contextual.inference import ContextPredictor
-        return ContextPredictor(path)
-    from .inference import Predictor
-    return Predictor(path)
+BUILD_ID = "2.0.0"   # package version of Opal v2 (PEP 440 needs digits); the distribution version
+__version__ = BUILD_ID
+# Model files sit inside the package, in a checkout (src/) as in an installed wheel (opal/).
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
+WEIGHTS_DIR = _os.path.join(_HERE, "weights"); DATA_DIR = _os.path.join(_HERE, "data")
+
+def __getattr__(name):   # lazy: `import opal` loads neither numpy nor pandas
+    if name in ("Opal", "OpalEnsemble", "DepMapFeatures", "PairPriors"):
+        from . import fewshot
+        return getattr(fewshot, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
