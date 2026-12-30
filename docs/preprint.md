@@ -297,6 +297,19 @@ The research-box ledger lists 10 spent holdouts. The table shows the public reco
 
 ---
 
+### Retrospective follow-up on low-data calibration
+
+We tested a residual correction on six pinned public cancer-cell-line growth studies using the scale-invariant research model at `74dabc3` as the comparator. Each fold held out one whole study. A second panel also removed every target pair from the source studies before fitting. Both models received the same 5, 10, 20 or 50 calibration labels in each draw. The correction used a small forest fitted to source-study residuals and used target calibration labels to adjust the weight of its lower-tail prediction. The six studies informed candidate selection, so these results describe development performance.
+
+| Clean panel | Scale-invariant comparator | Residual correction | Error reduction | Paired whole-study 95% error-ratio interval |
+| --- | ---: | ---: | ---: | ---: |
+| Standard | 0.459977 | 0.447484 | 2.72% | 0.94001–0.99648 |
+| Pair-purged | 0.530231 | 0.517374 | 2.42% | 0.94109–0.99679 |
+
+An independent reimplementation reproduced the aggregate scores within `2.8e-16`. The correction won five of six studies on both panels and passed the pooled and five-label noise checks. DEDE20 contributed 67.2% of the standard and 76.9% of the pair-purged improvement on the log-error scale. Excluding DEDE20 reduced the gains to 1.08% and 0.68%. The paired intervals and new draws measure variability within these six reused studies.
+
+**Decision.** Keep the scale-invariant research comparator. The correction missed the 5% clean improvement required on each panel. Error on previously seen pairs rose 0.93%, and the pair-purged error ratio on fresh draws was 0.980012 against a ceiling of 0.98. The forest added 0.79–1.28 MiB, and median time per draw rose from 0.417 to 0.484 ms. [Aggregate replay](research/residual_correction_replay.json) · [Frozen gate decisions](research/residual_correction_gates.json)
+
 ## 9. Reproduction and licence
 
 Code and weights are marked [GPL-3.0-only](../LICENSE). The [third-party notices](../THIRD_PARTY_NOTICES.md) record the data terms. The [default trainer](../tools/train_c8.py) and [feature builder](../tools/build_c8_features.py) are in the checkout. The training cache and research feature tables are outside this checkout. The [replication record](replication/REPLICATION.md) describes the checks available here.
