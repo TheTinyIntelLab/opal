@@ -8,7 +8,7 @@
 `depmap_24q4_features.npz` is a release asset, not stored in git (see the repository README.md, "Getting the DepMap cache"). Rebuild it with tools/build_depmap_cache.py and the priors with tools/build_pair_priors.py.
 None of these files contains combinatorial screen data.
 
-The separate Opal v2 expression checkpoints use Norman et al. (2019), GEO `GSE133344`, and Tahoe Therapeutics (Tahoe Bio), `tahoebio/EmeraldBay` at revision `f2a0be6b02f731553657f0115c345b20bb020ede`, respectively. The Norman references were cross-checked against scPerturb v1.1, Zenodo `7278143` (CC BY 4.0). The EmeraldBay dataset card says `license: cc-by-4.0` and the pinned licence file says `CC0 1.0 Universal`. Opal attributes EmeraldBay under CC BY 4.0. The repository ships GPL-3.0-only inference code and fitted Opal weights for these two tracks. [Expression source notices](../../THIRD_PARTY_NOTICES.md#expression-tracks)
+The separate Opal v2 expression checkpoints use Norman et al. (2019), GEO `GSE133344`, and Tahoe Therapeutics (Tahoe Bio), `tahoebio/EmeraldBay` at revision `f2a0be6b02f731553657f0115c345b20bb020ede`, respectively. The Norman references were cross-checked against scPerturb v1.1, Zenodo `7278143` (CC BY 4.0). The EmeraldBay dataset card says `license: cc-by-4.0` and the pinned licence file says `CC0 1.0 Universal`. Opal attributes EmeraldBay under CC BY 4.0. The repository ships GPL-3.0-only inference code and fitted Opal weights for these two tracks. [Expression source notices](https://github.com/TheTinyIntelLab/opal/blob/ac6b2a8bb94dd806302f0042904c0221f070bee7/THIRD_PARTY_NOTICES.md#expression-tracks)
 
 ## Source inventory for the 84 default features
 
