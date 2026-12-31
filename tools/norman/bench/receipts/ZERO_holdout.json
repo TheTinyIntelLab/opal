@@ -1,0 +1,141 @@
+{
+  "name": "ZERO",
+  "spec": "baselines:make_zero",
+  "mode": "holdout",
+  "track": "norman-expression",
+  "timestamp_ist": "2026-12-31T09:05:48+05:30",
+  "data_sha256": "f67eee81f4cbc58b5f1f7cde68e24e6616c6b54e1b064315ab47ed378ba44c61",
+  "splits_sha256": "b710cd2376b939903d5172c9f1381439368b67887465c8fe66334f28117477d8",
+  "symmetry_max_diff": 0.0,
+  "footprint": {
+    "n_params": 0,
+    "raw_bytes": 0,
+    "gzip_bytes": 0
+  },
+  "holdout_fewshot": {
+    "ratio_all": 2.6426746503324945,
+    "ratio_de20": 8.100886548562189,
+    "score_all": 37.84045076733841,
+    "score_de20": 12.344327920226066,
+    "norman_score": 21.61284185203777,
+    "pearson_delta_all": 0.0,
+    "pearson_delta_de20": 0.0,
+    "per_k": {
+      "0": {
+        "ratio_all": 2.642674650332495,
+        "ratio_de20": 8.100886548562185,
+        "score_all": 37.8404507673384,
+        "score_de20": 12.344327920226071,
+        "norman_score": 21.612841852037775,
+        "mse_all": 0.022261395856994545,
+        "mse_de20": 2.423175286997923,
+        "pearson_delta_all": 0.0,
+        "pearson_delta_de20": 0.0
+      },
+      "5": {
+        "ratio_all": 2.6426746503324945,
+        "ratio_de20": 8.100886548562189,
+        "score_all": 37.84045076733841,
+        "score_de20": 12.344327920226066,
+        "norman_score": 21.61284185203777,
+        "mse_all": 0.022261395856994545,
+        "mse_de20": 2.4231752869979233,
+        "pearson_delta_all": 0.0,
+        "pearson_delta_de20": 0.0
+      },
+      "10": {
+        "ratio_all": 2.6426746503324945,
+        "ratio_de20": 8.100886548562189,
+        "score_all": 37.84045076733841,
+        "score_de20": 12.344327920226066,
+        "norman_score": 21.61284185203777,
+        "mse_all": 0.022261395856994545,
+        "mse_de20": 2.4231752869979233,
+        "pearson_delta_all": 0.0,
+        "pearson_delta_de20": 0.0
+      },
+      "20": {
+        "ratio_all": 2.6426746503324945,
+        "ratio_de20": 8.100886548562189,
+        "score_all": 37.84045076733841,
+        "score_de20": 12.344327920226066,
+        "norman_score": 21.61284185203777,
+        "mse_all": 0.022261395856994545,
+        "mse_de20": 2.4231752869979233,
+        "pearson_delta_all": 0.0,
+        "pearson_delta_de20": 0.0
+      },
+      "50": {
+        "ratio_all": 2.6426746503324945,
+        "ratio_de20": 8.100886548562189,
+        "score_all": 37.84045076733841,
+        "score_de20": 12.344327920226066,
+        "norman_score": 21.61284185203777,
+        "mse_all": 0.022261395856994545,
+        "mse_de20": 2.4231752869979233,
+        "pearson_delta_all": 0.0,
+        "pearson_delta_de20": 0.0
+      }
+    }
+  },
+  "holdout_full_dev": {
+    "all": {
+      "mse_all": 0.022261395856994545,
+      "mse_all_add": 0.008423812539388332,
+      "ratio_all": 2.642674650332495,
+      "mse_de20": 2.423175286997923,
+      "mse_de20_add": 0.29912470350890275,
+      "ratio_de20": 8.100886548562187,
+      "pearson_delta_all": 0.0,
+      "pearson_delta_de20": 0.0
+    },
+    "0-seen": {
+      "mse_all": 0.018974516134342485,
+      "mse_all_add": 0.008591420203077946,
+      "ratio_all": 2.208542439531093,
+      "mse_de20": 1.9427101378229104,
+      "mse_de20_add": 0.16650766119028532,
+      "ratio_de20": 11.667391902182668,
+      "pearson_delta_all": 0.0,
+      "pearson_delta_de20": 0.0
+    },
+    "1-seen": {
+      "mse_all": 0.02517305993970643,
+      "mse_all_add": 0.009221080434622516,
+      "ratio_all": 2.72994689919294,
+      "mse_de20": 2.955716308606486,
+      "mse_de20_add": 0.42357729341106615,
+      "ratio_de20": 6.977985729131311,
+      "pearson_delta_all": 0.0,
+      "pearson_delta_de20": 0.0
+    },
+    "2-seen": {
+      "mse_all": 0.01959987553424279,
+      "mse_all_add": 0.00698329427153828,
+      "ratio_all": 2.8066804536829766,
+      "mse_de20": 1.8559170171003254,
+      "mse_de20_add": 0.1801150818843754,
+      "ratio_de20": 10.304062256661709,
+      "pearson_delta_all": 0.0,
+      "pearson_delta_de20": 0.0
+    }
+  },
+  "full_loco": {
+    "mse_all": 0.020477196059314775,
+    "mse_all_add": 0.008349908198516278,
+    "ratio_all": 2.4523857714930846,
+    "mse_de20": 2.0149762947115573,
+    "mse_de20_add": 0.2479623729655225,
+    "ratio_de20": 8.126137327261851,
+    "pearson_delta_all": 0.0,
+    "pearson_delta_de20": 0.0
+  },
+  "runtime": {
+    "cpu_time_s": 0.57974118,
+    "wall_time_s": 0.5994828270049766,
+    "peak_ram_mb": 146.62109375,
+    "cap_cpu_s": 600.0,
+    "cap_ram_gb": 8.0,
+    "within_caps": true
+  }
+}

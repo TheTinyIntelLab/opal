@@ -1,0 +1,129 @@
+{
+  "name": "ZERO",
+  "spec": "baselines:make_zero",
+  "mode": "dev",
+  "track": "norman-expression",
+  "timestamp_ist": "2026-12-31T09:05:46+05:30",
+  "data_sha256": "f67eee81f4cbc58b5f1f7cde68e24e6616c6b54e1b064315ab47ed378ba44c61",
+  "splits_sha256": "b710cd2376b939903d5172c9f1381439368b67887465c8fe66334f28117477d8",
+  "symmetry_max_diff": 0.0,
+  "footprint": {
+    "n_params": 0,
+    "raw_bytes": 0,
+    "gzip_bytes": 0
+  },
+  "dev_fewshot": {
+    "ratio_all": 2.360497846007365,
+    "ratio_de20": 8.171664667736684,
+    "score_all": 42.363944609881244,
+    "score_de20": 12.237408663478249,
+    "norman_score": 22.768946018383758,
+    "pearson_delta_all": 0.0,
+    "pearson_delta_de20": 0.0,
+    "per_k": {
+      "0": {
+        "ratio_all": 2.3627268536170716,
+        "ratio_de20": 8.141809130504754,
+        "score_all": 42.32397826558374,
+        "score_de20": 12.282282524326442,
+        "norman_score": 22.799891635956328,
+        "mse_all": 0.019647335688300932,
+        "mse_de20": 1.8251162982992948,
+        "pearson_delta_all": 0.0,
+        "pearson_delta_de20": 0.0
+      },
+      "5": {
+        "ratio_all": 2.3518158087981553,
+        "ratio_de20": 8.171324366174321,
+        "score_all": 42.52033668023638,
+        "score_de20": 12.237918300484544,
+        "norman_score": 22.811409566307585,
+        "mse_all": 0.01951473621721195,
+        "mse_de20": 1.820553149918344,
+        "pearson_delta_all": 0.0,
+        "pearson_delta_de20": 0.0
+      },
+      "10": {
+        "ratio_all": 2.362529377047711,
+        "ratio_de20": 8.162054712082822,
+        "score_all": 42.32751599684362,
+        "score_de20": 12.251816917125472,
+        "norman_score": 22.77254874953675,
+        "mse_all": 0.019576903333361866,
+        "mse_de20": 1.8221646976857582,
+        "pearson_delta_all": 0.0,
+        "pearson_delta_de20": 0.0
+      },
+      "20": {
+        "ratio_all": 2.3574220328641626,
+        "ratio_de20": 8.21538851325393,
+        "score_all": 42.419218369018324,
+        "score_de20": 12.17227886893839,
+        "norman_score": 22.723084196254806,
+        "mse_all": 0.019536891730731813,
+        "mse_de20": 1.8298607444933563,
+        "pearson_delta_all": 0.0,
+        "pearson_delta_de20": 0.0
+      },
+      "50": {
+        "ratio_all": 2.3680270770621603,
+        "ratio_de20": 8.167924367853914,
+        "score_all": 42.22924685644336,
+        "score_de20": 12.24301248350988,
+        "norman_score": 22.73792418917471,
+        "mse_all": 0.02021831182066615,
+        "mse_de20": 1.9211355221537585,
+        "pearson_delta_all": 0.0,
+        "pearson_delta_de20": 0.0
+      }
+    }
+  },
+  "dev_0seen": {
+    "mse_all": 0.01984273079075266,
+    "mse_all_add": 0.007228066534501116,
+    "ratio_all": 2.745233555341396,
+    "mse_de20": 1.5784753202731852,
+    "mse_de20_add": 0.16114352063338738,
+    "ratio_de20": 9.795462542141706,
+    "pearson_delta_all": 0.0,
+    "pearson_delta_de20": 0.0
+  },
+  "dev_1seen": {
+    "mse_all": 0.019606055032853384,
+    "mse_all_add": 0.00854528075239438,
+    "ratio_all": 2.294372250713914,
+    "mse_de20": 1.8772235471780505,
+    "mse_de20_add": 0.23748053582815376,
+    "ratio_de20": 7.90474697486977,
+    "pearson_delta_all": 0.0,
+    "pearson_delta_de20": 0.0
+  },
+  "dev_2seen": {
+    "mse_all": 0.019647335688300932,
+    "mse_all_add": 0.008315534086482763,
+    "ratio_all": 2.362726853617072,
+    "mse_de20": 1.8251162982992948,
+    "mse_de20_add": 0.22416594015464802,
+    "ratio_de20": 8.14180913050475,
+    "pearson_delta_all": 0.0,
+    "pearson_delta_de20": 0.0
+  },
+  "dev_loco": {
+    "mse_all": 0.019647335688300932,
+    "mse_all_add": 0.008315534086482765,
+    "ratio_all": 2.3627268536170716,
+    "mse_de20": 1.8251162982992948,
+    "mse_de20_add": 0.224165940154648,
+    "ratio_de20": 8.141809130504752,
+    "pearson_delta_all": 0.0,
+    "pearson_delta_de20": 0.0
+  },
+  "runtime": {
+    "cpu_time_s": 1.058993182,
+    "wall_time_s": 1.0604336629621685,
+    "peak_ram_mb": 206.078125,
+    "cap_cpu_s": 600.0,
+    "cap_ram_gb": 8.0,
+    "within_caps": true
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "name": "ADD",
+  "spec": "baselines:make_add",
+  "mode": "dev",
+  "track": "norman-expression",
+  "timestamp_ist": "2026-12-31T09:05:41+05:30",
+  "data_sha256": "f67eee81f4cbc58b5f1f7cde68e24e6616c6b54e1b064315ab47ed378ba44c61",
+  "splits_sha256": "b710cd2376b939903d5172c9f1381439368b67887465c8fe66334f28117477d8",
+  "symmetry_max_diff": 0.0,
+  "footprint": {
+    "n_params": 0,
+    "raw_bytes": 0,
+    "gzip_bytes": 0
+  },
+  "dev_fewshot": {
+    "ratio_all": 1.0,
+    "ratio_de20": 1.0,
+    "score_all": 100.0,
+    "score_de20": 100.0,
+    "norman_score": 100.0,
+    "pearson_delta_all": 0.7957542098099857,
+    "pearson_delta_de20": 0.917172509293551,
+    "per_k": {
+      "0": {
+        "ratio_all": 1.0,
+        "ratio_de20": 1.0,
+        "score_all": 100.0,
+        "score_de20": 100.0,
+        "norman_score": 100.0,
+        "mse_all": 0.008315534086482765,
+        "mse_de20": 0.224165940154648,
+        "pearson_delta_all": 0.7953380769939893,
+        "pearson_delta_de20": 0.9167400093328952
+      },
+      "5": {
+        "ratio_all": 1.0,
+        "ratio_de20": 1.0,
+        "score_all": 100.0,
+        "score_de20": 100.0,
+        "norman_score": 100.0,
+        "mse_all": 0.008297343144848777,
+        "mse_de20": 0.22283811880895582,
+        "pearson_delta_all": 0.7941110033769083,
+        "pearson_delta_de20": 0.9159083610070067
+      },
+      "10": {
+        "ratio_all": 1.0,
+        "ratio_de20": 1.0,
+        "score_all": 100.0,
+        "score_de20": 100.0,
+        "norman_score": 100.0,
+        "mse_all": 0.008285789894540733,
+        "mse_de20": 0.22337029218322496,
+        "pearson_delta_all": 0.7962436693421571,
+        "pearson_delta_de20": 0.917990842558171
+      },
+      "20": {
+        "ratio_all": 1.0,
+        "ratio_de20": 1.0,
+        "score_all": 100.0,
+        "score_de20": 100.0,
+        "norman_score": 100.0,
+        "mse_all": 0.008281820397876774,
+        "mse_de20": 0.2227163487194344,
+        "pearson_delta_all": 0.7948966495083435,
+        "pearson_delta_de20": 0.9173804039346759
+      },
+      "50": {
+        "ratio_all": 1.0,
+        "ratio_de20": 1.0,
+        "score_all": 100.0,
+        "score_de20": 100.0,
+        "norman_score": 100.0,
+        "mse_all": 0.008509095067875599,
+        "mse_de20": 0.23525468182503376,
+        "pearson_delta_all": 0.7981816498285302,
+        "pearson_delta_de20": 0.9178429296350062
+      }
+    }
+  },
+  "dev_0seen": {
+    "mse_all": 0.007228066534501116,
+    "mse_all_add": 0.007228066534501116,
+    "ratio_all": 1.0,
+    "mse_de20": 0.16114352063338738,
+    "mse_de20_add": 0.16114352063338738,
+    "ratio_de20": 1.0,
+    "pearson_delta_all": 0.7612384466994974,
+    "pearson_delta_de20": 0.9253626933306235
+  },
+  "dev_1seen": {
+    "mse_all": 0.00854528075239438,
+    "mse_all_add": 0.00854528075239438,
+    "ratio_all": 1.0,
+    "mse_de20": 0.23748053582815376,
+    "mse_de20_add": 0.23748053582815376,
+    "ratio_de20": 1.0,
+    "pearson_delta_all": 0.8025422242393049,
+    "pearson_delta_de20": 0.9149183155305587
+  },
+  "dev_2seen": {
+    "mse_all": 0.008315534086482763,
+    "mse_all_add": 0.008315534086482763,
+    "ratio_all": 1.0,
+    "mse_de20": 0.22416594015464802,
+    "mse_de20_add": 0.22416594015464802,
+    "ratio_de20": 1.0,
+    "pearson_delta_all": 0.7953380769939893,
+    "pearson_delta_de20": 0.9167400093328955
+  },
+  "dev_loco": {
+    "mse_all": 0.008315534086482765,
+    "mse_all_add": 0.008315534086482765,
+    "ratio_all": 1.0,
+    "mse_de20": 0.224165940154648,
+    "mse_de20_add": 0.224165940154648,
+    "ratio_de20": 1.0,
+    "pearson_delta_all": 0.7953380769939893,
+    "pearson_delta_de20": 0.9167400093328952
+  },
+  "runtime": {
+    "cpu_time_s": 1.6733054920000001,
+    "wall_time_s": 1.6886217799619772,
+    "peak_ram_mb": 205.99609375,
+    "cap_cpu_s": 600.0,
+    "cap_ram_gb": 8.0,
+    "within_caps": true
+  }
+}
