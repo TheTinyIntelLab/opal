@@ -7,8 +7,7 @@ permissions:
   contents: read
 jobs:
   tests:
-    # Inference must keep working with numpy and pandas only. The DepMap cache is a release asset,
-    # not in git, so the quickstart and the end-to-end check do not run here.
+    # The DepMap cache is a separate release asset required by the growth quickstart.
     strategy:
       fail-fast: false
       matrix:
@@ -20,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install numpy pandas pytest build
+      - run: python -m pip install -r requirements.txt pytest build
       - run: python -m pytest tests -q
       - run: python tools/check_release.py
       - run: python -m build --outdir release-dist
@@ -28,4 +27,6 @@ jobs:
       # The wheel must load its own weights and priors outside the checkout.
       - run: python -m pip install --no-index --no-deps --find-links release-dist opal-research
       - run: python -c "import os; from opal.fewshot import Opal, PairPriors, WEIGHTS_DIR; PairPriors.load(); print(Opal.from_json(os.path.join(WEIGHTS_DIR, 'default.json')).n_params())"
+        working-directory: ${{ runner.temp }}
+      - run: python -c "import opal.norman, opal.emeraldbay"
         working-directory: ${{ runner.temp }}

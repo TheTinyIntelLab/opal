@@ -95,3 +95,8 @@ Checked through the Europe PMC REST API (article licence field), the figshare an
 - The 9-feature baseline uses the 17 shipped labs. The default weights use 16 of them, excluding BURGOLD25. [The usage guide](docs/usage.md#retrain-the-weights) gives the commands for both trainers.
 - The weights contain fitted values. The SLKB deposit terms are GPL-3.0+. The feature inventory records the research box's audit of the sources used for the default weights.
 - Not legal advice: the licences are recorded as found on 2026-11-25.
+## Expression tracks
+
+Opal v2 code and fitted weights are GPL-3.0-only. Norman uses the K562 CRISPRa data from Norman et al., *Science* (2019), DOI `10.1126/science.aax4438`, NCBI GEO `GSE133344`. The historical build cross-checked gene order and measured singles against Opal v1 references derived from the scPerturb v1.1 Norman dataset, Zenodo `7278143` (Peidli et al., CC BY 4.0). [GEO deposition](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE133344) · [scPerturb v1.1](https://doi.org/10.5281/zenodo.7278143)
+
+EmeraldBay uses data from Tahoe Therapeutics (Tahoe Bio), `tahoebio/EmeraldBay`, revision `f2a0be6b02f731553657f0115c345b20bb020ede`. The dataset card's YAML states `license: cc-by-4.0` while the same revision’s `LICENSE.md` states `CC0 1.0 Universal`. Opal uses the stricter CC BY 4.0 attribution terms. Opal redistributes neither upstream expression data nor third-party embeddings. [Pinned dataset card](https://huggingface.co/datasets/tahoebio/EmeraldBay/blob/f2a0be6b02f731553657f0115c345b20bb020ede/README.md) · [Pinned licence](https://huggingface.co/datasets/tahoebio/EmeraldBay/blob/f2a0be6b02f731553657f0115c345b20bb020ede/LICENSE.md)

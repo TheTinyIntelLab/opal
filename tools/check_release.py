@@ -23,6 +23,11 @@ BASELINE_FORMAT = 'opal-v2-weights/1'
 FROZEN_WEIGHTS = 'C8_HYB15_CANON10_B5X8_SAFEK0_CLEAN16.json'
 CACHE_NAME = 'depmap_24q4_features.npz'   # published only as a separate file with this hash
 CACHE_SHA256 = 'c9a66d8ce7af29823a9b4b142e6273c3138683c6ddd6b42cfa3815c67c7fb463'
+RELEASE_CHECKPOINTS = {
+    'release-assets/norman/opal_v2_norman_dev86.npz': '9254793f29130f44b2f237d8d07d8a20b5697c3d7ed24c5738b7842a627b25c9',
+    'release-assets/norman/opal_v2_norman_full126.npz': '04a6f0b8e42ff397390455a519d300b02ed6c1671c8d00a95fda96a33c201762',
+    'release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz': '469f6cc13e48296cb382b1b756652e66533ee472184318881cb054bf1ee8ed2b',
+}
 FORBIDDEN_SUFFIXES = {'.npz', '.npy', '.pkl', '.pt', '.pth', '.h5', '.h5ad', '.parquet', '.xlsx'}
 # Local planning and correspondence files that must never leave the owner's machine.
 PRIVATE_NAMES = {'plan.md', 'outreach.md', 'outreach_register.json', 'context.md', 'roadmap.md', 'build_evidence_demo.py'}
@@ -109,6 +114,18 @@ def check_weights():
         except ValueError as exc:
             raise ValueError(f'{path.relative_to(ROOT).as_posix()}: {exc}') from exc
     return len(files)
+
+
+def check_release_checkpoints():
+    assets = ROOT / 'release-assets'
+    found = {p.relative_to(ROOT).as_posix() for p in assets.rglob('*') if p.suffix.lower() == '.npz'}
+    if found != RELEASE_CHECKPOINTS.keys():
+        raise ValueError(f'Unexpected or missing release checkpoints: {sorted(found ^ RELEASE_CHECKPOINTS.keys())}')
+    for name, expected in RELEASE_CHECKPOINTS.items():
+        path = ROOT / name
+        if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            raise ValueError(f'Altered release checkpoint: {name}')
+    return len(found)
 
 
 def read(name):
@@ -216,7 +233,9 @@ def check_package(path, version):
 
 def check_artifacts(directory, version):
     package_names = (f'opal_research-{version}-py3-none-any.whl', f'opal_research-{version}.tar.gz')
-    allowed = {*package_names, CACHE_NAME}
+    separate_assets = {Path(name).name: digest for name, digest in RELEASE_CHECKPOINTS.items()}
+    separate_assets[CACHE_NAME] = CACHE_SHA256
+    allowed = {*package_names, *separate_assets}
     paths = {}
     for path in sorted(directory.iterdir()):
         if path.name not in allowed or not path.is_file() or path.is_symlink():
@@ -225,8 +244,9 @@ def check_artifacts(directory, version):
     missing = [name for name in package_names if name not in paths]
     if missing:
         raise ValueError(f'Missing release artifacts in {directory}: {", ".join(missing)}')
-    if CACHE_NAME in paths and hashlib.sha256(paths[CACHE_NAME].read_bytes()).hexdigest() != CACHE_SHA256:
-        raise ValueError('Altered data file: ' + CACHE_NAME)
+    for name, expected in separate_assets.items():
+        if name in paths and hashlib.sha256(paths[name].read_bytes()).hexdigest() != expected:
+            raise ValueError('Altered data file: ' + name)
     packages = [paths[name] for name in package_names]
     return {p.name: dict(source_files=check_package(p, version), bytes=p.stat().st_size,
                          sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in packages}
@@ -238,8 +258,10 @@ def main():
     args = parser.parse_args()
     version = check_version()
     weights = check_weights()
+    checkpoints = check_release_checkpoints()
     documents, links = check_links()
-    report = dict(status='passed', version=version, weights_files=weights, documents=documents, relative_links=links)
+    report = dict(status='passed', version=version, weights_files=weights, release_checkpoints=checkpoints,
+                  documents=documents, relative_links=links)
     if args.artifacts:
         report['artifacts'] = check_artifacts(args.artifacts, version)
     print(json.dumps(report, indent=2))

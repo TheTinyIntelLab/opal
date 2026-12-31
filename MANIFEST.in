@@ -3,6 +3,14 @@ recursive-include src *.py *.json *.csv.gz *.md
 recursive-include tests *.py *.json *.sha256
 recursive-include examples *.py *.csv
 recursive-include tools *.py
+include tools/norman/bench/PREREGISTRATION.md tools/norman/bench/PREREGISTRATION.sha256.json
+include tools/norman/bench/DATA_LICENSES.md tools/norman/bench/splits.json
+include tools/norman/bench/leaderboard.json tools/norman/bench/SPENT_HOLDOUT_LEDGER.json
+include tools/norman/bench/receipts/*_dev.json tools/norman/bench/receipts/*_holdout.json
+include tools/emeraldbay/PREREGISTRATION_BENCH.json tools/emeraldbay/PREREGISTRATION_BENCH.sha256
+include tools/emeraldbay/PREREGISTRATION.json
+include tools/emeraldbay/splits_locked.json tools/emeraldbay/TRACK_SPEC.md
+include release-assets/norman/manifest.json release-assets/norman/SHA256SUMS.txt
 recursive-include docs *
 recursive-include images *.png *.svg
 global-exclude __pycache__ *.py[cod] *.npz

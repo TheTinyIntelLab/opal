@@ -1,7 +1,7 @@
 <div align="center">
   <img src="images/logo.png" width="160" alt="Opal logo" />
   <h1>Opal v2</h1>
-  <p>Few-shot prediction of double-knockout growth in a new cell line</p>
+  <p>Few-shot prediction for perturbation pairs in growth and expression assays</p>
 </div>
 
 <div align="center">
@@ -21,7 +21,15 @@
   <a href="#citation">Citation</a>
 </p>
 
-Opal v2 predicts how a cell line grows when two genes are perturbed together. You give it single-gene growth scores for every gene pair, plus about 20 measured pairs from that cell line. It predicts the other pairs, with nominal 90% intervals and a rank score for strong negative (synthetic-lethal-like) pairs.
+Opal v2 has three independently scored tracks. Each uses its own assay context, metric and checkpoints.
+
+| Track | Locked result | Inputs and endpoint |
+| --- | --- | --- |
+| `growth` | **157.446**, default weights 193.9 KiB gzip | Single-gene growth scores and about 20 measured pairs, used to predict growth, nominal 90% intervals and a rank score for strong negative pairs. [Growth model card](docs/model_card.md) |
+| `norman-expression` | **138.564** (#1/12), all six gates passed, **PROMOTE**. 23,560 parameters and 44.0 KB gzip | Measured singles and optional measured pairs in K562 CRISPRa, used to predict population-mean log2 expression changes. [Norman model card](docs/norman/MODEL_CARD.md) |
+| `emeraldbay-chem` | **458.637** (#1/13), with ZERO **208.31** and CPA_STYLE **361.88** against the weak ADD anchor. All four gates passed, **PROMOTE**. 70,140 parameters and 125.2 KB gzip | Assay-matched single-compound expression and compound features, used to predict population-mean expression changes for chemical pairs. [EmeraldBay model card](docs/emeraldbay/MODEL_CARD.md) |
+
+The published v1 expression checkpoints lacked honest held-out pair scores. For Norman, 27 of the 40 sealed pairs overlapped the original checkpoint’s training set, and the original expression hypothesis was recorded as failed. The blind refit of the v1 kernel scored 116.434. The EmeraldBay v1 record specifies `combination_outcomes_included:false`, `formal_guarantee:false`, and `diagnostic_only_no_coverage_guarantee`.
 
 The default weights are a 7-member tree ensemble over 84 pair features, in a 568.4 KiB JSON file. Inference uses NumPy and pandas. The 9-feature baseline is available in `src/weights/baseline.json`.
 
@@ -138,12 +146,13 @@ The [model card](docs/model_card.md) records four errata and the model’s evalu
 
 | Path | Content |
 | --- | --- |
-| `src/` | The `opal` package. `fewshot.py` is the model; `depmap.py` and `priors.py` build its features; `train_fewshot.py` trains it; `cli.py` is the command line; `zeroshot_atlas.py` and `bench_adapter.py` hold the rejected zero-shot candidate and the Opal-Bench adapter |
+| `src/` | The `opal` package. The three inference modules are `fewshot.py`, `norman.py` and `emeraldbay.py`. |
 | `src/weights/` | `default.json` (the Opal v2 model), `baseline.json` (the 9-feature single-tree baseline), the 15-parameter `prior_only.json`, and the baseline's seed-ensemble members in `ensemble/` |
 | `src/data/` | Gene-pair priors, gene synonyms and their [attribution](src/data/ATTRIBUTION.md); the DepMap cache goes here |
 | `examples/` | The quickstart and its example screen |
-| `tests/` | `test_fewshot.py` and its fixtures |
+| `tests/` | Inference, integrity and symmetry tests for all three tracks |
 | `tools/` | The default trainer, cache and feature builders, release and end-to-end checks, and footprint and task b checks |
+| `release-assets/` | Separately distributed expression checkpoints, kept outside the wheel and source distribution |
 | `docs/` | [Usage](docs/usage.md), [model card](docs/model_card.md), [preprint](docs/preprint.md) and [replication](docs/replication/REPLICATION.md) |
 
 The [model card](docs/model_card.md) records known losses, errata and footprint. The [replication record](docs/replication/REPLICATION.md) covers local checks. See the [release notes](RELEASE_NOTES.md) and [changelog](CHANGELOG.md).

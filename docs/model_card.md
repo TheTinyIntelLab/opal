@@ -34,6 +34,8 @@ model-index:
 
 Use `Opal.from_json` from `opal.fewshot` to load either weights file. The [usage guide](usage.md) has runnable examples.
 
+This card covers the `growth` track, with a locked score of **157.446** and default weights of **193.9 KiB gzip**. The other tracks have independent cards and metrics. [Norman expression](norman/MODEL_CARD.md) · [EmeraldBay chemical expression](emeraldbay/MODEL_CARD.md)
+
 ## The default weights (read first)
 
 The default weights in `src/weights/default.json` were trained on 16 licence-clean labs. The default weights are a 7-member tree ensemble (3 LightGBM L2, 2 histogram gradient boosting, 2 LightGBM Extra Trees) with pure NumPy tree evaluation. The per-line calibrator averages 9 Bayesian model blocks with different degrees of freedom over a bounded 5 × 8 prior-scale and noise grid. It uses 2 Huber steps, 1 Tukey step and a gene-propensity term with κ = 3.
