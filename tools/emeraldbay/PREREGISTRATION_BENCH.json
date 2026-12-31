@@ -1,0 +1,67 @@
+{
+  "anchor_baseline": "ADD (yA + yB; nearest-dose single sum on Track D)",
+  "caps": {
+    "CAP_CPU_s": 600,
+    "CAP_RAM_GB": 8,
+    "threads": 1
+  },
+  "data_npz_sha256": "24bece9cf7de2dd70f9743c033f3e1607fbbd03c34531072e5ae5ed3c6191df4",
+  "endpoint": {
+    "gene_selection": "strictly on DMSO_TF vehicle controls across all 116 shards",
+    "min_cells_per_condition": 20,
+    "primary_gene_panel": 1024,
+    "secondary_gene_panel": 2048,
+    "target": "population-mean log2(1 + 10000*x/libsize) expression effect (pair minus matched DMSO_TF vehicle)"
+  },
+  "fewshot_schedule": {
+    "draws_per_context": 5,
+    "evaluated_k": [
+      0,
+      2,
+      5,
+      10
+    ],
+    "na_k": [
+      20,
+      50
+    ],
+    "na_reason": "Each EmeraldBay cell line has 15-17 exact-matched pairs (and <=41 total pairs), so k=20 and k=50 exceed the exact-matched per-context ceiling."
+  },
+  "harness_sha256": "fb227f7684826a44fd98826661194355868596a5a59a78a600f35ca7616bfd42",
+  "headline_score": "100.0 / geom_mean(Track A MSE_ratio_vs_ADD at k in {0, 2, 5, 10})",
+  "promotion_gates": {
+    "G1_primary_unseen_context": "Track A SEALED k=0: MSE_ratio_vs_ADD <= 0.900 with 95% CI upper bound < 1.000, strictly beating MID, BLISS_EXPR, LOEWE_EXPR, SINGLES_RIDGE, and OPAL_V1_EMERALDBAY.",
+    "G2_biological_signal": "Track A SEALED k=0: top50_de_mse ratio vs ADD < 0.950 and < MID, and pearson_delta > ADD, MID, and OPAL_V1_EMERALDBAY.",
+    "G3_generalization_breadth": "MSE_ratio_vs_ADD < 1.000 and strictly beats OPAL_V1_EMERALDBAY on Track B, Track C, and Track D (SEALED), and beats ADD at all k in {0, 2, 5, 10}.",
+    "G4_opal_contract": "symmetry_max_abs_diff <= 1e-10, n_params < 250000, gzip_bytes < 2MB, peak_ram_mb < 500, infer_ms_per_pair < 50, GPL-3.0-only code, full licence clearance."
+  },
+  "protocol_id": "OPAL_BENCH_EMERALDBAY_CHEM_SEALED_20261231",
+  "registered_baselines": [
+    "ZERO",
+    "ADD",
+    "MID",
+    "MAX_ABS",
+    "BLISS_EXPR",
+    "LOEWE_EXPR",
+    "SINGLES_RIDGE",
+    "OPAL_V1_EMERALDBAY",
+    "CPA_STYLE",
+    "CHEMCPA_STYLE",
+    "DEEPCE_MULTIDCP_STYLE",
+    "COMBOSC_STYLE"
+  ],
+  "source_dataset": {
+    "compliance_policy": "Attribute Tahoe Therapeutics / Tahoe Bio under CC BY 4.0; never redistribute upstream raw data.",
+    "license_hf_card_yaml": "cc-by-4.0",
+    "license_repo_file": "CC0-1.0 Universal (LICENSE.md)",
+    "reference_cell_line_verified": "CVCL_0320 = HT-29 (human colon adenocarcinoma, ATCC HTB-38, Cellosaurus API)",
+    "repository": "tahoebio/EmeraldBay",
+    "revision": "f2a0be6b02f731553657f0115c345b20bb020ede",
+    "shards_used": "all 116 shards (0..115), 1,831,648 cells"
+  },
+  "splits_sha256": "2b39ce2d92f04dded7c34d7bb9c21b95769370f504bdaa3994e265a37865e6d5",
+  "standalone_rule": "emeraldbay-chem has its own standalone leaderboard and score (ADD=100.0); never averaged with growth or norman-expression.",
+  "timestamp_ist": "2026-12-31T09:01:26+05:30",
+  "track_id": "emeraldbay-chem",
+  "track_spec_sha256": "8870071ab003f10e328c5c515a206a52ab2ee2df249a4dc293003d557118a2fc"
+}
