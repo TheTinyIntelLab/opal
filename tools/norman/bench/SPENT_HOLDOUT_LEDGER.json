@@ -1,0 +1,122 @@
+[
+  {
+    "timestamp_ist": "2026-12-31T09:05:43+05:30",
+    "name": "ADD",
+    "spec": "baselines:make_add",
+    "norman_score": 100.0,
+    "score_all": 100.0,
+    "score_de20": 100.0,
+    "receipt_path": "receipts/ADD_holdout.json",
+    "receipt_sha256": "e581f841f381e7d28534a483b2c0b7985d0ce341d87f852af2b3adfdf7a8224b"
+  },
+  {
+    "timestamp_ist": "2026-12-31T09:05:45+05:30",
+    "name": "MID",
+    "spec": "baselines:make_mid",
+    "norman_score": 67.03884740379044,
+    "score_all": 97.90226507907546,
+    "score_de20": 45.90503659541215,
+    "receipt_path": "receipts/MID_holdout.json",
+    "receipt_sha256": "786f2ac732cf515560e0fad0661a00faae4d1ecce7fbfe93430edc7943fc0825"
+  },
+  {
+    "timestamp_ist": "2026-12-31T09:05:48+05:30",
+    "name": "ZERO",
+    "spec": "baselines:make_zero",
+    "norman_score": 21.61284185203777,
+    "score_all": 37.84045076733841,
+    "score_de20": 12.344327920226066,
+    "receipt_path": "receipts/ZERO_holdout.json",
+    "receipt_sha256": "f40609fbcef0971391a0ecb14e5e31406a3a394916d16ce0007db9d2fa357634"
+  },
+  {
+    "timestamp_ist": "2026-12-31T09:05:52+05:30",
+    "name": "TRAIN_MEAN",
+    "spec": "baselines:make_train_mean",
+    "norman_score": 29.198666003782094,
+    "score_all": 50.34869235587979,
+    "score_de20": 16.933152709791415,
+    "receipt_path": "receipts/TRAIN_MEAN_holdout.json",
+    "receipt_sha256": "497e4e81f09c49725d018041cf29770074eb49445043b20a229003d8aacbadd7"
+  },
+  {
+    "timestamp_ist": "2026-12-31T09:05:54+05:30",
+    "name": "MAX_ABS",
+    "spec": "baselines:make_max_abs",
+    "norman_score": 98.5580952006534,
+    "score_all": 103.7965154613673,
+    "score_de20": 93.58404842787294,
+    "receipt_path": "receipts/MAX_ABS_holdout.json",
+    "receipt_sha256": "10216df4ce07d1bd027cfb3cb856627174686e2fe1303adef19d237360dd2077"
+  },
+  {
+    "timestamp_ist": "2026-12-31T09:05:59+05:30",
+    "name": "SINGLES_RIDGE",
+    "spec": "baselines:make_singles_ridge",
+    "norman_score": 112.94342324532917,
+    "score_all": 103.99947472944164,
+    "score_de20": 122.65655079085076,
+    "receipt_path": "receipts/SINGLES_RIDGE_holdout.json",
+    "receipt_sha256": "7ebf2b6545f5e38030d72e31cdf24f596f9c9fea1d1fd3961d91cdd0a4cec6f8"
+  },
+  {
+    "timestamp_ist": "2026-12-31T09:06:32+05:30",
+    "name": "PCA_LINEAR_RIDGE",
+    "spec": "baselines:make_pca_linear_ridge",
+    "norman_score": 98.53911557785227,
+    "score_all": 88.6450701402538,
+    "score_de20": 109.53747663014178,
+    "receipt_path": "receipts/PCA_LINEAR_RIDGE_holdout.json",
+    "receipt_sha256": "d20bd5c010acb61bb58550920063d555990fe973dc8b246d99cf1a66c0ada59f"
+  },
+  {
+    "timestamp_ist": "2026-12-31T09:07:12+05:30",
+    "name": "OPAL_V1_KERNEL",
+    "spec": "baselines:make_opal_v1_kernel",
+    "norman_score": 116.43399000384407,
+    "score_all": 103.50053118772638,
+    "score_de20": 130.98361788719887,
+    "receipt_path": "receipts/OPAL_V1_KERNEL_holdout.json",
+    "receipt_sha256": "dbb8a21295f3710a1065f8dd03c1f18997190d140a797c8086ee60c4d71dd527"
+  },
+  {
+    "timestamp_ist": "2026-12-31T09:07:53+05:30",
+    "name": "SCLAMBDA_LATENT_CPU",
+    "spec": "baselines:make_sclambda_latent",
+    "norman_score": 88.11247609192189,
+    "score_all": 85.9863552106432,
+    "score_de20": 90.29116798857545,
+    "receipt_path": "receipts/SCLAMBDA_LATENT_CPU_holdout.json",
+    "receipt_sha256": "cdf9579073d066c1bc1be19e0050ffb62b8e909775d5867ead8b3e4a05a640ca"
+  },
+  {
+    "timestamp_ist": "2026-12-31T09:08:51+05:30",
+    "name": "GEARS_LITE_CPU",
+    "spec": "baselines:make_gears_lite",
+    "norman_score": 108.337686489153,
+    "score_all": 100.28932751318222,
+    "score_de20": 117.03193754369588,
+    "receipt_path": "receipts/GEARS_LITE_CPU_holdout.json",
+    "receipt_sha256": "07999a27877866555f0624bf845514a411bc98a1a347b9b438cb659bcce120e0"
+  },
+  {
+    "timestamp_ist": "2026-12-31T09:09:48+05:30",
+    "name": "CPA_BIOLORD_CPU",
+    "spec": "baselines:make_cpa_biolord",
+    "norman_score": 105.41476632437309,
+    "score_all": 101.22440614386471,
+    "score_de20": 109.77859374575057,
+    "receipt_path": "receipts/CPA_BIOLORD_CPU_holdout.json",
+    "receipt_sha256": "9b3807ca62f026ac243f3e07c0c022104490f52d466ea627432f5f1909b95d46"
+  },
+  {
+    "timestamp_ist": "2026-12-31T09:52:24+05:30",
+    "name": "OPAL_V2_NORMAN",
+    "spec": "opal_v2_norman:make_opal_v2_norman",
+    "norman_score": 138.56446784094973,
+    "score_all": 123.88494116034279,
+    "score_de20": 154.98341903553168,
+    "receipt_path": "receipts/OPAL_V2_NORMAN_holdout.json",
+    "receipt_sha256": "a7629c4c54b85e0bf45cce887e97decaee0902c91e5e71d9ee67d74dee4cea5e"
+  }
+]
