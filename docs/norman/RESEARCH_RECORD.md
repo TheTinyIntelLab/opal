@@ -40,7 +40,24 @@ All development, diagnostics, ablations, and model selection were performed stri
   - Ablating Epistasis dropped DEV from `127.467` to `125.864` (-1.603 pts for 210 params).
   - `float16` quantization had zero accuracy loss (`127.468` vs `127.467`).
 
+### DEV regime erratum
+
+The frozen receipts assigned DEV regimes from the original fold labels. Of the rows labeled one-seen, 17 had neither target in the fitted support. Of the rows labeled two-seen, two had neither target and 15 had only one. The current scorer classifies each held-out row against its own fold's support and pools fold evaluations by observed visibility. A pair evaluated in multiple folds contributes once per evaluation.
+
+| Visible targets | Fold evaluations | All-gene MSE ratio | Top-20 DE MSE ratio | Pearson (all) | Pearson (DE20) |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 34 | 0.845189 | 0.947809 | 0.777648 | 0.930480 |
+| 1 | 140 | 0.730055 | 0.632311 | 0.824885 | 0.926865 |
+| 2 | 69 | 0.657887 | 0.528401 | 0.825611 | 0.936048 |
+
+These values come from a single-threaded replay of `OPAL_V2_NORMAN` on the SHA-256-verified prepared dataset. Receipt parity checks cover the aggregate and per-budget few-shot scores for DEV and holdout.
+
 ## Sealed Holdout Confirmation (Single Confirm-Only Run)
-- **`OPAL_V2_NORMAN` sealed holdout:** **138.564** (`All = 123.885`, `DE20 = 154.983`, `r_all = 0.8310`, `r_de20 = 0.9435`), #1 of 12 entrants across every `k` budget (`k=0: 117.99`, `k=5: 130.58`, `k=10: 136.81`, `k=20: 146.30`, `k=50: 165.65`), every generalization regime (`0-seen: 149.07`, `1-seen: 174.23`, `2-seen: 201.48`), and full 126-fold LOCO (`172.59`). **Verdict: PROMOTE.**
+
+**`OPAL_V2_NORMAN` sealed holdout** scored **138.564** (`All = 123.885`, `DE20 = 154.983`, `r_all = 0.8310`, `r_de20 = 0.9435`), first of 12 entrants. It also placed first at each `k` budget (`117.99`, `130.58`, `136.81`, `146.30`, `165.65` for `k = 0, 5, 10, 20, 50`) and in each sealed generalization regime (`0-seen: 149.07`, `1-seen: 174.23`, `2-seen: 201.48`).
+
+In the separate full 126-fold LOCO evaluation, v2 placed second at **172.589**. `OPAL_V1_KERNEL` placed first at **172.755**.
+
+Promotion is **withheld** because Gate 6's speed requirement is **UNVERIFIED**. The frozen receipts recorded `20.79 s` CPU for v2 and `14.50 s` for v1 about 45 minutes apart. A same-hardware, same-workload run requires the registered `OPAL_V1_KERNEL` baseline implementation, which is absent from this checkout.
 
 The historical run recorded pair-order differences of at most `8.9e-16`. The public API achieves exact equality by canonicalizing pairs. The Windows replay reproduced both DEV and sealed composite scores within `2.84e-14` of the frozen receipts. [Replay instructions](MODEL_CARD.md#load-or-replay-the-release)

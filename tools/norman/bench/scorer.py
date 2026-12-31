@@ -20,6 +20,7 @@ import sys
 import time
 import runpy
 from pathlib import Path
+from typing import BinaryIO
 import numpy as np
 
 BENCH_DIR = Path(__file__).resolve().parent
@@ -44,7 +45,7 @@ def sha256_file(p: Path) -> str:
     return sha256_bytes(p.read_bytes())
 
 
-def load_context_and_truth(data_path: Path):
+def load_context_and_truth(data_path: Path | BinaryIO):
     with np.load(data_path, allow_pickle=False) as data:
         ctx = {key: data[key] for key in ("singles", "control_sd", "single_n_cells", "targets", "genes")}
         pairs = data["pairs"].astype(np.int64)
@@ -176,8 +177,13 @@ def peak_ram_mb():
 
 
 def _worker_main(data_path: Path, mode: str, run_loco: bool):
-    ctx, pairs, doubles, de20_idx = load_context_and_truth(data_path)
-    splits = json.loads(SPLITS_PATH.read_text())
+    splits = json.loads(SPLITS_PATH.read_text(encoding="utf-8"))
+    with data_path.open("rb") as stream:
+        actual_hash = hashlib.file_digest(stream, "sha256").hexdigest()
+        if actual_hash != splits["data_sha256"]:
+            raise ValueError(f"SHA-256 mismatch for {data_path}: {actual_hash} != {splits['data_sha256']}")
+        stream.seek(0)
+        ctx, pairs, doubles, de20_idx = load_context_and_truth(stream)
     singles = ctx["singles"]
     add_all = singles[pairs[:, 0]] + singles[pairs[:, 1]]
     ks = splits["ks"]
@@ -203,7 +209,7 @@ def _worker_main(data_path: Path, mode: str, run_loco: bool):
         "mode": mode,
         "track": "norman-expression",
         "timestamp_ist": datetime.datetime.now(IST).isoformat(timespec="seconds"),
-        "data_sha256": splits["data_sha256"],
+        "data_sha256": actual_hash,
         "splits_sha256": sha256_file(SPLITS_PATH),
         "symmetry_max_diff": sym_max_diff,
         "footprint": fp,
@@ -224,34 +230,34 @@ def _worker_main(data_path: Path, mode: str, run_loco: bool):
             fs_draws[str(k)] = res_k
         out["dev_fewshot"] = summarize_fewshot(fs_draws, ks)
 
-        # 2. DEV 5-fold gene-holdout CV (0-seen & 1-seen)
-        preds_0, trues_0, adds_0, de_0 = [], [], [], []
-        preds_1, trues_1, adds_1, de_1 = [], [], [], []
-        for f in splits["dev_gene_folds"]:
-            tr = np.array(f["train_idx"], dtype=int)
-            m = HistoricalNorman(ctx)
-            m.fit(pairs[tr], doubles[tr])
-            if f["eval_0seen_idx"]:
-                ev0 = np.array(f["eval_0seen_idx"], dtype=int)
-                preds_0.append(m.predict(pairs[ev0]))
-                trues_0.append(doubles[ev0]); adds_0.append(add_all[ev0]); de_0.append(de20_idx[ev0])
-            if f["eval_1seen_idx"]:
-                ev1 = np.array(f["eval_1seen_idx"], dtype=int)
-                preds_1.append(m.predict(pairs[ev1]))
-                trues_1.append(doubles[ev1]); adds_1.append(add_all[ev1]); de_1.append(de20_idx[ev1])
-        out["dev_0seen"] = eval_metrics(np.vstack(preds_0), np.vstack(trues_0), np.vstack(adds_0), np.vstack(de_0))
-        out["dev_1seen"] = eval_metrics(np.vstack(preds_1), np.vstack(trues_1), np.vstack(adds_1), np.vstack(de_1))
-
-        # 3. DEV 5-fold pair CV (2-seen)
-        preds_2, trues_2, adds_2, de_2 = [], [], [], []
-        for f in splits["dev_pair_folds"]:
-            tr = np.array(f["train_idx"], dtype=int)
-            ev = np.array(f["eval_idx"], dtype=int)
-            m = HistoricalNorman(ctx)
-            m.fit(pairs[tr], doubles[tr])
-            preds_2.append(m.predict(pairs[ev]))
-            trues_2.append(doubles[ev]); adds_2.append(add_all[ev]); de_2.append(de20_idx[ev])
-        out["dev_2seen"] = eval_metrics(np.vstack(preds_2), np.vstack(trues_2), np.vstack(adds_2), np.vstack(de_2))
+        # 2. Classify DEV gene- and pair-fold rows by visibility in their fitted support.
+        # Preserve each locked evaluation batch and its prediction order.
+        predictions = [[], [], []]
+        eval_rows = [[], [], []]
+        for fold_key, eval_keys in (
+            ("dev_gene_folds", ("eval_0seen_idx", "eval_1seen_idx")),
+            ("dev_pair_folds", ("eval_idx",)),
+        ):
+            for fold in splits[fold_key]:
+                tr = np.array(fold["train_idx"], dtype=int)
+                support_pairs = pairs[tr]
+                m = HistoricalNorman(ctx).fit(support_pairs, doubles[tr])
+                visible_targets = np.unique(support_pairs)
+                for key in eval_keys:
+                    ev = np.array(fold[key], dtype=int)
+                    if not ev.size:
+                        continue
+                    yp = m.predict(pairs[ev])
+                    n_seen = np.isin(pairs[ev], visible_targets).sum(axis=1)
+                    for seen in np.unique(n_seen):
+                        mask = n_seen == seen
+                        predictions[seen].append(yp[mask])
+                        eval_rows[seen].append(ev[mask])
+        for seen, batches in enumerate(eval_rows):
+            ev = np.concatenate(batches)
+            out[f"dev_{seen}seen"] = eval_metrics(
+                np.vstack(predictions[seen]), doubles[ev], add_all[ev], de20_idx[ev],
+            )
 
         if run_loco:
             yp_loco = np.zeros((len(dev_idx), doubles.shape[1]), dtype=np.float64)

@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 import runpy
+import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -27,6 +29,28 @@ def test_frozen_release_checksums():
     assert {name: digest for digest, name in (line.split() for line in sums.splitlines())} == CHECKSUMS
     for name, digest in CHECKSUMS.items():
         assert hashlib.sha256((ASSETS / name).read_bytes()).hexdigest() == digest
+
+
+@pytest.mark.parametrize(("regime", "passes"), [("0-seen", True), ("1-seen", False), ("2-seen", False)])
+def test_regime_gate_only_allows_zero_seen_tie(monkeypatch, regime, passes):
+    monkeypatch.syspath_prepend(str(BENCH.parent))
+    from reproduce import passes_regime_gate
+
+    regimes = {name: {"ratio_all": 0.8, "ratio_de20": 0.9} for name in ("0-seen", "1-seen", "2-seen")}
+    regimes[regime] = {"ratio_all": 0.8, "ratio_de20": 1.25}
+    assert passes_regime_gate(regimes) is passes
+
+
+def test_standalone_scorer_rejects_unlocked_dataset(tmp_path):
+    path = tmp_path / "norman_log2.npz"
+    np.savez(path, singles=np.zeros((2, 3)))
+    result = subprocess.run([
+        sys.executable, str(BENCH / "scorer.py"), "--data", str(path), "--mode", "dev",
+    ], capture_output=True, text=True, check=False)
+    assert result.returncode != 0
+    assert "SHA-256 mismatch" in result.stderr
+    assert hashlib.sha256(path.read_bytes()).hexdigest() in result.stderr
+    assert "__RESULT_JSON__" not in result.stdout
 
 
 @pytest.fixture

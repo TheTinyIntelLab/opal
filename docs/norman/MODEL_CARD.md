@@ -5,7 +5,7 @@
 - **Track:** `norman-expression` (standalone track; never averaged with `growth` or `emeraldbay-chem`)
 - **Context & Endpoint:** `K562/CRISPRa/Norman2019` population-mean expression-effect vector over 10,623 eligible Ensembl genes (`log2(mean_norm + 1) - log2(control_norm + 1)`, median control library size `14048.0`, exact gene-order parity with Opal v1).
 - **Licence:** **GPL-3.0-only** for Opal v2 code and fitted weights. Zero upstream single-cell matrices or third-party embeddings are redistributed.
-- **Promotion Verdict:** **PROMOTE** — passes all 6 pre-registered promotion gates on the sealed 40-pair holdout on the first and only confirmation run.
+- **Promotion verdict** is withheld pending a same-hardware, same-workload speed comparison with `OPAL_V1_KERNEL`.
 
 ---
 
@@ -33,17 +33,17 @@ Anchor: `ADD` (`s_a + s_b`) = `100.000`. Higher is better. `Norman_Score = 100 /
 | Rank | Entrant | Sealed Norman | Score All | Score DE20 | k=0 | k=5 | k=10 | k=20 | k=50 | r_all | r_de20 | 0-seen (all/de20) | 1-seen (all/de20) | 2-seen (all/de20) | Full LOCO (all/de20) | Params | Gzip (KB) | CPU (s) | RAM (MB) |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---:|---:|---:|---:|
 | 1 | **OPAL_V2_NORMAN** | **138.564** | **123.885** | **154.983** | **117.99** | **130.58** | **136.81** | **146.30** | **165.65** | **0.8310** | **0.9435** | **0.779/0.578** | **0.700/0.470** | **0.686/0.359** | **0.654/0.513** | **23,560** | **44.0** | 20.79 | 292.3 |
-| 2 | OPAL_V1_KERNEL | 116.434 | 103.501 | 130.984 | 100.00 | 107.88 | 112.92 | 122.41 | 143.92 | 0.8087 | 0.9317 | 0.943/0.676 | 0.784/0.519 | 0.746/0.415 | 0.713/0.547 | 924,287 | 6,920.4 | 14.50 | 321.5 |
-| 3 | SINGLES_RIDGE | 112.943 | 103.999 | 122.657 | 100.00 | 110.50 | 113.43 | 118.23 | 123.84 | 0.8077 | 0.9306 | 0.905/0.708 | 0.892/0.705 | 0.878/0.650 | 0.869/0.718 | 21,246 | 76.8 | 3.72 | 240.3 |
-| 4 | GEARS_LITE_CPU | 108.338 | 100.289 | 117.032 | 100.00 | 102.77 | 106.50 | 111.71 | 122.26 | 0.8007 | 0.9288 | 1.002/0.747 | 0.873/0.713 | 0.903/0.541 | 0.840/0.692 | 214,432 | 782.5 | 31.49 | 312.0 |
-| 5 | CPA_BIOLORD_CPU | 105.415 | 101.224 | 109.779 | 100.00 | 100.39 | 103.16 | 108.35 | 116.21 | 0.8037 | 0.9288 | 1.001/0.892 | 0.961/0.903 | 0.917/0.599 | 0.818/0.715 | 214,080 | 780.9 | 29.85 | 308.0 |
-| 6 | ADD (Anchor) | 100.000 | 100.000 | 100.000 | 100.00 | 100.00 | 100.00 | 100.00 | 100.00 | 0.8012 | 0.9261 | 1.000/1.000 | 1.000/1.000 | 1.000/1.000 | 1.000/1.000 | 0 | 0.0 | 0.55 | 238.0 |
-| 7 | MAX_ABS | 98.558 | 103.797 | 93.584 | 98.56 | 98.56 | 98.56 | 98.56 | 98.56 | 0.7995 | 0.9171 | 0.829/0.794 | 0.945/1.025 | 1.114/1.408 | 1.043/1.266 | 0 | 0.0 | 0.77 | 239.0 |
-| 8 | PCA_LINEAR_RIDGE | 98.539 | 88.645 | 109.537 | 100.00 | 91.50 | 94.37 | 99.64 | 108.36 | 0.7850 | 0.9234 | 1.099/0.730 | 1.086/0.923 | 0.894/0.574 | 0.869/0.631 | 350,559 | 1,275.5 | 31.89 | 310.0 |
-| 9 | SCLAMBDA_LATENT_CPU | 88.112 | 85.986 | 90.291 | 100.00 | 76.72 | 80.58 | 88.50 | 97.69 | 0.7667 | 0.9154 | 0.970/0.824 | 0.964/0.949 | 0.871/0.539 | 0.831/0.751 | 256,704 | 936.0 | 29.05 | 305.0 |
-| 10 | MID | 67.039 | 97.902 | 45.905 | 67.04 | 67.04 | 67.04 | 67.04 | 67.04 | 0.8012 | 0.9261 | 0.855/2.630 | 1.050/2.030 | 1.096/2.481 | 1.010/2.301 | 0 | 0.0 | 0.58 | 238.0 |
-| 11 | TRAIN_MEAN | 29.199 | 50.349 | 16.933 | 21.61 | 30.89 | 31.34 | 31.54 | 31.87 | 0.4832 | 0.3712 | 1.487/8.231 | 1.810/4.615 | 1.793/6.600 | 1.674/6.028 | 10,623 | 39.1 | 0.75 | 240.0 |
-| 12 | ZERO | 21.613 | 37.840 | 12.344 | 21.61 | 21.61 | 21.61 | 21.61 | 21.61 | 0.0000 | 0.0000 | 2.209/11.667 | 2.730/6.978 | 2.807/10.304 | 2.452/8.126 | 0 | 0.0 | 0.58 | 238.0 |
+| 2 | OPAL_V1_KERNEL | 116.434 | 103.501 | 130.984 | 100.00 | 107.88 | 112.92 | 122.41 | 143.92 | 0.8087 | 0.9317 | 0.943/0.676 | 0.784/0.519 | 0.746/0.415 | 0.683/0.491 | 924,287 | 6,920.4 | 14.50 | 189.6 |
+| 3 | SINGLES_RIDGE | 112.943 | 103.999 | 122.657 | 100.00 | 110.50 | 113.43 | 118.23 | 123.84 | 0.8077 | 0.9306 | 0.905/0.708 | 0.892/0.705 | 0.878/0.650 | 0.871/0.728 | 21,246 | 76.8 | 3.72 | 157.9 |
+| 4 | GEARS_LITE_CPU | 108.338 | 100.289 | 117.032 | 100.00 | 102.77 | 106.50 | 111.71 | 122.26 | 0.8007 | 0.9288 | 1.002/0.747 | 0.873/0.713 | 0.903/0.541 | 0.839/0.706 | 214,432 | 782.5 | 31.49 | 157.5 |
+| 5 | CPA_BIOLORD_CPU | 105.415 | 101.224 | 109.779 | 100.00 | 100.39 | 103.16 | 108.35 | 116.21 | 0.8037 | 0.9288 | 1.001/0.892 | 0.961/0.903 | 0.917/0.599 | 0.842/0.746 | 214,080 | 780.9 | 29.85 | 154.0 |
+| 6 | ADD (Anchor) | 100.000 | 100.000 | 100.000 | 100.00 | 100.00 | 100.00 | 100.00 | 100.00 | 0.8012 | 0.9261 | 1.000/1.000 | 1.000/1.000 | 1.000/1.000 | 1.000/1.000 | 0 | 0.0 | 0.55 | 146.3 |
+| 7 | MAX_ABS | 98.558 | 103.797 | 93.584 | 98.56 | 98.56 | 98.56 | 98.56 | 98.56 | 0.7995 | 0.9171 | 0.829/0.794 | 0.945/1.025 | 1.114/1.408 | 1.039/1.257 | 0 | 0.0 | 0.77 | 152.2 |
+| 8 | PCA_LINEAR_RIDGE | 98.539 | 88.645 | 109.537 | 100.00 | 91.50 | 94.37 | 99.64 | 108.36 | 0.7850 | 0.9234 | 1.099/0.730 | 1.086/0.923 | 0.894/0.574 | 0.848/0.653 | 350,559 | 1,275.5 | 31.89 | 173.1 |
+| 9 | SCLAMBDA_LATENT_CPU | 88.112 | 85.986 | 90.291 | 100.00 | 76.72 | 80.58 | 88.50 | 97.69 | 0.7667 | 0.9154 | 0.970/0.824 | 0.964/0.949 | 0.871/0.539 | 0.887/0.806 | 256,704 | 936.0 | 29.05 | 154.4 |
+| 10 | MID | 67.039 | 97.902 | 45.905 | 67.04 | 67.04 | 67.04 | 67.04 | 67.04 | 0.8012 | 0.9261 | 0.855/2.630 | 1.050/2.030 | 1.096/2.481 | 1.010/2.301 | 0 | 0.0 | 0.58 | 146.1 |
+| 11 | TRAIN_MEAN | 29.199 | 50.349 | 16.933 | 21.61 | 30.89 | 31.34 | 31.54 | 31.87 | 0.4832 | 0.3712 | 1.487/8.231 | 1.810/4.615 | 1.793/6.600 | 1.658/5.243 | 10,623 | 39.1 | 0.75 | 147.1 |
+| 12 | ZERO | 21.613 | 37.840 | 12.344 | 21.61 | 21.61 | 21.61 | 21.61 | 21.61 | 0.0000 | 0.0000 | 2.209/11.667 | 2.730/6.978 | 2.807/10.304 | 2.452/8.126 | 0 | 0.0 | 0.58 | 146.6 |
 
 *(Note: `OPAL_V2_NORMAN` uses **39.2x fewer parameters** and **157x smaller gzipped artifact** than `OPAL_V1_KERNEL`, while outperforming it by **+22.13 points** on the sealed holdout!)*
 
@@ -58,7 +58,7 @@ The `116.434` baseline is a blind refit of the v1 kernel on this split. The orig
 3. **Generalize across all 3 regimes (`0-seen`, `1-seen`, `2-seen` at `k = 86`):** PASS — `0-seen` ratio `0.779/0.578` (Comp `149.07`), `1-seen` `0.700/0.470` (Comp `174.23`), `2-seen` `0.686/0.359` (Comp `201.48`).
 4. **No degradation at `k = 0` (composite ratio `<= 1.00`):** PASS — `k = 0` score `117.988` (ratio `0.848`).
 5. **Exact pair-order symmetry (`<= 1e-10`):** PASS — `4.44e-16`.
-6. **Small-model footprint under `CAP_CPU = 600s`, `CAP_RAM = 8 GB`, smaller than v1:** PASS — `23,560` params, `44.0 KB` gzipped, `20.79 s` CPU, `292.3 MB` RAM, GPL-3.0-only, zero upstream data redistributed.
+6. **Small-model footprint and speed.** The sealed run met the caps and the model is smaller than v1 at `23,560` parameters and `44.0 KB` gzipped. Speed is **UNVERIFIED**. The frozen receipts recorded `20.79 s` CPU for v2 and `14.50 s` for v1 about 45 minutes apart. The receipts lack the information needed to verify a same-hardware, same-workload comparison, and this checkout lacks the registered v1 baseline implementation.
 
 ---
 
@@ -74,6 +74,7 @@ The primary data came from GEO `GSE133344` (Norman et al., *Science* 2019, DOI `
 - **Population-mean effects only:** Predicts mean `log2` fold-change vectors, not single-cell distributions or causal regulatory mechanisms.
 - **Finite-cell sampling noise floor:** Split-half analysis shows 32.8% of `ADD`'s all-gene MSE (and 4.9% of top-20 DE MSE) is irreducible sampling noise.
 - **Negative results retained:** See `RESEARCH_RECORD.md` for full documentation of architectures that failed or underperformed (global linear shrinkage `BioLaw8`, `BioDeepSetsMLP`, quadratic `SCLAMBDA_LATENT_CPU`, `PCA_LINEAR_RIDGE`, `gEB` stacking, and singles-ranked emergent gene selection).
+- **DEV regime erratum.** Frozen DEV regime metrics used the original fold labels. The replay now assigns each DEV evaluation row by the targets present in its fitted support. The corrected DEV results are in the [research record](RESEARCH_RECORD.md#dev-regime-erratum).
 
 ## Load or replay the release
 

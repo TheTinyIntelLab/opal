@@ -28,6 +28,14 @@ def verify_preregistration(data_path: Path) -> None:
             raise ValueError(f"Hash mismatch for {name}: {actual} != {expected}")
 
 
+def passes_regime_gate(regimes: dict) -> bool:
+    ratios = {
+        name: np.sqrt(regimes[name]["ratio_all"] * regimes[name]["ratio_de20"])
+        for name in ("0-seen", "1-seen", "2-seen")
+    }
+    return bool(ratios["0-seen"] <= 1 and ratios["1-seen"] < 1 and ratios["2-seen"] < 1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True, help="external norman_log2.npz")
@@ -77,10 +85,7 @@ def main():
         "beat ADD": fs["norman_score"] > 103 and fs["score_all"] > 102 and fs["score_de20"] > 102,
         "beat every baseline": all(fs["norman_score"] > row["holdout_fewshot"]["norman_score"]
                                   for row in leaderboard if row["name"] != "OPAL_V2_NORMAN"),
-        "generalize across all regimes": all(
-            np.sqrt(metrics["ratio_all"] * metrics["ratio_de20"]) <= 1
-            for regime, metrics in replay["holdout_full_dev"].items() if regime != "all"
-        ),
+        "generalize across all regimes": passes_regime_gate(replay["holdout_full_dev"]),
         "zero-shot noninferiority": fs["per_k"]["0"]["norman_score"] >= 100,
         "symmetry": replay["symmetry_max_diff"] <= 1e-10,
         "resource caps and footprint": replay["runtime"]["within_caps"] and all(
@@ -89,7 +94,8 @@ def main():
     }
     if failed := [name for name, passed in gates.items() if not passed]:
         raise ValueError(f"Norman promotion gates failed: {', '.join(failed)}")
-    print("All six promotion gates passed. PROMOTE")
+    print("Speed gate: UNVERIFIED")
+    print("Promotion withheld pending same-hardware, same-workload timing of OPAL_V2_NORMAN and OPAL_V1_KERNEL.")
 
 
 if __name__ == "__main__":
