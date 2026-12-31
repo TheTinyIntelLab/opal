@@ -1,0 +1,46 @@
+{
+  "model_name": "Opal v2",
+  "track": "norman-expression",
+  "context": "K562/CRISPRa/Norman2019",
+  "scale": "log2",
+  "license": "GPL-3.0-only",
+  "upstream_data_redistributed": false,
+  "n_genes": 10623,
+  "n_targets": 105,
+  "gene_order_sha256": "8da2a84c5760cb9f1c734f8888e80fb45f75ef59c8becef8cdaa7a8eea2475a1",
+  "target_order_sha256": "3c2fc189afda9252dc16c8b21666c9390240e48e8edb03abbda7b29c7f037668",
+  "hyperparameters": {
+    "eb_c": 1.5,
+    "gamma": 0.3,
+    "lam_epi": 15.0,
+    "w_mu": 0.15,
+    "w_id": 2.0,
+    "w_cos": 1.0,
+    "w_prd": 2.0,
+    "w_ic": 1.5,
+    "w_rbf": 0.5,
+    "w_rbf05": 0.5,
+    "alpha_base": 0.25,
+    "alpha_k": 1.5,
+    "subspace_rank": 105,
+    "emergent_m": 600,
+    "emergent_rank": 20,
+    "dtype": "float16"
+  },
+  "checkpoints": {
+    "opal_v2_norman_dev86.npz": {
+      "n_train_pairs": 86,
+      "n_params": 23560,
+      "file_bytes": 45729,
+      "sha256": "9254793f29130f44b2f237d8d07d8a20b5697c3d7ed24c5738b7842a627b25c9",
+      "symmetry_max_diff": 4.440892098500626e-16
+    },
+    "opal_v2_norman_full126.npz": {
+      "n_train_pairs": 126,
+      "n_params": 28560,
+      "file_bytes": 55152,
+      "sha256": "04a6f0b8e42ff397390455a519d300b02ed6c1671c8d00a95fda96a33c201762",
+      "symmetry_max_diff": 4.440892098500626e-16
+    }
+  }
+}
