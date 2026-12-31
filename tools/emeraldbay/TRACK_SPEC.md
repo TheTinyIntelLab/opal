@@ -52,9 +52,9 @@ The independent blind benchmark's v1-style baseline scored **231.14**.
 
 ## 4. Footprint & Contract Caps
 
-Every entrant runs in an isolated single-threaded subprocess (`OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`) with:
-- `CAP_CPU = 600s` (total wall/CPU cap per track run)
-- `CAP_RAM = 8 GB`
+The replay commands supervise each evaluation in a single-threaded subprocess (`OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`) with:
+- `CAP_CPU = 600s` (wall-clock deadline per worker, including input loading)
+- `CAP_RAM = 8 GiB` (sampled resident-memory watchdog with a final peak check)
 - Recorded footprint: `n_params`, `raw_bytes`, `gzip_bytes`, `peak_ram_mb`, `fit_cpu_s`, `infer_ms_per_pair`, `symmetry_max_abs_diff`.
 - Frozen receipts in `docs/emeraldbay/receipts/<entrant>__<split>.json` with SHA-256 hashes of data, splits, pre-registration, code, and predictions.
 

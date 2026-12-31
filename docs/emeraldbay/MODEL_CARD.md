@@ -56,7 +56,7 @@ Raw `ADD` sums two noisy, vehicle-centered single-drug estimates. Predicting a z
 The `OPAL_V1_EMERALDBAY` score of **231.14** is the blind benchmark's v1-style baseline. The original Opal v1 release never had a valid held-out score for this endpoint. It recorded `combination_outcomes_included: false`, `formal_guarantee: false` and `diagnostic_only_no_coverage_guarantee`.
 
 ## 3. Historical footprint (Single-Thread CPU Worker)
-- **Learned parameters:** `70,140` (FP16 serialized)
+- **Historical FP16 export:** `70,140` parameters. **Footprint erratum.** The complete 1,024-gene sealed fit contains `82,105` numeric values, or `164,210` raw bytes at FP16. This includes the fitted drug priors, centering and scaling statistics, gating reference arrays, pooled physics coefficients and residual variances omitted by the historical export.
 - **Raw weight bytes:** `140,280 B` (`137.0 KB`)
 - **Gzipped weight bytes:** `128,214 B` (`125.2 KB`); compressed `.npz` = `130,046 B`
 - **Peak RAM:** `459.46 MB` (including full dataset loader)

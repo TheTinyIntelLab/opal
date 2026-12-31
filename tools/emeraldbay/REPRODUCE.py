@@ -5,10 +5,9 @@ import json
 import math
 
 from replay_inputs import (
-    CODE_PATH, ENTRANT, HISTORICAL_CODE_SHA256, RECEIPTS, _LegacyEmeraldBay,
-    load_dataset, replay_parser, verify_inputs,
+    HISTORICAL_CODE_SHA256, RECEIPTS, evaluate_replay, replay_parser, verify_inputs,
 )
-from harness import evaluate_entrant
+from harness import run_capped
 
 
 def main() -> None:
@@ -16,9 +15,7 @@ def main() -> None:
     parser.add_argument("--strict-hashes", action="store_true", help="require all prediction digests to match the historical receipt")
     args = parser.parse_args()
     receipt = verify_inputs(parser, args)
-    replay = evaluate_entrant(
-        ENTRANT, _LegacyEmeraldBay, load_dataset(args), split="sealed", code_path=CODE_PATH,
-    )
+    replay = run_capped(evaluate_replay, args, "sealed")
 
     if not math.isclose(replay["emeraldbay_chem_score"], receipt["emeraldbay_chem_score"], rel_tol=0, abs_tol=1e-10):
         raise SystemExit("Replay score differs from the frozen receipt by more than 1e-10")

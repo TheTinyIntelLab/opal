@@ -39,7 +39,7 @@ The loader verifies SHA-256 `469f6cc13e48296cb382b1b756652e66533ee472184318881cb
 
 The handoff included the aggregate NPZ and group-count index but lacked both raw metadata Parquets. Obtain the metadata from the pinned public dataset and keep all four inputs outside this checkout. The aggregate pair of files must come from the historical benchmark handoff or an independent reconstruction that matches their recorded hashes. The command verifies all input digests before loading the data. [Provenance and input hashes](PROVENANCE_AND_LICENSES.md)
 
-The tools use NumPy, pandas, PyArrow and RDKit (historical version 2026.09.3). On Windows, install psutil for peak RAM measurement. From a checkout, pass the four paths explicitly.
+The replay tools use NumPy, pandas, PyArrow, RDKit (historical version 2026.09.3) and psutil. Install the dependencies with `pip install ".[reproduce]"` and pass the four paths from a checkout. Each evaluation runs in a single-threaded worker. The supervisor stops the worker at 600 seconds or when its sampled memory exceeds 8 GiB. It also checks the operating system's reported peak for completed workers. Memory sampling can lag short allocations.
 
 ```text
 python tools/emeraldbay/REPRODUCE.py --data-npz /path/to/emeraldbay_full_2048.npz --group-counts /path/to/group_counts.parquet --drug-metadata /path/to/drug_metadata.parquet --cell-line-metadata /path/to/cell_line_metadata.parquet

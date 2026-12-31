@@ -13,7 +13,9 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import multiprocessing
 import sys
+import tempfile
 import time
 from pathlib import Path
 import numpy as np
@@ -50,6 +52,55 @@ def get_peak_ram_mb() -> float:
 
     units = 1024**2 if sys.platform == "darwin" else 1024
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / units
+
+
+def _write_worker_result(result_path: Path, evaluate, args: tuple) -> None:
+    result = evaluate(*args)
+    result_path.write_text(json.dumps({
+        "result": result,
+        "peak_ram_mb": get_peak_ram_mb(),
+        "finished_at": time.monotonic(),
+    }), encoding="utf-8")
+
+
+def run_capped(evaluate, *args) -> dict:
+    """Run an importable evaluation in a spawned process with wall and RAM limits."""
+    import psutil
+
+    with tempfile.TemporaryDirectory(prefix="emeraldbay-") as temp:
+        result_path = Path(temp) / "result.json"
+        worker = multiprocessing.get_context("spawn").Process(
+            target=_write_worker_result, args=(result_path, evaluate, args),
+        )
+        deadline = time.monotonic() + CAP_CPU_S
+        worker.start()
+        try:
+            while worker.is_alive():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(f"EmeraldBay worker exceeded the {CAP_CPU_S:g} s wall-clock limit")
+                try:
+                    memory = psutil.Process(worker.pid).memory_info()
+                except psutil.NoSuchProcess:
+                    break
+                peak_bytes = memory.peak_wset if sys.platform == "win32" else memory.rss
+                if peak_bytes > CAP_RAM_MB * 1024**2:
+                    raise MemoryError(f"EmeraldBay worker exceeded the {CAP_RAM_MB:g} MiB RAM limit")
+                worker.join(min(0.05, remaining))
+            worker.join()
+            if worker.exitcode != 0:
+                raise RuntimeError(f"EmeraldBay worker failed with exit code {worker.exitcode}")
+            payload = json.loads(result_path.read_text(encoding="utf-8"))
+            if payload["finished_at"] > deadline:
+                raise TimeoutError(f"EmeraldBay worker exceeded the {CAP_CPU_S:g} s wall-clock limit")
+            if payload["peak_ram_mb"] > CAP_RAM_MB:
+                raise MemoryError(f"EmeraldBay worker exceeded the {CAP_RAM_MB:g} MiB RAM limit")
+            return payload["result"]
+        finally:
+            if worker.is_alive():
+                worker.kill()
+                worker.join()
+            worker.close()
 
 
 def _swap_record(r: dict) -> dict:

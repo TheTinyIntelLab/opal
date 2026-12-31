@@ -26,6 +26,8 @@ All architecture design, featurisation, and hyperparameter selection was perform
 | **C6D** `Full_24x24_Tight` | 433.54 | 0.2374 | 0.2238 | 0.4079 | 0.4192 | 0.3900 | 0.0881 | 0.6955 | 70,140 | 254.1 KB | Tight dose gate (`0.25`) + `fs_tau=8, fs_gain_tau=16` gives monotonic few-shot & beats all on B & D. |
 | **C7C** `24x24_lam200_FP16` (**Champion**) | **430.63** | **0.2375** | **0.2258** | **0.4052** | **0.4145** | **0.3896** | **0.0888** | **0.6947** | **70,140** | **125.3 KB** | Selected on DEV. Metrics in this row use the corrected DEV receipt. |
 
+**Footprint erratum.** The historical FP16 export counted `70,140` parameters. The replay counts `82,105` values for the first DEV fold fit and for the primary sealed fit when it includes all fitted arrays. [Model card](MODEL_CARD.md)
+
 ## Post-confirmation reproducibility fix (2026-12-31, IST)
 
 The original few-shot draw used Python's process-dependent `hash(context)`, so changing `PYTHONHASHSEED` changed the support and query sets at `k=2, 5, 10`. Track A at `k=0` and Tracks B, C and D use no few-shot draws and were unaffected. The original confirmation is marked superseded in the ledger.

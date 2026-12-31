@@ -4,6 +4,7 @@ from pathlib import Path
 import runpy
 import subprocess
 import sys
+import time
 from types import SimpleNamespace
 
 import numpy as np
@@ -128,6 +129,34 @@ def test_loads_verified_real_fp16_export(tmp_path):
     corrupt.write_bytes(path.read_bytes() + b"unexpected trailing bytes")
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         load_weights_export(corrupt)
+
+
+def test_footprint_counts_omitted_fitted_arrays(screen):
+    dataset, training, _, _ = screen
+    model = OpalV2EmeraldBay(dataset).fit(training)
+    exported = model.weight_arrays_fp16()
+    assert "mu_drug_z" not in exported
+    learned = [*exported.values(), *model.mu_drug_z.values(), model.w_glob, model.c_mean,
+               model.f_mean, model.tr_sigs, model.tr_doses, model.x_mean, model.x_std, model.res_z_var]
+    assert model.mu_drug_z
+    n_params = sum(array.size for array in learned)
+    footprint = model.footprint()
+    assert footprint["n_params"] == n_params
+    assert footprint["raw_bytes"] == n_params * np.dtype(np.float16).itemsize
+
+
+@pytest.mark.parametrize(("cap", "limit", "error", "message"), [
+    ("CAP_CPU_S", 0.25, TimeoutError, "wall-clock limit"),
+    ("CAP_RAM_MB", 1, MemoryError, "RAM limit"),
+])
+def test_replay_watchdog_stops_worker(monkeypatch, cap, limit, error, message):
+    pytest.importorskip("psutil")
+    monkeypatch.syspath_prepend(str(ROOT / "tools/emeraldbay"))
+    import harness
+
+    monkeypatch.setattr(harness, cap, limit)
+    with pytest.raises(error, match=message):
+        harness.run_capped(time.sleep, 30)
 
 
 @pytest.mark.parametrize("existing", [False, True])

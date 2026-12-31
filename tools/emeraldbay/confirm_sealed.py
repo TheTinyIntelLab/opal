@@ -5,10 +5,10 @@ import json
 from pathlib import Path
 
 from replay_inputs import (
-    CODE_PATH, ENTRANT, HISTORICAL_CODE_SHA256, RECEIPTS, SEALED_RECEIPT_SHA256,
-    _LegacyEmeraldBay, load_dataset, replay_parser, verify_inputs,
+    CODE_PATH, HISTORICAL_CODE_SHA256, RECEIPTS, SEALED_RECEIPT_SHA256,
+    _LegacyEmeraldBay, evaluate_replay, load_dataset, replay_parser, verify_inputs,
 )
-from harness import evaluate_entrant, save_receipt, sha256_file
+from harness import run_capped, save_receipt, sha256_file
 
 import numpy as np
 
@@ -23,13 +23,13 @@ def main() -> None:
         parser.error(f"output directory already exists: {output_dir}")
     output_dir.mkdir(exist_ok=False, parents=True)
 
-    ds = load_dataset(args)
-    res_dev = evaluate_entrant(ENTRANT, _LegacyEmeraldBay, ds, split="dev", code_path=CODE_PATH)
+    res_dev = run_capped(evaluate_replay, args, "dev")
     save_receipt(res_dev, output_dir)
-    res_sealed = evaluate_entrant(ENTRANT, _LegacyEmeraldBay, ds, split="sealed", code_path=CODE_PATH)
+    res_sealed = run_capped(evaluate_replay, args, "sealed")
     p_sealed = save_receipt(res_sealed, output_dir)
 
     # Export locally refitted weights under a separate filename.
+    ds = load_dataset(args)
     dev_matched = [r for r in ds.matched if r["is_dev"]]
     model = _LegacyEmeraldBay(ds)
     model.fit(dev_matched)
@@ -79,12 +79,12 @@ def main() -> None:
         res_sealed["emeraldbay_chem_score"] > bl[b]["emeraldbay_chem_score"]
         for b in ["CPA_STYLE", "CHEMCPA_STYLE", "DEEPCE_MULTIDCP_STYLE", "COMBOSC_STYLE"]
     )
-    verdict = "PROMOTE" if (g1 and g2 and g3 and g4) else "REJECT"
+    verdict = "PROMOTE" if (g1 and g2 and g3 and g4 and fp["within_caps"]) else "REJECT"
 
     # Release the primary fit before loading the larger panel.
+    del ds.estimate_single
     del ds, dev_matched, model
-    ds2 = load_dataset(args, use_2048=True)
-    res_2048 = evaluate_entrant(f"{ENTRANT}_2048", _LegacyEmeraldBay, ds2, split="sealed", code_path=CODE_PATH)
+    res_2048 = run_capped(evaluate_replay, args, "sealed", True)
     with (output_dir / "secondary_2048_check.json").open("x", encoding="utf-8", newline="\n") as stream:
         stream.write(json.dumps(res_2048, indent=2, sort_keys=True) + "\n")
 
@@ -94,13 +94,14 @@ def main() -> None:
         "adapted_model_code_sha256": sha256_file(CODE_PATH),
         "local_sealed_receipt_sha256": sha256_file(p_sealed),
         "local_refitted_weights_sha256": sha256_file(w_path),
-        "gates": {"G1": g1, "G2": g2, "G3": g3, "G4": g4, "beats_all_frontier": beats_all_frontier_score},
+        "gates": {"G1": g1, "G2": g2, "G3": g3, "G4": g4, "within_caps": fp["within_caps"],
+                  "beats_all_frontier": beats_all_frontier_score},
         "verdict": verdict,
     }
     with (output_dir / "confirmation.json").open("x", encoding="utf-8", newline="\n") as stream:
         stream.write(json.dumps(confirmation, indent=2, sort_keys=True) + "\n")
 
-    print(f"Local verdict {verdict}. G1={g1}, G2={g2}, G3={g3}, G4={g4}.")
+    print(f"Local verdict {verdict}. G1={g1}, G2={g2}, G3={g3}, G4={g4}, within caps={fp['within_caps']}.")
     print(f"Opal v2 EmeraldBay {res_sealed['emeraldbay_chem_score']:.2f}, "
           f"ZERO {bl['ZERO']['emeraldbay_chem_score']:.2f}, "
           f"CPA_STYLE {bl['CPA_STYLE']['emeraldbay_chem_score']:.2f}. ADD is a weak anchor.")

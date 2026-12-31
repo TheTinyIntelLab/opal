@@ -313,6 +313,12 @@ class _LegacyEmeraldBay:
 
     def footprint(self) -> dict:
         arrs = self.weight_arrays_fp16()
+        # Include the fit-time arrays omitted by the historical FP16 export.
+        for name in ("w_glob", "c_mean", "f_mean", "tr_sigs", "tr_doses",
+                     "x_mean", "x_std", "res_z_var"):
+            arrs[name] = getattr(self, name).astype(np.float16)
+        if self.mu_drug_z:
+            arrs["mu_drug_z"] = np.stack(list(self.mu_drug_z.values())).astype(np.float16)
         raw = b"".join(np.ascontiguousarray(array).tobytes() for array in arrs.values())
         return {
             "n_params": sum(array.size for array in arrs.values()),

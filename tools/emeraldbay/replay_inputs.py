@@ -13,7 +13,7 @@ for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "
     os.environ[variable] = "1"
 
 from eb_data import EmeraldBayDataset
-from harness import PREREG_JSON, sha256_file
+from harness import PREREG_JSON, evaluate_entrant, sha256_file
 
 
 TOOLS = Path(__file__).resolve().parent
@@ -77,3 +77,11 @@ def load_dataset(args: argparse.Namespace, *, use_2048: bool = False) -> Emerald
     )
     dataset.estimate_single = lru_cache(maxsize=None)(dataset.estimate_single)
     return dataset
+
+
+def evaluate_replay(args: argparse.Namespace, split: str, use_2048: bool = False) -> dict:
+    name = f"{ENTRANT}_2048" if use_2048 else ENTRANT
+    return evaluate_entrant(
+        name, _LegacyEmeraldBay, load_dataset(args, use_2048=use_2048),
+        split=split, code_path=CODE_PATH,
+    )
