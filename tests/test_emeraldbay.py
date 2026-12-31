@@ -1,0 +1,145 @@
+"""Exercise the installed API contract and the historical EmeraldBay artifacts."""
+import hashlib
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+runpy.run_path(str(ROOT / "tools/use_checkout.py"))
+from opal.emeraldbay import OpalV2EmeraldBay, WEIGHTS_SHA256, load_weights_export
+
+
+@pytest.fixture
+def screen():
+    rng = np.random.default_rng(275)
+    contexts = ("a", "b", "c", "target")
+    drugs = ("alpha", "beta", "gamma")
+    n_genes = 12
+    singles = {c: {(d, dose): rng.normal(size=n_genes) for d in drugs for dose in (1.0, 2.0)}
+               for c in contexts}
+
+    def estimate_single(context, drug, dose, *, mode, hill_n):
+        assert mode == "hill" and hill_n == 0.75
+        return dose * singles[context][(drug, 1.0)]
+
+    dataset = SimpleNamespace(
+        n_genes=n_genes, singles=singles, estimate_single=estimate_single,
+        controls={c: rng.normal(size=n_genes) for c in contexts},
+        drug_feats={d: rng.normal(size=8) for d in drugs},
+    )
+
+    def record(context, a, b):
+        ya = singles[context][a]
+        yb = singles[context][b]
+        if a == b:  # Repeated treatment labels can carry distinct observed profiles.
+            yb = yb + 0.1
+        return {
+            "context": context,
+            "drug_a": a[0], "dose_a": a[1], "y_a": ya,
+            "drug_b": b[0], "dose_b": b[1], "y_b": yb,
+            "y": ya + 0.5 * yb + rng.normal(scale=0.1, size=n_genes),
+        }
+
+    pairs = [(("beta", 1.0), ("alpha", 2.0)), (("gamma", 2.0), ("gamma", 1.0)),
+             (("gamma", 1.0), ("gamma", 1.0)), (("alpha", 1.0), ("beta", 1.0))]
+    training = [record(c, a, b) for c in contexts[:-1] for a, b in pairs]
+    support = [record("target", a, b) for a, b in pairs[:2]]
+    query = [record("target", a, b) for a, b in pairs[2:]] + [{
+        "context": "target", "drug_a": "gamma", "drug_b": "alpha",
+        "dose_a": 1.25, "dose_b": 1.75,
+    }]
+    return dataset, training, support, query
+
+
+def reversed_pairs(records):
+    swapped = []
+    for record in records:
+        row = record.copy()
+        for field in ("drug", "dose", "y"):
+            left, right = f"{field}_a", f"{field}_b"
+            if left in row:
+                row[left], row[right] = row[right], row[left]
+        swapped.append(row)
+    return swapped
+
+
+def test_exact_symmetry_in_fit_adapt_and_predict(screen):
+    dataset, training, support, query = screen
+    reversed_query = reversed_pairs(query)
+    model = OpalV2EmeraldBay(dataset).fit(training)
+    reversed_model = OpalV2EmeraldBay(dataset=dataset).fit(reversed_pairs(training))
+
+    zero_shot = model.predict(query)
+    assert zero_shot.shape == (len(query), dataset.n_genes)
+    assert np.isfinite(zero_shot).all()
+    assert model.predict(reversed_query).tobytes() == zero_shot.tobytes()
+    assert reversed_model.predict(query).tobytes() == zero_shot.tobytes()
+    assert reversed_model.predict(reversed_query).tobytes() == zero_shot.tobytes()
+
+    adapted = model.adapt(support).predict(query)
+    assert np.isfinite(adapted).all()
+    assert adapted.tobytes() != zero_shot.tobytes()
+    assert model.predict(reversed_query).tobytes() == adapted.tobytes()
+    reversed_model.adapt(reversed_pairs(support))
+    assert reversed_model.predict(query).tobytes() == adapted.tobytes()
+    assert reversed_model.predict(reversed_query).tobytes() == adapted.tobytes()
+    model.reset_adapt()
+    assert model.predict(query).tobytes() == zero_shot.tobytes()
+    reversed_model.fit(training)
+    assert reversed_model.predict(query).tobytes() == zero_shot.tobytes()
+
+
+def test_missing_fit_or_partner_profile(screen):
+    dataset, training, support, query = screen
+    model = OpalV2EmeraldBay(dataset)
+    with pytest.raises(RuntimeError, match="before predicting"):
+        model.predict(query)
+    with pytest.raises(RuntimeError, match="before adapting"):
+        model.adapt(support)
+    with pytest.raises(ValueError, match="at least one training record"):
+        model.fit([])
+    model.fit(training)
+    incomplete = {key: value for key, value in query[0].items() if key != "y_b"}
+    with pytest.raises(ValueError, match="both single-drug vectors"):
+        model.predict([incomplete])
+    assert model.predict([]).shape == (0, dataset.n_genes)
+
+
+def test_loads_verified_real_fp16_export(tmp_path):
+    path = ROOT / "release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz"
+    arrays = load_weights_export(path)
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == WEIGHTS_SHA256
+    assert path.stat().st_size == 130_046
+    assert arrays["Us"].shape == (1024, 24)
+    assert arrays["W_phys"].shape == (1024, 7)
+    assert arrays["W_res"].shape == (103, 24)
+    assert all(array.dtype == np.float16 and np.isfinite(array).all() for array in arrays.values())
+    assert sum(array.size for array in arrays.values()) == 70_140
+    assert sum(array.nbytes for array in arrays.values()) == 140_280
+
+    with pytest.raises(FileNotFoundError):
+        load_weights_export(tmp_path / "missing.npz")
+    corrupt = tmp_path / path.name
+    corrupt.write_bytes(path.read_bytes() + b"unexpected trailing bytes")
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        load_weights_export(corrupt)
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_replay_rejects_missing_or_unverified_input(tmp_path, existing):
+    script = ROOT / "tools/emeraldbay/REPRODUCE.py"
+    path = tmp_path / "emeraldbay_full_2048.npz"
+    if existing:
+        path.write_bytes(b"wrong aggregate export")
+    result = subprocess.run([
+        sys.executable, str(script), "--data-npz", str(path), "--group-counts", "missing.parquet",
+        "--drug-metadata", "drug.parquet", "--cell-line-metadata", "cell.parquet",
+    ], cwd=tmp_path, capture_output=True, text=True, check=False)
+    assert result.returncode == 2
+    assert ("SHA-256 mismatch" if existing else "missing replay input") in result.stderr
+    assert path.name in result.stderr
