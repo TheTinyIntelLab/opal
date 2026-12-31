@@ -1,0 +1,77 @@
+# Model Card: Opal v2 EmeraldBay
+
+- **Model name:** Opal v2 EmeraldBay (`OpalV2EmeraldBay`)
+- **Endpoint:** Contextual population-mean expression-effect prediction for two-drug chemical combinations (`log2(1 + 10000 * x / libsize)`, combination minus matched `DMSO_TF` vehicle control) over 1,024 Ensembl genes (also verified on 2,048 genes).
+- **Benchmark track:** `emeraldbay-chem` (standalone Opal-Bench track; never averaged with `growth` or `norman-expression`).
+- **Code & weights licence:** `GPL-3.0-only`. No upstream dataset or raw single-cell data is redistributed.
+- **Verdict:** **PROMOTE**. All four preregistered gates passed on the 12 sealed cell lines. The corrected sealed score is **458.64**, with **ZERO 208.31** and **CPA_STYLE 361.88** against the weak ADD anchor. DEV cross-validation scored **430.63**, and the secondary 2,048-gene sealed check scored **411.38**.
+
+## 1. Architecture (Problem-First Inductive Biases)
+
+The installed API canonicalizes both complete drug inputs before fitting, adaptation, and prediction, giving exactly equal predictions under reversal. The historical benchmark used the original operation order and measured a maximum absolute difference of `1.1e-16`. The model starts from measured single-drug effects, uses Hill curves to estimate effects at unmeasured doses, and learns a gated combination residual.
+
+1. **Stage 1 — Universal Denoised Symmetric Physics Backbone (generalizes across unseen contexts, unseen combinations, unseen drugs, and unseen doses):**
+   - Projects single-drug effects onto a 24-dim single-drug transcriptional manifold `Us` (fitted strictly on training contexts' singles) and denoises known drugs via latent-space projection gain `gain_A(c) = <z_A(c), mu_A> / (||mu_A||^2 + 1e-4)`, clipped to `[-0.5, 3.0]` (smoothly falling back to `Us`-projected singles for unseen drugs).
+   - Combines raw and denoised singles with a per-gene Empirical-Bayes shrunk symmetric linear combiner (`lam_gene = 200.0` toward a global 7-parameter prior) over `[S_den, |A_den - B_den|, max_abs(A_den, B_den), bliss(A_den, B_den), loewe_isobole(A_den, B_den), S_raw, 1]`.
+   - For unseen doses (Track D), estimates missing single-drug effects via per-(context, drug) Hill-curve interpolation (`n = 0.75`).
+2. **Stage 2 — Dose-Aware Similarity-Gated Low-Rank FiLM Synergy Residual:**
+   - Learns a separate 24-dimensional residual basis `Ur` on `R = Y - P_phys`. In Cycle 4, a separate basis improved the DEV score by 31.5 points over the shared-basis candidate.
+   - Predicts low-rank synergy from symmetric latent singles (`zA+zB, |zA-zB|, zA*zB`), symmetric RDKit ECFP4 + physchem + target/MOA features (`fA+fB, fA*fB`), basal `DMSO_TF` cell-line expression PCs `zc`, FiLM-style context-drug gating `(fA+fB) * tanh(zc)`, responsiveness gains, and log-doses.
+   - Applies a dose-aware chemical-similarity gate `g(A, B, dA, dB) in [0, 1]` (`gate_bw = 0.12`, `dose_gate_bw = 0.25`) and gain-modulated Empirical-Bayes pair residuals (`pair_z0 + pair_zg * (gA + gB - 2)`). The gate shrinks the learned synergy correction as pairs and doses move away from training examples.
+3. **Stage 3 — Principled Few-Shot Target-Context Adaptation (`k in {2, 5, 10}`):**
+   - Fits a shrunk context amplitude gain `gamma_c` (`tau = 16.0`), an Empirical-Bayes residual shift in `Ur` weighted by latent residual variance (`tau = 8.0`), and a shrunk shift orthogonal to `Ur`. Sealed Track A MSE improved at each measured budget from zero to ten supports.
+
+## 2. Sealed `emeraldbay-chem` Leaderboard (12 Unseen Cell Lines, 1,024 Genes)
+
+The weak anchor `ADD` scores 100.00. ZERO scores 208.31 and CPA_STYLE scores 361.88. The standalone score is `100.0 / geom_mean(Track A MSE_ratio_vs_ADD at k=0, 2, 5, 10)`.
+Note: `k = 20` and `k = 50` are `N/A` on exact-matched Track A because each EmeraldBay cell line has 15–17 exact-matched pairs (and <=41 total pairs).
+
+| Rank | Entrant | Score | A(k=0) | A(k=2) | A(k=5) | A(k=10) | B (combo) | C (drug) | D (dose) | Top-50 DE MSE | Pearson r | Params | Gzipped |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **1** | **Opal v2 EmeraldBay** | **458.64** | **0.2278** | **0.2242** | **0.2160** | **0.2049** | **0.4202** | **0.4300** | **0.4096** | **0.0807** | **0.7267** | **70,140** | **125.2 KB** |
+| 2 | `CPA_STYLE` | 361.88 | 0.2979 | 0.2847 | 0.2677 | 0.2568 | 0.5743 | 0.6470 | 0.4911 | 0.1375 | 0.5984 | 51,744 | 188.2 KB |
+| 3 | `SINGLES_RIDGE` | 251.04 | 0.3942 | 0.4058 | 0.3988 | 0.3947 | 0.4531 | 0.4750 | 0.4116 | 0.1978 | 0.4025 | 3,072 | 11.2 KB |
+| 4 | `DEEPCE_MULTIDCP_STYLE` | 247.08 | 0.4243 | 0.4124 | 0.3983 | 0.3849 | 0.8350 | 0.8969 | 0.7079 | 0.0808 | 0.5929 | 61,528 | 221.8 KB |
+| 5 | `CHEMCPA_STYLE` | 244.09 | 0.4281 | 0.4173 | 0.4040 | 0.3904 | 0.7126 | 0.7347 | 0.6330 | 0.0904 | 0.5657 | 39,192 | 140.6 KB |
+| 6 | `COMBOSC_STYLE` | 236.58 | 0.4428 | 0.4304 | 0.4165 | 0.4022 | 0.7112 | 0.7502 | 0.5811 | 0.1014 | 0.5372 | 35,872 | 130.3 KB |
+| 7 | `LOEWE_EXPR` | 232.98 | 0.4328 | 0.4352 | 0.4280 | 0.4209 | 0.4355 | 0.4364 | 0.4314 | 0.2720 | 0.2620 | 2 | 0.0 KB |
+| 8 | `OPAL_V1_EMERALDBAY` | 231.14 | 0.4339 | 0.4367 | 0.4343 | 0.4257 | 0.7328 | 0.7981 | 0.7227 | 0.1092 | 0.5404 | 1,864,704 | 6756.0 KB |
+| 9 | `ZERO` | 208.31 | 0.4836 | 0.4886 | 0.4781 | 0.4702 | 0.4836 | 0.4836 | 0.4956 | 0.3141 | 0.0000 | 0 | 0.0 KB |
+| 10 | `MID` | 200.14 | 0.5031 | 0.5033 | 0.4994 | 0.4929 | 0.5031 | 0.5031 | 0.5038 | 0.2671 | 0.2665 | 0 | 0.0 KB |
+| 11 | `MAX_ABS` | 124.40 | 0.8055 | 0.8066 | 0.8024 | 0.8010 | 0.8055 | 0.8055 | 0.8003 | 0.3554 | 0.2405 | 0 | 0.0 KB |
+| 12 | `BLISS_EXPR` | 101.13 | 0.9911 | 0.9887 | 0.9894 | 0.9860 | 1.0128 | 1.0144 | 0.9489 | 0.4319 | 0.2593 | 1 | 0.0 KB |
+| 13 | `ADD` | 100.00 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.4092 | 0.2665 | 0 | 0.0 KB |
+
+### Comparison with ZERO and CPA_STYLE
+
+Raw `ADD` sums two noisy, vehicle-centered single-drug estimates. Predicting a zero expression change gave much lower MSE, so the table below compares Opal v2 EmeraldBay directly with `ZERO` and the strongest registered frontier-style baseline, `CPA_STYLE`.
+| Baseline | A (k=0) | A (k=2) | A (k=5) | A (k=10) | B | C | D |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `ZERO` | 0.4711 | 0.4588 | 0.4519 | 0.4357 | 0.8689 | 0.8892 | 0.8265 |
+| `CPA_STYLE` | 0.7647 | 0.7874 | 0.8070 | 0.7976 | 0.7317 | 0.6646 | 0.8341 |
+
+- **Context win rate on sealed Track A:** **12 / 12 unseen cell lines (100%)** vs `ADD`, and **95% bootstrap CI** `[0.1811, 0.2728]`.
+- **Secondary 2,048-gene panel (sealed):** score `411.38`, Track A ratios `k=0: 0.2539`, `k=2: 0.2493`, `k=5: 0.2403`, `k=10: 0.2296`, `B = 0.4351`, `C = 0.4436`, `D = 0.4146`, `top50 = 0.0948`, `r = 0.7012`.
+
+The `OPAL_V1_EMERALDBAY` score of **231.14** is the blind benchmark's v1-style baseline. The original Opal v1 release never had a valid held-out score for this endpoint. It recorded `combination_outcomes_included: false`, `formal_guarantee: false` and `diagnostic_only_no_coverage_guarantee`.
+
+## 3. Historical footprint (Single-Thread CPU Worker)
+- **Learned parameters:** `70,140` (FP16 serialized)
+- **Raw weight bytes:** `140,280 B` (`137.0 KB`)
+- **Gzipped weight bytes:** `128,214 B` (`125.2 KB`); compressed `.npz` = `130,046 B`
+- **Peak RAM:** `459.46 MB` (including full dataset loader)
+- **Single-thread CPU fit time:** `0.27 s`
+- **Single-thread CPU inference:** `0.12 ms / pair`
+- **Historical pair-order symmetry max abs diff:** `1.1e-16`
+- **Relative gzipped size:** 54× smaller than the blind v1-style baseline.
+
+## 4. Limitations & Scope
+- Predicts **population-mean** expression effects at the 5-day MOSAIC culture endpoint; does not model single-cell distributional variance, cell-cycle heterogeneity, or causal mechanisms.
+- Requires measured single-drug profiles (at the target dose or another dose in the same cell line) and matched `DMSO_TF` vehicle controls. The 15 EmeraldBay pair conditions lacking one or both single-drug measurements (e.g., `Dabrafenib+Trametinib`, `Tipiracil+Trifluridine`, `Trastuzumab+Tucatinib`, `PF-06952229`) are outside this single-anchored scope.
+- Tracks B and C cover eight matched families and ten matched drugs, respectively. Opal v2 EmeraldBay led the registered baselines on all-gene MSE in both tracks. Assessing extrapolation to arbitrary novel scaffolds requires broader multi-study combination screens.
+
+## 5. Source licence
+Trained on aggregate statistics derived from Tahoe Bio / Tahoe Therapeutics' `tahoebio/EmeraldBay` dataset at pinned revision `f2a0be6b02f731553657f0115c345b20bb020ede`.
+The pinned dataset card YAML declares `license: cc-by-4.0` and the pinned `LICENSE.md` identifies `CC0 1.0 Universal`. We attribute Tahoe Therapeutics / Tahoe Bio under the stricter CC BY 4.0 terms. [Provenance and licences](PROVENANCE_AND_LICENSES.md)
+
+See [Usage and replay](README.md) for the dataset interface, verified weights export and reproduction limits.
