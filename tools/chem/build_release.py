@@ -80,7 +80,13 @@ def main() -> int:
             "lam_stage1": model.lam_stage1, "rank_svd": model.rank_svd,
             "rank_dd": model.rank_dd, "lam_dd": model.lam_dd, "tau_pair": model.tau_pair,
         },
-        "footprint": footprint,
+        "deployment_footprint": footprint,
+        "deployment_footprint_note": (
+            "footprint() measures a float16 archive, which is the deployment size the "
+            "model card and the sealed receipts quote. The file shipped here stores "
+            "float64 so that a loaded model predicts bit-identically to the fit it came "
+            "from; file_bytes is its real size."),
+        "file_bytes": int(weights.stat().st_size),
         "in_sample_rmse": float(np.sqrt(np.mean((fast - outcomes) ** 2))),
         "fast_vs_reference_max_abs_diff": float(np.abs(fast - reference).max()),
         "arrays": {name: [str(value.dtype), list(value.shape)] for name, value in state.items()},
@@ -93,7 +99,8 @@ def main() -> int:
     sums.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     print(json.dumps({"weights": WEIGHTS_NAME, "sha256": sha256_file(weights),
-                      "footprint": footprint,
+                      "file_bytes": int(weights.stat().st_size),
+                      "deployment_footprint": footprint,
                       "fast_vs_reference": manifest["fast_vs_reference_max_abs_diff"]}, indent=2))
     return 0
 

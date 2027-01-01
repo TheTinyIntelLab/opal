@@ -350,7 +350,8 @@ def test_released_checkpoint_loads_and_predicts(release_asset):
     manifest = json.loads((ROOT / "release-assets/chem/manifest.json").read_text(encoding="utf-8"))
     model = OpalChemSpline(manifest["fitted_on"]["drugs"], manifest["fitted_on"]["cells"])
     model.load_state_dict(load_weights_export(path))
-    assert model.footprint() == manifest["footprint"]
+    assert model.footprint() == manifest["deployment_footprint"]
+    assert path.stat().st_size == manifest["file_bytes"]
 
     rng = np.random.default_rng(8)
     rows = 512

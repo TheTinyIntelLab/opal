@@ -264,7 +264,7 @@ model.load_state_dict(load_weights_export("release-assets/chem/opal_v2_chem_weig
 percent_growth = model.predict(pairs, cells, singles, doses, expected)
 ```
 
-`release-assets/chem/manifest.json` records what the checkpoint was fitted on, its hyperparameters and its footprint. The checkpoint is fitted on every row of the benchmark, so it is the released predictor rather than an evaluation artefact: the RMSE figures on the [model card](chem/MODEL_CARD.md) come from the pre-registered cross-validated splits, which hold out rows this fit has seen. To rebuild it from your own NCI-ALMANAC cache, which is not redistributed here:
+`release-assets/chem/manifest.json` records what the checkpoint was fitted on, its hyperparameters and its footprint. Two sizes appear there and they mean different things: `deployment_footprint` is the 12,527 parameters and 25.4 KB gzipped that the model card and the sealed receipts quote, measured on a float16 archive, while `file_bytes` is the 112 KB the shipped file actually takes, because it stores float64 so that a loaded model predicts bit-identically to the fit it came from. The checkpoint is fitted on every row of the benchmark, so it is the released predictor rather than an evaluation artefact: the RMSE figures on the [model card](chem/MODEL_CARD.md) come from the pre-registered cross-validated splits, which hold out rows this fit has seen. To rebuild it from your own NCI-ALMANAC cache, which is not redistributed here:
 
 ```bash
 OMP_NUM_THREADS=1 python tools/chem/build_release.py --cache /path/to/nci_almanac_top50_617.npz
