@@ -145,6 +145,66 @@ def test_norman_emergent_selection_is_deterministic_and_order_stable():
                                atol=1e-7, rtol=0)
 
 
+def _growth_screen(n_query, n_array, n_rows, seed, *, unique_cells):
+    """A synthetic SGA screen, optionally with one row per (query, array) cell."""
+    rng = np.random.default_rng(seed)
+    query = rng.integers(0, n_query, n_rows)
+    array = rng.integers(0, n_array, n_rows)
+    if unique_cells:
+        seen, keep = set(), []
+        for row, cell in enumerate(zip(query.tolist(), array.tolist())):
+            if cell not in seen:
+                seen.add(cell)
+                keep.append(row)
+        query, array = query[keep], array[keep]
+    pairs = np.column_stack([query, array])
+    singles = rng.uniform(0.6, 1.1, size=(len(pairs), 2))
+    outcomes = singles[:, 0] * singles[:, 1] + rng.normal(scale=0.03, size=len(pairs))
+    duplicates = len(pairs) - len(set(zip(query.tolist(), array.tolist())))
+    return pairs, singles, outcomes, duplicates
+
+
+def _growth_row_order_shift(n_query, n_array, n_rows, seed, *, unique_cells):
+    pairs, singles, outcomes, duplicates = _growth_screen(
+        n_query, n_array, n_rows, seed, unique_cells=unique_cells)
+    baseline = OpalGrowthCoComplex(n_query, n_array).fit(pairs, singles, outcomes)
+    order = np.random.default_rng(seed + 977).permutation(len(pairs))
+    shuffled = OpalGrowthCoComplex(n_query, n_array).fit(
+        pairs[order], singles[order], outcomes[order])
+    shift = np.abs(baseline.predict(pairs, singles) - shuffled.predict(pairs, singles)).max()
+    return duplicates, float(shift)
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_growth_is_row_order_independent_on_one_row_per_cell(seed):
+    """The intended input shape: one measurement per (query, array) cell."""
+    duplicates, shift = _growth_row_order_shift(40, 30, 400, seed, unique_cells=True)
+    assert duplicates == 0
+    assert shift < 1e-12, shift
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_growth_row_order_matters_when_a_cell_repeats(seed):
+    """Characterize a known limitation, so that changing it has to be deliberate.
+
+    `fit` writes residuals with `R_raw[query, array] = res`. Fancy-index assignment
+    keeps the last write, so when two rows share a (query, array) cell the surviving
+    residual is whichever came last, and permuting the training rows changes it. The
+    row/column scaling divides by `Obs.sum(...)`, which counts each cell once, so one
+    value per cell is what the surrounding arithmetic expects.
+
+    Aggregating repeats instead of dropping them would be identity on the input shape
+    the test above covers, but it would move the promoted model's sealed figures if
+    the Kuzmin screen does contain repeated cells, which cannot be checked from this
+    checkout. The limitation is therefore recorded rather than silently changed; see
+    the growth model card. If a change makes this pass, update the card and the
+    sealed numbers in the same commit.
+    """
+    duplicates, shift = _growth_row_order_shift(40, 30, 400, seed, unique_cells=False)
+    assert duplicates > 0
+    assert shift > 1e-3, shift
+
+
 def test_growth_variants_symmetry_and_exact_parameter_counts():
     rng = np.random.default_rng(523)
     n_query, n_array = 86, 300
