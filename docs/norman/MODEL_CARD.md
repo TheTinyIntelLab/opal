@@ -12,6 +12,8 @@ The DEV audit lead over the incumbent grew from **+3.84** clean to **+22.89** un
 
 Use `from opal.norman_v3 import make_opal_v3_balanced`. Pass a context with `singles` (targets × genes), `control_sd` (genes), and `single_n_cells` (targets). Optional `targets` and `gene_symbols` enable cis preservation, and `control` enables the expression floor. Call `fit(pairs, outcomes)` with zero-based target indices and a pair × gene outcome matrix, then `predict(pairs)`. The model can also predict from context alone. See the [v3 research record](RESEARCH_RECORD.md#v3-confirmation-record) for provenance and receipts.
 
+Keep gene columns in the same order across context, outcomes and independent fits. Reordering them consistently preserves the fitted rank in synthetic probes, but small floating-point differences can round to different FP16 coefficients. The exact symmetry claim above applies to swapping the two target indices within a pair.
+
 ## Historical v2 model card
 
 - **Model Name:** Opal v2 (Norman Expression Head)

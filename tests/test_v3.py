@@ -65,6 +65,35 @@ def test_norman_v3_empty_and_degenerate_inputs(norman):
     np.testing.assert_array_equal(prediction, zeros.predict(pairs[:, ::-1]))
 
 
+@pytest.mark.parametrize(
+    "seed, regime, n_genes",
+    [(0, "generic", 100), (0, "linear", 100), (11, "duplicate", 100), (5, "generic", 6)],
+)
+def test_norman_v3_gene_order_preserves_predictions_and_parameter_count(seed, regime, n_genes):
+    rng = np.random.default_rng(seed)
+    singles = rng.normal(size=(10, n_genes))
+    if regime == "linear":
+        singles[8:] = singles[:2] + singles[2:4]
+    if regime == "duplicate":
+        singles[6:] = singles[:4]
+    ctx = {
+        "singles": singles,
+        "control_sd": rng.uniform(0.2, 1.4, size=n_genes),
+        "single_n_cells": rng.integers(20, 100, size=10),
+    }
+    pairs = np.array([(a, b) for a in range(10) for b in range(a + 1, 10)])
+    outcomes = singles[pairs].sum(axis=1) + rng.normal(scale=0.25, size=(len(pairs), n_genes))
+    support = slice(0, 31)
+    baseline = make_opal_v3_balanced(ctx).fit(pairs[support], outcomes[support])
+    reversed_context = {**ctx, "singles": singles[:, ::-1], "control_sd": ctx["control_sd"][::-1]}
+    reversed_model = make_opal_v3_balanced(reversed_context).fit(pairs[support], outcomes[support, ::-1])
+    np.testing.assert_allclose(baseline.predict(pairs), reversed_model.predict(pairs)[:, ::-1], atol=1e-7, rtol=0)
+    assert baseline.footprint()["n_params"] == reversed_model.footprint()["n_params"]
+    if n_genes <= len(singles):
+        # The singles basis spans every gene, so the orthogonal basis is only roundoff.
+        assert baseline.Vt_nl is None and reversed_model.Vt_nl is None
+
+
 def test_growth_v3_variants_symmetry_and_exact_parameter_counts():
     rng = np.random.default_rng(523)
     n_query, n_array = 86, 300

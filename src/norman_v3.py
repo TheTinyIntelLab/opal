@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Opal v3 Norman Expression Model — Exact-Symmetry Canonicalized Patch (GPL-3.0-only).
-Identical to locked opal_v3_norman.py except pairs are canonicalized via np.sort(pairs, axis=1)
-in fit() and predict() so sqrt(d2_lr + 1e-12) has exact 0.0e+00 permutation symmetry.
+Pairs are canonicalized in fit() and predict() for exact pair-order symmetry.
+The package uses a direct SVD with a numerical rank cutoff to avoid fitting
+spurious components in rank-deficient expression profiles.
 
 Problem-first analytic architecture for combinatorial CRISPRa expression prediction:
   1. Stage 1 — Cis-Preserving, Spike-and-Slab Gene-Level Empirical Bayes + SVD-Wiener Denoising
@@ -25,9 +26,20 @@ Zero upstream data redistributed. Exact permutation symmetry f(a,b) == f(b,a) by
 import gzip
 import io
 import numpy as np
-from scipy.linalg import eigh, solve
+from scipy.linalg import eigh, solve, svd
 
 __all__ = ["OpalV3Norman", "make_opal_v3_balanced"]
+
+
+def _squared_distances(gram: np.ndarray, width: int) -> np.ndarray:
+    # Expanding squared distances from a Gram matrix cancels for duplicate rows.
+    # Values within the dot-product roundoff bound are exact zeros; otherwise
+    # their sign would decide whether positive-median bandwidths count them.
+    diag = np.diag(gram)
+    scale = diag[:, None] + diag[None, :]
+    dist2 = scale - 2.0 * gram
+    dist2[dist2 <= np.finfo(gram.dtype).eps * max(width, 1) * scale] = 0.0
+    return dist2
 
 
 def _positive_median(values):
@@ -35,19 +47,16 @@ def _positive_median(values):
     return max(float(np.median(positive)), 1e-12) if positive.size else 1e-12
 
 
-def _fast_svd(M: np.ndarray, rank: int):
-    n = M.shape[0]
-    r = min(rank, n)
-    G = M @ M.T
-    evals, evecs = eigh(G, subset_by_index=[n - r, n - 1])
-    idx = np.argsort(evals)[::-1]
-    evals = np.maximum(evals[idx], 0.0)
-    U = evecs[:, idx]
-    s = np.sqrt(evals)
-    keep = s > 1e-12
-    U, s = U[:, keep], s[keep]
-    Vt = (U.T @ M) / s[:, None]
-    return U, s, Vt
+def _truncated_svd(matrix: np.ndarray, rank: int, scale: float = 0.0):
+    # Forming a Gram matrix squares the condition number. Roundoff in its
+    # eigenvalues can appear as nonzero singular values and alter the fit.
+    # ``scale`` is the norm of the matrix before a projection, so its roundoff
+    # residue is not treated as signal.
+    left, values, right = svd(matrix, full_matrices=False)
+    reference = max(float(values[0]) if values.size else 0.0, float(scale))
+    tolerance = np.finfo(values.dtype).eps * max(matrix.shape) * reference
+    count = min(rank, np.count_nonzero(values > tolerance))
+    return left[:, :count], values[:count], right[:count]
 
 
 def _conc(sa: np.ndarray, sb: np.ndarray) -> np.ndarray:
@@ -175,7 +184,7 @@ class OpalV3Norman:
                     cis_vals[t] = s_raw[t, g] * (v_s / (v_s + v_n + 1e-12))
 
         if self.wiener > 0.0:
-            U, S_raw, Vt_raw = _fast_svd(s_eb_pre, self.n_t)
+            U, S_raw, Vt_raw = _truncated_svd(s_eb_pre, self.n_t)
             nf = self.wiener * float(np.median(S_raw)) if S_raw.size else 0.0
             S_w = S_raw * (S_raw ** 2) / (S_raw ** 2 + nf ** 2 + 1e-12)
             s_wiener = (U * S_w[None, :]) @ Vt_raw
@@ -201,7 +210,7 @@ class OpalV3Norman:
         self.C = sn @ sn.T
         self.gram = self.s_eb @ self.s_eb.T
         self.e_scale = float(np.mean(np.diag(self.gram)))
-        dist2 = np.maximum(np.diag(self.gram)[:, None] + np.diag(self.gram)[None, :] - 2.0 * self.gram, 0.0)
+        dist2 = _squared_distances(self.gram, self.n_genes)
         pos = dist2[np.triu_indices(self.n_t, 1)]
         med = _positive_median(pos)
         self.G_rbf1 = np.exp(-dist2 / med)
@@ -216,7 +225,7 @@ class OpalV3Norman:
         self.C_snr = sn_snr @ sn_snr.T
         self.gram_snr = self.s_snr @ self.s_snr.T
         self.e_scale_snr = float(np.mean(np.diag(self.gram_snr)))
-        d2_snr = np.maximum(np.diag(self.gram_snr)[:, None] + np.diag(self.gram_snr)[None, :] - 2.0 * self.gram_snr, 0.0)
+        d2_snr = _squared_distances(self.gram_snr, self.n_genes)
         p_s = d2_snr[np.triu_indices(self.n_t, 1)]
         m_s = _positive_median(p_s)
         self.G_snr = np.exp(-d2_snr / m_s)
@@ -230,13 +239,13 @@ class OpalV3Norman:
             sn_de = s_de / n_de
             self.C_de = sn_de @ sn_de.T
             g_de = s_de @ s_de.T
-            d2_de = np.maximum(np.diag(g_de)[:, None] + np.diag(g_de)[None, :] - 2.0 * g_de, 0.0)
+            d2_de = _squared_distances(g_de, self.n_genes)
             p_d = d2_de[np.triu_indices(self.n_t, 1)]
             m_d = _positive_median(p_d)
             self.G_de = np.exp(-d2_de / m_d)
 
         # Exact singles-SVD basis + anisotropic spectrum scaling
-        _, S_sv, self.Vt_s = _fast_svd(self.s_eb, self.n_t)
+        _, S_sv, self.Vt_s = _truncated_svd(self.s_eb, self.n_t)
         self.sv_scale = S_sv
         if S_sv.size:
             sv_ratio = (S_sv[0] / np.maximum(S_sv, 1e-6)) ** self.aniso_beta
@@ -254,8 +263,9 @@ class OpalV3Norman:
                 M_nl = np.vstack([b1, b5, b2, b3, b4])
             else:
                 M_nl = np.vstack([b1, b2, b3, b4])
+            scale_nl = float(np.linalg.norm(M_nl))
             M_nl = M_nl - (M_nl @ self.Vt_s.T) @ self.Vt_s
-            _, S_nl, Vt_nl = _fast_svd(M_nl, self.orth_ctx_rank)
+            _, S_nl, Vt_nl = _truncated_svd(M_nl, self.orth_ctx_rank, scale_nl)
             if S_nl.size:
                 self.Vt_nl = Vt_nl
                 sv_nl = (S_nl[0] / np.maximum(S_nl, 1e-6)) ** self.nl_aniso_beta
@@ -419,7 +429,7 @@ class OpalV3Norman:
             coef_nl = Q @ ((Q.T @ res_nl) / (evals[:, None] + a_nl * self.sv_nl_scale[None, :]))
             r_nl_c = self.nl_coef_rank
             if r_nl_c > 0 and r_nl_c < min(coef_nl.shape):
-                Un, sn, Vtn = _fast_svd(coef_nl, r_nl_c)
+                Un, sn, Vtn = _truncated_svd(coef_nl, r_nl_c)
                 self.U_nl = (Un * sn[None, :]).astype(np.float16)
                 self.Vt_nl_c = Vtn.astype(np.float16)
                 pred_nl = (K @ self.U_nl.astype(np.float64)) @ self.Vt_nl_c.astype(np.float64)
@@ -437,7 +447,7 @@ class OpalV3Norman:
             coef_e = Q @ ((Q.T @ res_orth[:, self.em_idx]) / (evals[:, None] + a_o))
             r_e = min(self.emergent_rank, n)
             if r_e < n:
-                Ue, se, Vte = _fast_svd(coef_e, r_e)
+                Ue, se, Vte = _truncated_svd(coef_e, r_e)
                 self.U_e = (Ue * se[None, :]).astype(np.float16)
                 self.Vt_e = Vte.astype(np.float16)
             else:
