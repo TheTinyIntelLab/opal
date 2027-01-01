@@ -24,11 +24,15 @@ CHECKSUMS = {
 }
 
 
-def test_frozen_release_checksums():
+def test_frozen_release_checksum_list():
     sums = (ASSETS / "SHA256SUMS.txt").read_text(encoding="utf-8")
     assert {name: digest for digest, name in (line.split() for line in sums.splitlines())} == CHECKSUMS
-    for name, digest in CHECKSUMS.items():
-        assert hashlib.sha256((ASSETS / name).read_bytes()).hexdigest() == digest
+    assert hashlib.sha256((ASSETS / "manifest.json").read_bytes()).hexdigest() == CHECKSUMS["manifest.json"]
+
+
+@pytest.mark.parametrize("name", [name for name in CHECKSUMS if name.endswith(".npz")])
+def test_frozen_release_checksums(release_asset, name):
+    assert hashlib.sha256(release_asset(ASSETS / name).read_bytes()).hexdigest() == CHECKSUMS[name]
 
 
 @pytest.mark.parametrize(("regime", "passes"), [("0-seen", True), ("1-seen", False), ("2-seen", False)])
@@ -103,12 +107,17 @@ def test_missing_context_and_checkpoint_inputs(sample, tmp_path):
         model.fit_support(pairs, y[:-1])
     with pytest.raises(FileNotFoundError, match="manifest.json"):
         OpalV2Norman.from_checkpoint(tmp_path / "missing.npz", ctx)
+
+
+def test_checkpoint_requires_genes(sample, release_asset):
+    ctx, _, _ = sample
+    original = release_asset(ASSETS / "opal_v2_norman_dev86.npz")
     with pytest.raises(ValueError, match="input: genes"):
-        OpalV2Norman.from_checkpoint(ASSETS / "opal_v2_norman_dev86.npz", ctx)
+        OpalV2Norman.from_checkpoint(original, ctx)
 
 
-def test_checkpoint_rejects_wrong_order_and_hash(tmp_path):
-    original = ASSETS / "opal_v2_norman_dev86.npz"
+def test_checkpoint_rejects_wrong_order_and_hash(tmp_path, release_asset):
+    original = release_asset(ASSETS / "opal_v2_norman_dev86.npz")
     with pytest.raises(ValueError, match="genes order"):
         OpalV2Norman.from_checkpoint(original, {"genes": ["wrong"]})
 
@@ -154,7 +163,8 @@ def test_synthetic_checkpoint_matches_fresh_fit(tmp_path):
 
 @pytest.mark.skipif(not os.environ.get("OPAL_NORMAN_TEST_DATA"), reason="requires external norman_log2.npz")
 @pytest.mark.parametrize(("label", "count"), [("dev86", 86), ("full126", 126)])
-def test_original_checkpoint_matches_fresh_fit(label, count):
+def test_original_checkpoint_matches_fresh_fit(label, count, release_asset):
+    original = release_asset(ASSETS / f"opal_v2_norman_{label}.npz")
     data_path = Path(os.environ["OPAL_NORMAN_TEST_DATA"])
     with np.load(data_path, allow_pickle=False) as data:
         ctx = {k: data[k] for k in ("singles", "control_sd", "single_n_cells", "genes", "targets")}
@@ -162,11 +172,10 @@ def test_original_checkpoint_matches_fresh_fit(label, count):
     splits = json.loads((BENCH / "splits.json").read_text(encoding="utf-8"))
     idx = splits["dev_idx"] if count == 86 else slice(None)
     fresh = OpalV2Norman(ctx).fit(pairs[idx], doubles[idx])
-    restored = OpalV2Norman.from_checkpoint(ASSETS / f"opal_v2_norman_{label}.npz", ctx)
+    restored = OpalV2Norman.from_checkpoint(original, ctx)
     actual = restored.predict(pairs)
     assert np.isfinite(actual).all()
     np.testing.assert_array_equal(actual, restored.predict(pairs[:, ::-1]))
     np.testing.assert_allclose(actual, fresh.predict(pairs), rtol=1e-3, atol=5e-4)
     with pytest.raises(ValueError, match="targets order"):
-        OpalV2Norman.from_checkpoint(ASSETS / f"opal_v2_norman_{label}.npz",
-                                     {**ctx, "targets": ctx["targets"][::-1]})
+        OpalV2Norman.from_checkpoint(original, {**ctx, "targets": ctx["targets"][::-1]})

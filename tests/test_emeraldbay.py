@@ -111,8 +111,8 @@ def test_missing_fit_or_partner_profile(screen):
     assert model.predict([]).shape == (0, dataset.n_genes)
 
 
-def test_loads_verified_real_fp16_export(tmp_path):
-    path = ROOT / "release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz"
+def test_loads_verified_real_fp16_export(tmp_path, release_asset):
+    path = release_asset(ROOT / "release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz")
     arrays = load_weights_export(path)
     assert hashlib.sha256(path.read_bytes()).hexdigest() == WEIGHTS_SHA256
     assert path.stat().st_size == 130_046
@@ -123,12 +123,15 @@ def test_loads_verified_real_fp16_export(tmp_path):
     assert sum(array.size for array in arrays.values()) == 70_140
     assert sum(array.nbytes for array in arrays.values()) == 140_280
 
-    with pytest.raises(FileNotFoundError):
-        load_weights_export(tmp_path / "missing.npz")
     corrupt = tmp_path / path.name
     corrupt.write_bytes(path.read_bytes() + b"unexpected trailing bytes")
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         load_weights_export(corrupt)
+
+
+def test_rejects_missing_weights_export(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        load_weights_export(tmp_path / "missing.npz")
 
 
 def test_footprint_counts_omitted_fitted_arrays(screen):
