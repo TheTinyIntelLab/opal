@@ -23,7 +23,15 @@
 
 The published [2.0.0 release](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0) contains the growth model. This `2.1.0.dev0` checkout adds Norman and EmeraldBay expression APIs alongside growth. Each track uses its own assay context, metric and checkpoints. See the [reproduction guide](docs/usage.md#verify-the-development-checkout) for the inputs needed to check each result.
 
-The package also includes three research tracks with separate confirmation records. [Norman BALANCED](docs/norman/MODEL_CARD.md) (`opal.norman`) led the Norman and Ahlmann-Eltze confirmations and was rejected on PerturBench. [Growth CoComplex](docs/growth/MODEL_CARD.md) (`opal.growth`) led the sealed Kuzmin SGA comparison and includes two compressed variants, a PPI cold-start model, and G1 transfer calibration. [Chemical combinations](docs/chem/MODEL_CARD.md) (`opal.chem`) is promoted on the external NCI-ALMANAC / comboFM benchmark, where two larger variants were rejected and are published as honest negatives. Only the repository carries a version: no module, class or function name does. The table below records the historical v2 track results.
+The package also includes three research tracks, each with its own locked preregistration, sealed confirmation receipts and published negatives. Only the repository carries a version: no module, directory, class or function name does.
+
+| Research track | Promoted | Honest negatives, published in full |
+| --- | --- | --- |
+| **Norman expression** (`opal.norman`) | `OPAL_V3_NORMAN_BALANCED`, sealed **149.392** against the incumbent's 147.649, at 20,072 parameters / 37.8 KB gzip; Ahlmann-Eltze mean L2 **2.2399** (paired Wilcoxon `p = 2.46e-4`). [Model card](docs/norman/MODEL_CARD.md) | **PerturBench rejected BALANCED** on the cosine gate (0.8608 against 0.8611) with a CosRank regression (0.0136 against 0.0117, additive 0.0058). `RANKCAL` rejected. `SMALL` failed Bench A on a 2.95e-10 symmetry residual and missed Bench B significance (`p = 0.191`). Seven further hypotheses (H4, H5, H6, H9, H11, H12 and the H7d graph-diffusion variant) are recorded as negatives. [Research record](docs/norman/RESEARCH_RECORD.md) |
+| **Growth** (`opal.growth`) | `OpalV3-Growth-CoComplex-Full` at **0.05005 ± 0.00051** RMSE on sealed five-fold Kuzmin SGA, plus the distilled `Compact-r64` and `Tiny-r32` variants and the `ColdStart-PPI` head (**0.05949**). [Model card](docs/growth/MODEL_CARD.md) | **H-G1 transfer rejected** on the unrounded `k = 0` gate (`0.06292385749939415` against a `0.06292` limit). CoComplex-Full overfits under extreme synthetic label noise and 10% training data. Heteroscedastic `sd`-EM weighting, full variance normalization, PSD PPR-KRR and sick-mutant scaling all failed. [Research record](docs/growth/RESEARCH_RECORD.md) |
+| **Chemical combinations** (`opal.chem`) | `OpalV2PlusChem-Spline-Fast` on the external NCI-ALMANAC / comboFM benchmark: **8.912 / 8.531 / 9.612** RMSE on the three pre-registered splits at 12,527 parameters / 25.3 KB gzip, predicting 72,500 rows 10.2x-20.3x faster than its reference path and faster than RandomForest and HistGradientBoosting. [Model card](docs/chem/MODEL_CARD.md) | **`Surface-Lite` and `Surface` are rejects** under the all-three-splits gate: both won Scenario B Balanced (8.214, 8.132) and Scenario C (9.296, 9.235) but failed Scenario B Primary (8.923, 8.920 against 8.912). No threshold moved after scoring. The starved-cell diagnosis, the dev-only lean-cell-block remedy that was deliberately not sealed, and the interrupted-replication caveat are published with them. [Research record](docs/chem/RESEARCH_RECORD.md) |
+
+The table below records the historical v2 Opal-Bench track results. Chemical combinations is an external benchmark and is never averaged into an Opal-Bench score.
 
 | Track | Locked result | Inputs and endpoint |
 | --- | --- | --- |
@@ -152,10 +160,10 @@ The [model card](docs/model_card.md) records four errata and the model’s evalu
 | `src/weights/` | `default.json` (the Opal v2 model), `baseline.json` (the 9-feature single-tree baseline), the 15-parameter `prior_only.json`, and the baseline's seed-ensemble members in `ensemble/` |
 | `src/data/` | Gene-pair priors, gene synonyms and their [attribution](src/data/ATTRIBUTION.md); the DepMap cache goes here |
 | `examples/` | The quickstart and its example screen |
-| `tests/` | Inference, integrity and symmetry tests for all three tracks |
+| `tests/` | Inference, integrity, symmetry and preregistration-lock tests for every track |
 | `tools/` | The default trainer, cache and feature builders, release and end-to-end checks, footprint and task b checks, and one folder per track holding its locked preregistration |
 | `release-assets/` | Separately distributed expression checkpoints, kept outside the wheel and source distribution |
-| `docs/` | [Usage](docs/usage.md), [model card](docs/model_card.md), [preprint](docs/preprint.md) and [replication](docs/replication/REPLICATION.md); one folder per research track in [`docs/norman/`](docs/norman/MODEL_CARD.md), [`docs/growth/`](docs/growth/MODEL_CARD.md), [`docs/emeraldbay/`](docs/emeraldbay/MODEL_CARD.md) and [`docs/chem/`](docs/chem/MODEL_CARD.md) |
+| `docs/` | [Usage](docs/usage.md), [model card](docs/model_card.md), [preprint](docs/preprint.md) and [replication](docs/replication/REPLICATION.md); one folder per research track in [`docs/norman/`](docs/norman/MODEL_CARD.md), [`docs/growth/`](docs/growth/MODEL_CARD.md), [`docs/emeraldbay/`](docs/emeraldbay/MODEL_CARD.md) and [`docs/chem/`](docs/chem/MODEL_CARD.md), each holding a model card, a research record and its sealed receipts |
 
 The [model card](docs/model_card.md) records known losses, errata and footprint. The [replication record](docs/replication/REPLICATION.md) covers local checks. See the [release notes](RELEASE_NOTES.md) and [changelog](CHANGELOG.md).
 
