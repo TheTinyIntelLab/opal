@@ -18,6 +18,20 @@ The release checkout verifies the [84-feature default](#default-weights-the-84-f
 | Memory and CPU, 84-feature default | Research-box footprint in the [summary](recorded_results/cycle8_summary.json) | 1,333.3 MiB peak working set, 15.88 s CPU | Windows end-to-end run |
 | DepMap cache | sha256 `d0dc217b…` | sha256 `c9a66d8c…` | all four arrays byte-identical; only the zlib container differs |
 
+## Can an outside researcher re-derive each model?
+
+One of the five. This was measured on 2 January 2027 by running every replay entry point in the repository from public inputs only, not by checking recorded digests. The table states the outcome per model so a reader does not have to infer it.
+
+| Model | Re-derivable from public inputs? | What it needed |
+| --- | --- | --- |
+| `Opal-Growth` | **Yes, completely.** | The public DANGO screen (62,464,743 bytes, verified against `SCREEN_SHA256`) and seven STRING network files, all hash-verified. `tools/growth/build_release.py` replayed the sealed folds with maximum G2-A RMSE deltas of `6.94e-18` for Full and Compact-r64 and `0` for Tiny-r32, `6.94e-18` for G2-B, and rebuilt all three checkpoints and the manifest to digests matching [`SHA256SUMS.txt`](../../release-assets/growth/SHA256SUMS.txt). |
+| Few-shot growth | **Public checks yes, the shipped fit no.** | The public pair table and the DepMap cache reproduce the end-to-end checks: PARRISH21 `0.7841097884512768`, `--calibration classic` `0.8070444845590828`, `--tukey off` `0.7836996356156654`, and task b `0.4033156659784694` over 60 folds in 12 labs. Retraining the 9-feature baseline matched the shipped trees with `mu`, `S` and `s2med` differing by at most `1.36e-14`, so it is numerically equal but not byte-identical. The 84-feature `default.json` cannot be refit: `tools/train_c8.py` needs `clean16_cache_84.pkl`, whose `epi_std` target is not defined anywhere public. |
+| `Opal-Norman` | **No.** | `norman_log2.npz`, SHA-256 `f67eee81f4cbc58b5f1f7cde68e24e6616c6b54e1b064315ab47ed378ba44c61`. GEO `GSE133344` is public and its filtered matrix alone is about 1.1 GB, but this repository carries no script that turns it into that file, and the replay refuses to run on a digest mismatch. None of the eleven comparator baselines can be re-scored without it either: every score needs the measured double effects that define the top-20 differential-expression mask. |
+| `Opal-EmeraldBay` | **No.** | `emeraldbay_full_2048.npz`, SHA-256 `24bece9cf7de2dd70f9743c033f3e1607fbbd03c34531072e5ae5ed3c6191df4`, and `group_counts.parquet`. Both metadata Parquets are public and hash-verified; the aggregates are not published, and rebuilding them means re-aggregating 116 upstream shards totalling about 57.71 GB. |
+| `Opal-Chem` | **No.** | `nci_almanac_top50_617.npz`, SHA-256 `f6347c809be32daeb07bf2c094f6727d763fa6045328d8e07df1723f0650eed8`. NCI-ALMANAC is US Government public domain and comboFM's deposit is public, but the pinned cache is absent and this repository must not redistribute it. The historical three-split runner is also absent. |
+
+A pinned digest authenticates a file someone already has. It does not supply a training target, recreate a cohort, or let a third party rebuild the input, so four of the five tracks can be verified but not re-derived. `Opal-Growth` is the template for closing that gap: its public inputs feed a runnable builder that reproduces both the sealed results and the released weights.
+
 ## What could not be replicated
 
 - **Development parity on 17 labs.** It needs the box's research harness and its restricted cohort, which includes DU17. Neither can be redistributed. A 16-lab script was supplied but not run, because it would only compare different models.

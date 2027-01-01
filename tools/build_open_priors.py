@@ -36,7 +36,10 @@ def build_external_priors_from_raw(pair_list, raw_dir: str, norm_fn=lambda s: st
     - BIOGRID-ORGANISM-Homo_sapiens-5.0.264.tab3.txt (MIT). Only physical interactions with both taxa set to 9606.
     - gnomad.v4.1.constraint_metrics.tsv (CC0). Canonical rows with LOEUF, pLI and missense Z.
     - corum_human.txt (CC BY 4.0). Complex IDs and semicolon-separated subunit gene names.
-    - NCBI2Reactome_All_Levels.txt (CC0). Gene symbols and pathway IDs from Homo sapiens rows.
+    - NCBI2Reactome_All_Levels.txt (CC0). NCBI Gene IDs and pathway IDs from Homo sapiens rows.
+      The file is keyed by Entrez ID, so the pathway features need an Entrez-to-symbol map;
+      it is taken from the BioGRID tab3 columns, which carry both. Without BioGRID these two
+      features stay 0.0 and the builder says so on stderr rather than failing quietly.
     """
     from collections import defaultdict
 
@@ -44,6 +47,9 @@ def build_external_priors_from_raw(pair_list, raw_dir: str, norm_fn=lambda s: st
     pair_set = set(pair_list)
     split_pairs = [tuple(k.split("|", 1)) for k in pair_list]
     out = {c: np.zeros(n_p, dtype=np.float32) for c in EXTERNAL_FEATURES}
+
+    # Entrez-to-symbol map, filled from BioGRID below and used by the Reactome section.
+    entrez_to_symbol: dict[str, str] = {}
 
     # 1. BioGRID human physical ONLY (MIT; zero human genetic interactions)
     bg_path = os.path.join(raw_dir, "BIOGRID-ORGANISM-Homo_sapiens-5.0.264.tab3.txt")
@@ -58,6 +64,10 @@ def build_external_priors_from_raw(pair_list, raw_dir: str, norm_fn=lambda s: st
                 ga, gb = norm_fn(p[7]), norm_fn(p[8])
                 if not ga or not gb or ga == gb:
                     continue
+                # tab3 columns 1 and 2 are the Entrez IDs for the symbols in 7 and 8.
+                for entrez, symbol in ((p[1].strip(), ga), (p[2].strip(), gb)):
+                    if entrez.isdigit():
+                        entrez_to_symbol[entrez] = symbol
                 bg_adj[ga].add(gb); bg_adj[gb].add(ga)
                 k = f"{ga}|{gb}" if ga < gb else f"{gb}|{ga}"
                 if k in pair_set:
@@ -120,12 +130,19 @@ def build_external_priors_from_raw(pair_list, raw_dir: str, norm_fn=lambda s: st
     # 4. Reactome pathways (CC0)
     react_path = os.path.join(raw_dir, "NCBI2Reactome_All_Levels.txt")
     if os.path.exists(react_path):
+        if not entrez_to_symbol:
+            print("build_open_priors: no Entrez-to-symbol map (BioGRID absent); "
+                  "react_jacc and react_inv_sz stay 0.0", file=sys.stderr)
         g2r = defaultdict(set); rsz = defaultdict(int)
         with open(react_path, "r", errors="replace") as f:
             for line in f:
                 p = line.strip().split("\t")
                 if len(p) >= 6 and p[5] == "Homo sapiens":
-                    g = norm_fn(p[0]); rid = p[1]
+                    # Column 0 is an NCBI Gene ID; the pair list is keyed by symbol.
+                    g = entrez_to_symbol.get(p[0].strip())
+                    if g is None:
+                        continue
+                    rid = p[1]
                     if rid not in g2r[g]:
                         g2r[g].add(rid); rsz[rid] += 1
         for i, (a, b) in enumerate(split_pairs):
