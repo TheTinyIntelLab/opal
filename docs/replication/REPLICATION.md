@@ -31,7 +31,7 @@ The release checkout verifies the [84-feature default](#default-weights-the-84-f
 
 - The [default evaluation summary](recorded_results/cycle8_summary.json), [frozen hash lock](recorded_results/FROZEN_C8.sha256), [feature ablation](recorded_results/oob_feature_ablation.json) and [footprint](recorded_results/footprint.jsonl) record the default evaluation, artifact digests, feature-tier results and local resource measurements.
 - The 9-feature baseline records cover [development parity](recorded_results/dev_parity_summary.json), [tests](recorded_results/tests.txt) and [task b](recorded_results/taskb_outcome.json).
-- [MANIFEST.sha256](MANIFEST.sha256) covers the model files at their release paths.
+- [MANIFEST.sha256](MANIFEST.sha256) covers the shipped files at their release paths: every module under `src/`, the bundled weights and data, `main.py`, the examples, and the few-shot tools and tests. The DepMap cache ships as a separate asset, so the manifest carries its published digest rather than a local file. `tools/check_release.py` verifies every entry and fails if a module under `src/` is not listed, so the manifest cannot fall behind the tree unnoticed. The research tracks record their own inputs through their preregistration locks and sealed receipts.
 - [MANIFEST_box_build.sha256](MANIFEST_box_build.sha256) is the frozen digest list of the research box’s own checkout at build time. Its paths are that historical layout, not this one; it is kept as provenance evidence for the recorded results and is never regenerated.
 - Run the public checks with `python main.py check --bench PATH` ([usage](../usage.md#check-the-installation)), [tools/taskb_check.py](../../tools/taskb_check.py) and [tools/footprint.py](../../tools/footprint.py).
 
