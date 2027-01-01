@@ -14,6 +14,7 @@ include tools/emeraldbay/PREREGISTRATION_BENCH.json tools/emeraldbay/PREREGISTRA
 include tools/emeraldbay/PREREGISTRATION.json
 include tools/emeraldbay/splits_locked.json tools/emeraldbay/TRACK_SPEC.md
 include release-assets/norman/manifest.json release-assets/norman/SHA256SUMS.txt
+include release-assets/chem/manifest.json release-assets/chem/SHA256SUMS.txt
 recursive-include docs *
 recursive-include images *.png *.svg
 global-exclude __pycache__ *.py[cod] *.npz

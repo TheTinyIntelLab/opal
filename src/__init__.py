@@ -8,7 +8,7 @@ opal.growth (CRISPR pair growth on the assay scale), opal.emeraldbay (chemical e
 Only the repository carries a version; no module, class or function does."""
 import os as _os
 
-BUILD_ID = "2.1.0.dev0"
+BUILD_ID = "2.0.0"
 __version__ = BUILD_ID
 # Model files sit inside the package, in a checkout (src/) as in an installed wheel (opal/).
 _HERE = _os.path.dirname(_os.path.abspath(__file__))

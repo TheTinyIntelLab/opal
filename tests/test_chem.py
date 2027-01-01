@@ -15,7 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 runpy.run_path(str(ROOT / "tools" / "use_checkout.py"))
 
-from opal.chem import OpalChemSpline
+from opal.chem import OpalChemSpline, load_weights_export
 
 N_DRUGS, N_CELLS = 20, 12
 RANK_SVD, RANK_DD, PAIR_FEATURES, SPLINE_FEATURES = 12, 8, 16, 61
@@ -338,3 +338,39 @@ def test_the_packages_carry_the_chemical_track(tmp_path, kind):
             assert name in names, f"{name} is missing from the source distribution"
     assert module == (ROOT / "src" / "chem.py").read_bytes()
     assert not any(name.endswith(".npz") for name in names)
+
+def test_released_checkpoint_loads_and_predicts(release_asset):
+    """The shipped weights restore a model that takes the same fast path."""
+    path = release_asset(ROOT / "release-assets/chem/opal_v2_chem_weights.npz")
+    digests = dict(
+        line.split()[::-1] for line in
+        (ROOT / "release-assets/chem/SHA256SUMS.txt").read_text(encoding="utf-8").splitlines() if line)
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == digests[path.name]
+
+    manifest = json.loads((ROOT / "release-assets/chem/manifest.json").read_text(encoding="utf-8"))
+    model = OpalChemSpline(manifest["fitted_on"]["drugs"], manifest["fitted_on"]["cells"])
+    model.load_state_dict(load_weights_export(path))
+    assert model.footprint() == manifest["footprint"]
+
+    rng = np.random.default_rng(8)
+    rows = 512
+    pairs = np.column_stack([rng.integers(0, manifest["fitted_on"]["drugs"], rows),
+                             rng.integers(0, manifest["fitted_on"]["drugs"], rows)])
+    cells = rng.integers(0, manifest["fitted_on"]["cells"], rows)
+    singles = rng.uniform(-20.0, 120.0, size=(rows, 2))
+    doses = rng.uniform(-9.0, -3.0, size=(rows, 2))
+    expected = np.clip(singles[:, 0] * singles[:, 1] / 100.0, -30.0, 110.0)
+
+    fast = model.predict(pairs, cells, singles, doses, expected)
+    reference = model.predict(pairs, cells, singles, doses, expected, reference=True)
+    assert np.isfinite(fast).all()
+    np.testing.assert_allclose(fast, reference, atol=1e-9, rtol=0)
+    # Swapping the two drugs must not change the answer, to the same 1e-13 the rest
+    # of the suite holds the fitted model to.
+    swapped = model.predict(pairs[:, ::-1], cells, singles[:, ::-1], doses[:, ::-1], expected)
+    assert np.max(np.abs(fast - swapped)) <= 1e-13
+
+
+def test_an_incomplete_checkpoint_is_rejected():
+    with pytest.raises(ValueError, match="missing"):
+        OpalChemSpline(N_DRUGS, N_CELLS).load_state_dict({"w1": np.zeros(3)})

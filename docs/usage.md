@@ -35,9 +35,9 @@ python -m pip install opal_research-2.0.0-py3-none-any.whl
 
 The wheel holds the code, the weights and the gene-pair priors. It has no example or checks, so use the [Python API](#predict-your-own-screen).
 
-## Verify the development checkout
+## Verify the checkout
 
-The `2.1.0.dev0` package adds the expression APIs and v3 research models. Use the exact commit you intend to verify. From that checkout, install the test and build dependencies and run the same checks used in CI.
+Release `2.0.0` carries every track: few-shot growth, Norman expression, EmeraldBay, assay-scale SGA growth and chemical combinations. Use the exact commit you intend to verify. From that checkout, install the test and build dependencies and run the same checks used in CI.
 
 ```bash
 python -m pip install -r requirements.txt pytest build psutil 'setuptools>=77.0.3'

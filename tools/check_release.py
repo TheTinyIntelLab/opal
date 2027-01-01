@@ -27,6 +27,7 @@ RELEASE_CHECKPOINTS = {
     'release-assets/norman/opal_v2_norman_dev86.npz': '9254793f29130f44b2f237d8d07d8a20b5697c3d7ed24c5738b7842a627b25c9',
     'release-assets/norman/opal_v2_norman_full126.npz': '04a6f0b8e42ff397390455a519d300b02ed6c1671c8d00a95fda96a33c201762',
     'release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz': '469f6cc13e48296cb382b1b756652e66533ee472184318881cb054bf1ee8ed2b',
+    'release-assets/chem/opal_v2_chem_weights.npz': 'fd29e9ad7a7816b2651deba98901b2bdf1dae58abfaad560585843ecadb65ca2',
 }
 # Each research track locks its preregistration with a digest recorded beside it.
 # The key differs because each lock file is kept exactly as the research run wrote it.

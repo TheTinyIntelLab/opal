@@ -21,9 +21,9 @@
   <a href="#citation">Citation</a>
 </p>
 
-The published [2.0.0 release](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0) contains the growth model. This `2.1.0.dev0` checkout adds Norman and EmeraldBay expression APIs alongside growth. Each track uses its own assay context, metric and checkpoints. See the [reproduction guide](docs/usage.md#verify-the-development-checkout) for the inputs needed to check each result.
+[Release `2.0.0`](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0) is the single release, and it carries every track: few-shot growth, `Opal-Norman`, `Opal-EmeraldBay`, `Opal-Growth` and `Opal-Chem`. Each uses its own assay context, metric and checkpoints. See the [reproduction guide](docs/usage.md#verify-the-checkout) for the inputs needed to check each result.
 
-The package also includes three research tracks, each with its own locked preregistration, sealed confirmation receipts and published negatives. Only the repository carries a version: no module, directory, class or function name does.
+Every research track carries its own locked preregistration, sealed confirmation receipts and published negatives. Only the repository carries a version: no module, directory, class or function name does.
 
 | Research track | Promoted | Honest negatives, published in full |
 | --- | --- | --- |

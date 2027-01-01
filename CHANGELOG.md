@@ -1,8 +1,9 @@
 # Changelog
 
-## Development package 2.1.0.dev0
+## Opal v2 (2.0.0)
 
-- The development package includes the expression APIs and builds under a separate version from the published 2.0.0 growth wheel.
+Opal v2 is one release covering every research track: few-shot growth, Norman expression, EmeraldBay chemical expression, assay-scale SGA growth and chemical combinations. The first v2.0.0 tag shipped only the few-shot growth model; this release supersedes it with the complete set, under the same version. There is no separate development package and no 2.1 line.
+
 - `opal.norman` uses a direct SVD to stabilize rank selection when gene columns are reordered. EmeraldBay checks expression vector shape and finiteness before applying adaptation.
 
 ## Research tracks

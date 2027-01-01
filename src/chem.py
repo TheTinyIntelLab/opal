@@ -29,11 +29,12 @@ docs/chem/MODEL_CARD.md for provenance.
 import gzip
 import io
 from numbers import Integral
+from pathlib import Path
 
 import numpy as np
 from scipy.linalg import solve as linalg_solve
 
-__all__ = ["OpalChemSpline"]
+__all__ = ["OpalChemSpline", "load_weights_export"]
 
 # Stage-1 spline knots over potency-scaled single-agent growth.
 _KNOTS = (-0.5, 0.0, 0.25, 0.5, 0.75, 1.0)
@@ -134,6 +135,17 @@ def _pair_features(eg, ga, gb, ca, cb):
             np.maximum(0.0, 0.0 - mn), np.maximum(0.0, 0.5 - mn), np.maximum(0.0, mn - 0.5),
             np.maximum(0.0, 0.5 - mx), np.maximum(0.0, eg - 0.5)]
 
+
+
+def load_weights_export(path: str | Path) -> dict[str, np.ndarray]:
+    """Read a released chemical checkpoint into a plain dict of arrays.
+
+    Integrity is pinned by `release-assets/chem/SHA256SUMS.txt` and re-checked by
+    `tools/check_release.py`, so the digest lives in one place rather than also
+    being hardcoded here.
+    """
+    with np.load(Path(path)) as handle:
+        return {name: handle[name] for name in handle.files}
 
 def _pin_signs(vectors, partners=None):
     """Force a reproducible sign on each column of a decomposition.
@@ -458,6 +470,40 @@ class OpalChemSpline:
         return {"w1": self.w1, "drug_emb": self.drug_emb, "cell_emb": self.cell_emb,
                 "dd_vecs": self.dd_vecs, "dd_evals": self.dd_evals, "W_pair": self.W_pair,
                 "pair_lut": self.pair_lut}
+
+    def load_state_dict(self, state: dict) -> "OpalChemSpline":
+        """Restore a fitted model from `state_dict()` output, for released weights.
+
+        Only the fitted arrays are stored. `dd_mat` and the folded stage-1 tables are
+        derived here exactly as `fit` derives them, so a loaded model and the model it
+        was exported from take the same fast path. The spline width is recovered from
+        the stage-1 layout, which is `n_spline` coefficients followed by the embedding,
+        per-drug and per-cell blocks.
+        """
+        missing = {"w1", "drug_emb", "cell_emb", "dd_vecs", "dd_evals", "W_pair", "pair_lut"}
+        missing -= set(state)
+        if missing:
+            raise ValueError(f"the checkpoint is missing {sorted(missing)}")
+        self._reset()
+        self.w1 = np.asarray(state["w1"], dtype=np.float64)
+        self.drug_emb = np.asarray(state["drug_emb"], dtype=np.float64)
+        self.cell_emb = np.asarray(state["cell_emb"], dtype=np.float64)
+        self.dd_vecs = np.asarray(state["dd_vecs"], dtype=np.float64)
+        self.dd_evals = np.asarray(state["dd_evals"], dtype=np.float64)
+        self.W_pair = np.asarray(state["W_pair"], dtype=np.float64)
+        self.pair_lut = np.asarray(state["pair_lut"], dtype=np.int32)
+        if self.drug_emb.shape[0] != self.n_drugs or self.cell_emb.shape[0] != self.n_cells:
+            raise ValueError("the checkpoint was fitted for a different drug or cell vocabulary")
+        self._rank = int(self.drug_emb.shape[1])
+        self.dd_mat = (self.dd_vecs * self.dd_evals[None, :]) @ self.dd_vecs.T
+        blocks = (_EMBEDDING_BLOCKS * self._rank
+                  + _DRUG_FEATURES * self.n_drugs + _CELL_FEATURES * self.n_cells)
+        n_spline = int(len(self.w1) - blocks)
+        if n_spline <= 0:
+            raise ValueError("the checkpoint's stage-1 weights are the wrong length")
+        self._fold_stage1(n_spline)
+        self._fitted = True
+        return self
 
     def footprint(self) -> dict[str, int]:
         """Parameter count and the compressed size of the recorded export.
