@@ -2,7 +2,7 @@
 
 ## V3 research model — `OPAL_V3_NORMAN_BALANCED`
 
-**PerturBench rejected BALANCED.** It missed the cosine gate (`0.8608` vs the incumbent's `0.8611`) and regressed on CosRank (`0.0136` vs `0.0117`, additive `0.0058`). It improved RMSE, RMSERank, Systema PearsonDelta over all genes and over 20 DE genes, and CentAcc. RANKCAL was also rejected.
+**PerturBench rejected BALANCED.** It missed the cosine gate (`0.8608` vs the incumbent's `0.8611`) and regressed on CosRank (`0.0136` vs `0.0117`, additive `0.0058`). It improved RMSE, RMSERank, Systema PearsonDelta over all genes and over 20 DE genes, and CentAcc. RANKCAL was also rejected, on the locked `cosine_logfc_rank < 0.0058` gate: it scored `0.0110` on the RandomState confirmation and `0.0112` in the default_rng audit, against `0.0058` for raw additive.
 
 On the sealed Opal-Bench `norman-expression` confirmation, BALANCED scored **149.392** vs `OPAL_V2_PLUS_NORMAN_SMALL` at **147.649**, with DE20 **163.331** vs **159.490**. It beat that incumbent at every few-shot budget (`k = 0, 5, 10, 20, 50`) and used **20,072 parameters / 37.8 KB gzip** vs **20,816 / 39.0 KB**. This confirmation is recorded separately from the historical v2 score and promotion verdict below.
 
