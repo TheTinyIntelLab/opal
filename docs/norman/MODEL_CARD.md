@@ -1,5 +1,19 @@
 # Model Card — Opal v2 (`norman-expression` Track)
 
+## V3 research model — `OPAL_V3_NORMAN_BALANCED`
+
+**PerturBench rejected BALANCED.** It missed the cosine gate (`0.8608` vs the incumbent's `0.8611`) and regressed on CosRank (`0.0136` vs `0.0117`, additive `0.0058`). It improved RMSE, RMSERank, Systema PearsonDelta over all genes and over 20 DE genes, and CentAcc. RANKCAL was also rejected.
+
+On the sealed Opal-Bench `norman-expression` confirmation, BALANCED scored **149.392** vs `OPAL_V2_PLUS_NORMAN_SMALL` at **147.649**, with DE20 **163.331** vs **159.490**. It beat that incumbent at every few-shot budget (`k = 0, 5, 10, 20, 50`) and used **20,072 parameters / 37.8 KB gzip** vs **20,816 / 39.0 KB**. This confirmation is recorded separately from the historical v2 score and promotion verdict below.
+
+On Ahlmann-Eltze (*Nature Methods*, 2025), mean L2 was **2.2399** vs **2.2635** for the incumbent and **2.8759** for additive (**0.7789×** additive). rDelta was **0.9026**, GI residual r **0.6264**, and top-1% GI AUC **0.8801**. The paired Wilcoxon test gave **p = 2.46e-4** and a **57.9%** win rate over **302** pairs. The fitted model used **17,332 parameters / 32.8 KB gzip** and took **0.291 s** to fit. The seven foundation-model results in this comparison had L2 **3.48–12.20** and required **32–70 GB GPU memory**.
+
+The DEV audit lead over the incumbent grew from **+3.84** clean to **+22.89** under heavy single-cell noise, and to **+9.02** and **+11.28** with **10%** and **25%** gene dropout. Permuting labels dropped the score to **63.85**, consistent with the audit finding no label leakage. Canonical pair sorting in fit and predict reduced the maximum symmetry residual from **5.3e-10** in the locked implementation to **0.0e+00** in the canonical audit.
+
+Use `from opal.norman_v3 import make_opal_v3_balanced`. Pass a context with `singles` (targets × genes), `control_sd` (genes), and `single_n_cells` (targets). Optional `targets` and `gene_symbols` enable cis preservation, and `control` enables the expression floor. Call `fit(pairs, outcomes)` with zero-based target indices and a pair × gene outcome matrix, then `predict(pairs)`. The model can also predict from context alone. See the [v3 research record](RESEARCH_RECORD.md#v3-confirmation-record) for provenance and receipts.
+
+## Historical v2 model card
+
 - **Model Name:** Opal v2 (Norman Expression Head)
 - **Organization:** The Tiny Intelligence Lab (`https://thetinyintelligencelab.vercel.app/`)
 - **Track:** `norman-expression` (standalone track; never averaged with `growth` or `emeraldbay-chem`)

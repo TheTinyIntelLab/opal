@@ -1,5 +1,13 @@
 # Research Record — Opal v2 (`norman-expression`)
 
+## V3 confirmation record
+
+`OPAL_V3_NORMAN_BALANCED` led the sealed Norman and Ahlmann-Eltze confirmations. **PerturBench rejected BALANCED on cosine**, with worse CosRank, and rejected RANKCAL as well. The [model card](MODEL_CARD.md#v3-research-model--opal_v3_norman_balanced) records the metrics and audit limits.
+
+The [preregistration](../../tools/norman/v3/PREREGISTRATION_NORMAN_V3_DEEP.md) and its [SHA-256 lock](../../tools/norman/v3/PREREGISTRATION_NORMAN_V3_DEEP.sha256.json) preserve the historical paths and the digest of the original unsorted model. The two confirmation receipts ([seed 0](receipts/confirm_results_seed0.json), [seed 999](receipts/confirm_results_seed999.json)) refer to that locked version. The separate [audit receipt](receipts/audit_results.json) records the exact-symmetry correction. The package uses the canonical implementation with input validation and degenerate-input handling. The [research report](NORMAN_V3_DEEP_REPORT.md) documents the benchmark protocols and original runner inputs. The external datasets and the research workspace are needed to replay the original runs.
+
+## Historical v2 research record
+
 All development, diagnostics, ablations, and model selection were performed strictly on **DEV** (86 pairs). The single frozen DEV champion (`OPAL_V2_NORMAN`) was evaluated once for promotion on the **40-pair sealed holdout** (8 `0-seen`, 20 `1-seen`, 12 `2-seen`) and logged in the [spent holdout ledger](../../tools/norman/bench/SPENT_HOLDOUT_LEDGER.json).
 
 ## Part 1 — Audit of Opal v1 & Sealing the `norman-expression` Track
