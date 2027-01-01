@@ -62,6 +62,10 @@ SEALED_LEDGER_FILES = {
     'bench_preregistration_sha256': 'tools/emeraldbay/PREREGISTRATION_BENCH.json',
     'splits_sha256': 'tools/emeraldbay/splits_locked.json',
 }
+# The replication manifest lists the shipped files at their release paths. It is refreshed
+# with the tree, unlike MANIFEST_box_build.sha256, which records the research box's own
+# historical layout and is never regenerated.
+MANIFEST = 'docs/replication/MANIFEST.sha256'
 FORBIDDEN_SUFFIXES = {'.npz', '.npy', '.pkl', '.pt', '.pth', '.h5', '.h5ad', '.parquet', '.xlsx'}
 # Local planning and correspondence files that must never leave the owner's machine.
 PRIVATE_NAMES = {'plan.md', 'outreach.md', 'outreach_register.json', 'context.md', 'roadmap.md', 'build_evidence_demo.py'}
@@ -196,6 +200,41 @@ def check_preregistrations():
             raise ValueError(f'{name} does not match its SHA-256 lock: {actual} != {expected}')
         checked += 1
     return checked
+
+
+def check_manifest():
+    """The replication manifest must match the tree and cover every shipped module."""
+    listed = {}
+    for line in read(MANIFEST).splitlines():
+        if not line.strip():
+            continue
+        digest, name = line.split(None, 1)
+        name = name.strip().removeprefix('./')
+        if name in listed:
+            raise ValueError(f'{MANIFEST} lists {name} twice')
+        listed[name] = digest
+    # The DepMap cache ships as a separate asset, so the manifest carries its published digest.
+    if listed.get(f'src/data/{CACHE_NAME}') != CACHE_SHA256:
+        raise ValueError(f'{MANIFEST} does not carry the published digest for {CACHE_NAME}')
+    absent = sorted(name for name in listed if not (ROOT / name).is_file())
+    if absent != [f'src/data/{CACHE_NAME}']:
+        raise ValueError(f'{MANIFEST} lists files this checkout does not carry: {absent}')
+    for name, expected in listed.items():
+        path = ROOT / name
+        if not path.is_file():
+            continue
+        if path.is_symlink():
+            raise ValueError(f'{MANIFEST} lists a symlink: {name}')
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual != expected:
+            raise ValueError(f'{name} does not match {MANIFEST}: {actual} != {expected}')
+    # A new module must not reach a release without entering the manifest.
+    shipped = {path.relative_to(ROOT).as_posix()
+               for path in (ROOT / 'src').rglob('*.py') if '__pycache__' not in path.parts}
+    uncovered = sorted(shipped - set(listed))
+    if uncovered:
+        raise ValueError(f'{MANIFEST} does not cover shipped modules: {", ".join(uncovered)}')
+    return len(listed)
 
 
 def check_sealed_ledger():
@@ -373,11 +412,12 @@ def main():
     checkpoints = check_release_checkpoints()
     preregistrations = check_preregistrations()
     sealed_ledger = check_sealed_ledger()
+    manifest = check_manifest()
     documents, links = check_links()
     paper = check_paper()
     report = dict(status='passed', version=version, weights_files=weights, release_checkpoints=checkpoints,
-                  preregistrations=preregistrations, sealed_ledger=sealed_ledger, documents=documents,
-                  relative_links=links, paper=paper)
+                  preregistrations=preregistrations, sealed_ledger=sealed_ledger, manifest=manifest,
+                  documents=documents, relative_links=links, paper=paper)
     if args.artifacts:
         report['artifacts'] = check_artifacts(args.artifacts, version)
     print(json.dumps(report, indent=2))

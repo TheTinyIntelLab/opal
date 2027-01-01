@@ -4,6 +4,9 @@ import importlib.util
 import json
 from pathlib import Path
 import runpy
+import subprocess
+import sys
+import tarfile
 
 import numpy as np
 import pytest
@@ -411,6 +414,108 @@ def test_sealed_ledger_check_catches_drift(tmp_path):
     audit.ROOT = tmp_path
     with pytest.raises(ValueError, match="does not match the sealed ledger digest"):
         audit.check_sealed_ledger()
+
+
+def _audit():
+    spec = importlib.util.spec_from_file_location("check_release", ROOT / "tools" / "check_release.py")
+    audit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(audit)
+    return audit
+
+
+def test_replication_manifest_matches_the_tree():
+    """Every file the manifest lists carries the digest recorded for it."""
+    audit = _audit()
+    listed = audit.check_manifest()
+    assert listed == len([line for line in (ROOT / audit.MANIFEST).read_text(
+        encoding="utf-8").splitlines() if line.strip()])
+
+
+def test_replication_manifest_covers_every_shipped_module():
+    """A new module under src/ must enter the manifest before it can be released."""
+    audit = _audit()
+    listed = {line.split(None, 1)[1].strip().removeprefix("./")
+              for line in (ROOT / audit.MANIFEST).read_text(encoding="utf-8").splitlines() if line.strip()}
+    shipped = {path.relative_to(ROOT).as_posix()
+               for path in (ROOT / "src").rglob("*.py") if "__pycache__" not in path.parts}
+    assert shipped <= listed, f"not in the manifest: {sorted(shipped - listed)}"
+
+
+def test_manifest_check_catches_drift(tmp_path):
+    audit = _audit()
+    listed = [line.split(None, 1)[1].strip().removeprefix("./")
+              for line in (ROOT / audit.MANIFEST).read_text(encoding="utf-8").splitlines() if line.strip()]
+    (tmp_path / audit.MANIFEST).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / audit.MANIFEST).write_bytes((ROOT / audit.MANIFEST).read_bytes())
+    for name in listed:
+        source = ROOT / name
+        if not source.is_file():
+            continue
+        copy = tmp_path / name
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_bytes(source.read_bytes() + (b"\n" if name.endswith(".py") else b""))
+    audit.ROOT = tmp_path
+    with pytest.raises(ValueError, match="does not match"):
+        audit.check_manifest()
+
+
+def test_manifest_check_catches_an_uncovered_module(tmp_path):
+    audit = _audit()
+    (tmp_path / audit.MANIFEST).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / audit.MANIFEST).write_bytes((ROOT / audit.MANIFEST).read_bytes())
+    for line in (ROOT / audit.MANIFEST).read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        name = line.split(None, 1)[1].strip().removeprefix("./")
+        if (ROOT / name).is_file():
+            copy = tmp_path / name
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            copy.write_bytes((ROOT / name).read_bytes())
+    (tmp_path / "src" / "newtrack.py").write_text("# a module added without refreshing the manifest\n")
+    audit.ROOT = tmp_path
+    with pytest.raises(ValueError, match="does not cover shipped modules"):
+        audit.check_manifest()
+
+
+def test_the_source_distribution_carries_everything_the_release_check_reads(tmp_path):
+    """The sdist must carry every file the release check opens, or the check cannot run from it.
+
+    CI runs the suite from the extracted sdist, so a file left out of MANIFEST.in fails there
+    and nowhere else. The required set is derived from the release check rather than written
+    out by hand, so a new lock or manifest entry is covered the moment it is added.
+    """
+    pytest.importorskip("build")
+    pytest.importorskip("setuptools")
+    if (ROOT / "PKG-INFO").is_file():
+        pytest.skip("already built from a source distribution")
+    audit = _audit()
+    required = {audit.MANIFEST, audit.SEALED_LEDGER}
+    required |= set(audit.SEALED_LEDGER_FILES.values())
+    for document, (_, lock, *_rest) in audit.PREREGISTRATIONS.items():
+        required |= {document, lock}
+    for name, _digest in audit.preregistration_digests():
+        required.add(name)
+    # Everything the manifest pins, except the separately published DepMap cache.
+    for line in (ROOT / audit.MANIFEST).read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            name = line.split(None, 1)[1].strip().removeprefix("./")
+            if (ROOT / name).is_file():
+                required.add(name)
+
+    # setuptools caches the sdist file list in *.egg-info/SOURCES.txt and reuses it, which
+    # would hide a file missing from MANIFEST.in. egg-info is a build artifact and ignored.
+    for stale in ROOT.glob("*.egg-info/SOURCES.txt"):
+        stale.unlink()
+    built = subprocess.run(
+        [sys.executable, "-m", "build", "--sdist", "--no-isolation", "--outdir", str(tmp_path)],
+        cwd=ROOT, capture_output=True, text=True)
+    if built.returncode:
+        pytest.fail(f"building the sdist failed:\n{built.stdout[-2000:]}\n{built.stderr[-2000:]}")
+    with tarfile.open(next(tmp_path.glob("*.tar.gz"))) as archive:
+        prefix = archive.getnames()[0].split("/")[0] + "/"
+        names = {name.removeprefix(prefix) for name in archive.getnames()}
+    missing = sorted(required - names)
+    assert not missing, "missing from the source distribution: " + ", ".join(missing)
 
 
 def test_release_check_rejects_redistributed_upstream_data(tmp_path):
