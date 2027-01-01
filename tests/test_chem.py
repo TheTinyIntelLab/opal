@@ -350,7 +350,14 @@ def test_released_checkpoint_loads_and_predicts(release_asset):
     manifest = json.loads((ROOT / "release-assets/chem/manifest.json").read_text(encoding="utf-8"))
     model = OpalChemSpline(manifest["fitted_on"]["drugs"], manifest["fitted_on"]["cells"])
     model.load_state_dict(load_weights_export(path))
-    assert model.footprint() == manifest["deployment_footprint"]
+    # n_params, raw_bytes and index_bytes are fixed by the array layout. gzip_bytes is
+    # not: it moves by a few bytes between zlib builds, which is why it is recorded in
+    # the manifest rather than asserted here.
+    footprint = model.footprint()
+    recorded = manifest["deployment_footprint"]
+    for key in ("n_params", "raw_bytes", "index_bytes"):
+        assert footprint[key] == recorded[key], key
+    assert 0 < footprint["gzip_bytes"] < footprint["raw_bytes"]
     assert path.stat().st_size == manifest["file_bytes"]
 
     rng = np.random.default_rng(8)

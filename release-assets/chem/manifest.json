@@ -53,7 +53,7 @@
     "n_params": 12527,
     "raw_bytes": 28370
   },
-  "deployment_footprint_note": "footprint() measures a float16 archive, which is the deployment size the model card and the sealed receipts quote. The file shipped here stores float64 so that a loaded model predicts bit-identically to the fit it came from; file_bytes is its real size.",
+  "deployment_footprint_note": "footprint() measures a float16 archive, which is the deployment size the model card and the sealed receipts quote. The file shipped here stores float64 so that a loaded model predicts bit-identically to the fit it came from; file_bytes is its real size. n_params, raw_bytes and index_bytes are fixed by the array layout and reproduce anywhere. gzip_bytes is whatever this machine's zlib produced and moves by a few bytes on another build, so it is a record rather than a guarantee.",
   "fast_vs_reference_max_abs_diff": 1.9895196601282805e-13,
   "file_bytes": 111956,
   "fitted_on": {
