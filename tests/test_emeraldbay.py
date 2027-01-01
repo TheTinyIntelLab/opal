@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Exercise the installed API contract and the historical EmeraldBay artifacts."""
 import hashlib
 from pathlib import Path
@@ -109,6 +110,61 @@ def test_missing_fit_or_partner_profile(screen):
     with pytest.raises(ValueError, match="both single-drug vectors"):
         model.predict([incomplete])
     assert model.predict([]).shape == (0, dataset.n_genes)
+
+
+def test_invalid_support_outcome_does_not_change_adaptation(screen):
+    dataset, training, support, query = screen
+    model = OpalV2EmeraldBay(dataset).fit(training).adapt(support)
+    expected = model.predict(query)
+    bad_support = [{**support[0], "y": support[0]["y"][:, None]}]
+    with pytest.raises(ValueError, match="y must be a finite expression vector"):
+        model.adapt(bad_support)
+    np.testing.assert_array_equal(model.predict(query), expected)
+
+
+@pytest.mark.parametrize("corrupt", [
+    lambda y: None, lambda y: 0.0, lambda y: "not numeric", lambda y: {"gene": 1.0},
+    lambda y: y[:-1], lambda y: [y, y[:-1]], lambda y: np.where(np.arange(y.size) == 3, np.nan, y),
+    lambda y: y + 1j,
+], ids=["none", "scalar", "string", "mapping", "short", "ragged", "nan", "complex"])
+def test_invalid_outcomes_leave_fit_and_adaptation_unchanged(screen, corrupt):
+    dataset, training, support, query = screen
+    model = OpalV2EmeraldBay(dataset).fit(training).adapt(support)
+    expected = model.predict(query)
+    bad = {**support[0], "y": corrupt(support[0]["y"])}
+    with pytest.raises(ValueError, match="y must be a finite expression vector"):
+        model.adapt([support[1], bad])
+    with pytest.raises(ValueError, match="y must be a finite expression vector"):
+        model.fit([*training, bad])
+    missing = {key: value for key, value in support[0].items() if key != "y"}
+    with pytest.raises(ValueError, match="y must be a finite expression vector"):
+        model.adapt([missing])
+    np.testing.assert_array_equal(model.predict(query), expected)
+
+
+def test_rejects_malformed_single_profiles(screen):
+    dataset, training, support, query = screen
+    model = OpalV2EmeraldBay(dataset).fit(training)
+    expected = model.predict(query)
+    with pytest.raises(ValueError, match="y_a must be a finite expression vector"):
+        model.predict([{**query[0], "y_a": 0.0}])
+    with pytest.raises(ValueError, match="y_b must be a finite expression vector"):
+        model.predict([{**query[0], "y_b": np.append(query[0]["y_b"], 0.0)}])
+    with pytest.raises(ValueError, match="y_a must be a finite expression vector"):
+        model.adapt([{**support[0], "y_a": np.full(dataset.n_genes, np.inf)}])
+    with pytest.raises(ValueError, match="y_b must be a finite expression vector"):
+        model.fit([*training, {**training[0], "y_b": training[0]["y_b"][None, :]}])
+    np.testing.assert_array_equal(model.predict(query), expected)
+
+    estimate = dataset.estimate_single
+    dataset.estimate_single = lambda *args, **kwargs: np.full(dataset.n_genes, np.nan)
+    with pytest.raises(ValueError, match="estimated y_a must be a finite expression vector"):
+        model.predict(query[-1:])
+    dataset.estimate_single = lambda *args, **kwargs: estimate(*args, **kwargs)[:-1]
+    with pytest.raises(ValueError, match="estimated y_a must be a finite expression vector"):
+        model.predict(query[-1:])
+    dataset.estimate_single = estimate
+    np.testing.assert_array_equal(model.predict(query), expected)
 
 
 def test_loads_verified_real_fp16_export(tmp_path, release_asset):

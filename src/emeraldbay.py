@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Opal v2 EmeraldBay — Hierarchical Denoised Symmetric Physics + Similarity-Gated Synergy.
 
 License: GPL-3.0-only
@@ -339,8 +340,23 @@ class OpalV2EmeraldBay(_LegacyEmeraldBay):
 
     _fitted = False
 
-    @staticmethod
-    def _canonicalize(records: list[dict]) -> list[dict]:
+    def _expression_vector(self, value, field: str) -> np.ndarray:
+        message = f"{field} must be a finite expression vector of shape ({self.ds.n_genes},)"
+        try:
+            vector = np.asarray(value)
+        except (TypeError, ValueError) as error:
+            raise ValueError(message) from error
+        if vector.shape != (self.ds.n_genes,) or np.iscomplexobj(vector):
+            raise ValueError(message)
+        try:
+            vector = vector.astype(np.float64, copy=False)
+        except (TypeError, ValueError, OverflowError) as error:
+            raise ValueError(message) from error
+        if not np.isfinite(vector).all():
+            raise ValueError(message)
+        return vector
+
+    def _canonicalize(self, records: list[dict], *, observed: bool = False) -> list[dict]:
         ordered = []
         for record in records:
             a = (record["drug_a"], record["dose_a"])
@@ -348,18 +364,27 @@ class OpalV2EmeraldBay(_LegacyEmeraldBay):
             has_a = "y_a" in record
             if has_a != ("y_b" in record):
                 raise ValueError("Supply both single-drug vectors (y_a and y_b) or omit both")
+            row = record.copy()
+            if observed:
+                row["y"] = self._expression_vector(row.get("y"), "y")
+            if has_a:
+                row["y_a"] = self._expression_vector(row["y_a"], "y_a")
+                row["y_b"] = self._expression_vector(row["y_b"], "y_b")
             swap = a > b
             if a == b and has_a:
                 # A repeated drug and dose can still carry distinct observed profiles.
-                left = np.asarray(record["y_a"], dtype=np.float64).tobytes()
-                right = np.asarray(record["y_b"], dtype=np.float64).tobytes()
-                swap = left > right
+                swap = row["y_a"].tobytes() > row["y_b"].tobytes()
             if swap:
-                record = {**record, "drug_a": b[0], "dose_a": b[1],
-                          "drug_b": a[0], "dose_b": a[1]}
+                row.update(drug_a=b[0], dose_a=b[1], drug_b=a[0], dose_b=a[1])
                 if has_a:
-                    record["y_a"], record["y_b"] = record["y_b"], record["y_a"]
-            ordered.append(record)
+                    row["y_a"], row["y_b"] = row["y_b"], row["y_a"]
+            if not has_a:
+                for side in ("a", "b"):
+                    profile = self.ds.estimate_single(
+                        row["context"], row[f"drug_{side}"], row[f"dose_{side}"], mode="hill", hill_n=self.hill_n,
+                    )
+                    row[f"y_{side}"] = self._expression_vector(profile, f"estimated y_{side}")
+            ordered.append(row)
         return ordered
 
     def _film(self, drug_sum: np.ndarray, zc: np.ndarray) -> np.ndarray:
@@ -370,7 +395,7 @@ class OpalV2EmeraldBay(_LegacyEmeraldBay):
     def fit(self, train_records: list[dict]) -> OpalV2EmeraldBay:
         if not train_records:
             raise ValueError("EmeraldBay fit requires at least one training record")
-        ordered = self._canonicalize(train_records)
+        ordered = self._canonicalize(train_records, observed=True)
         self._fitted = False
         super().fit(ordered)
         self.reset_adapt()
@@ -380,7 +405,7 @@ class OpalV2EmeraldBay(_LegacyEmeraldBay):
     def adapt(self, support_records: list[dict]) -> OpalV2EmeraldBay:
         if not self._fitted:
             raise RuntimeError("Fit OpalV2EmeraldBay before adapting")
-        super().adapt(self._canonicalize(support_records))
+        super().adapt(self._canonicalize(support_records, observed=True))
         return self
 
     def predict(self, records: list[dict]) -> np.ndarray:
