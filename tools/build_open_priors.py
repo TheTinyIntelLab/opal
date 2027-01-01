@@ -11,9 +11,12 @@ Usage (from a repository checkout):
 The default weights use 84 features. Opal computes 17 built-in features during featurization.
 This tool emits the 67 optional external columns and builds 12 from BioGRID, gnomAD, CORUM and
 Reactome. Missing inputs yield 0.0. The 55 optional features without a builder also yield 0.0.
+Reactome uses BioGRID and can take the optional Homo_sapiens.gene_info.gz file for
+the same mapping and pathway sizes as build_c8_features.py. See the function docstring.
 """
 from __future__ import annotations
 
+import gzip
 import math
 import os
 import runpy
@@ -33,13 +36,21 @@ def build_external_priors_from_raw(pair_list, raw_dir: str, norm_fn=lambda s: st
 
     Each input is optional. Missing inputs and columns without builders yield 0.0.
 
-    - BIOGRID-ORGANISM-Homo_sapiens-5.0.264.tab3.txt (MIT). Only physical interactions with both taxa set to 9606.
+    - BIOGRID-ORGANISM-Homo_sapiens-5.0.264.tab3.txt (MIT). The interaction features
+      use physical interactions between distinct human genes (both taxa 9606).
     - gnomad.v4.1.constraint_metrics.tsv (CC0). Canonical rows with LOEUF, pLI and missense Z.
     - corum_human.txt (CC BY 4.0). Complex IDs and semicolon-separated subunit gene names.
     - NCBI2Reactome_All_Levels.txt (CC0). NCBI Gene IDs and pathway IDs from Homo sapiens rows.
-      The file is keyed by Entrez ID, so the pathway features need an Entrez-to-symbol map;
-      it is taken from the BioGRID tab3 columns, which carry both. Without BioGRID these two
-      features stay 0.0 and the builder says so on stderr rather than failing quietly.
+      Without a usable BioGRID Entrez-to-symbol map, both features stay 0.0 and the
+      builder warns on stderr. BioGRID maps only IDs that appear with a symbol in a
+      human interactor column, regardless of the interaction type or partner.
+    - Homo_sapiens.gene_info.gz (NCBI Gene, public domain, optional). With a usable
+      BioGRID map and this file, Reactome uses the NCBI symbols and counts mapped
+      human rows per pathway, just as build_c8_features.py does. Without this file,
+      Reactome uses BioGRID for symbol lookups and counts all human Reactome rows
+      per pathway. This keeps unmapped members in the size estimate, which can
+      exceed the full builder's count. Genes missing from BioGRID get no memberships.
+      In both cases, only sizes 2–250 contribute to either Reactome feature.
     """
     from collections import defaultdict
 
@@ -51,7 +62,7 @@ def build_external_priors_from_raw(pair_list, raw_dir: str, norm_fn=lambda s: st
     # Entrez-to-symbol map, filled from BioGRID below and used by the Reactome section.
     entrez_to_symbol: dict[str, str] = {}
 
-    # 1. BioGRID human physical ONLY (MIT; zero human genetic interactions)
+    # 1. BioGRID (MIT): human symbols for Reactome, physical interactions for graph features.
     bg_path = os.path.join(raw_dir, "BIOGRID-ORGANISM-Homo_sapiens-5.0.264.tab3.txt")
     if os.path.exists(bg_path):
         bg_pubs = defaultdict(set); bg_ltp = set(); bg_adj = defaultdict(set)
@@ -59,15 +70,17 @@ def build_external_priors_from_raw(pair_list, raw_dir: str, norm_fn=lambda s: st
             f.readline()
             for line in f:
                 p = line.split("\t")
-                if len(p) < 18 or p[12] != "physical" or p[15] != "9606" or p[16] != "9606":
+                if len(p) < 18:
                     continue
                 ga, gb = norm_fn(p[7]), norm_fn(p[8])
+                # Entrez IDs, official symbols and taxa for the two interactors.
+                for entrez, symbol, taxon in ((p[1].strip(), ga, p[15]), (p[2].strip(), gb, p[16])):
+                    if taxon == "9606" and entrez.isdigit() and symbol and symbol != "-":
+                        entrez_to_symbol[entrez] = symbol
+                if p[12] != "physical" or p[15] != "9606" or p[16] != "9606":
+                    continue
                 if not ga or not gb or ga == gb:
                     continue
-                # tab3 columns 1 and 2 are the Entrez IDs for the symbols in 7 and 8.
-                for entrez, symbol in ((p[1].strip(), ga), (p[2].strip(), gb)):
-                    if entrez.isdigit():
-                        entrez_to_symbol[entrez] = symbol
                 bg_adj[ga].add(gb); bg_adj[gb].add(ga)
                 k = f"{ga}|{gb}" if ga < gb else f"{gb}|{ga}"
                 if k in pair_set:
@@ -129,29 +142,42 @@ def build_external_priors_from_raw(pair_list, raw_dir: str, norm_fn=lambda s: st
 
     # 4. Reactome pathways (CC0)
     react_path = os.path.join(raw_dir, "NCBI2Reactome_All_Levels.txt")
-    if os.path.exists(react_path):
-        if not entrez_to_symbol:
-            print("build_open_priors: no Entrez-to-symbol map (BioGRID absent); "
-                  "react_jacc and react_inv_sz stay 0.0", file=sys.stderr)
-        g2r = defaultdict(set); rsz = defaultdict(int)
+    if os.path.exists(react_path) and not entrez_to_symbol:
+        reason = "BioGRID has no usable human IDs" if os.path.exists(bg_path) else "BioGRID absent"
+        print(f"build_open_priors: no Entrez-to-symbol map ({reason}); "
+              "react_jacc and react_inv_sz stay 0.0", file=sys.stderr)
+    elif os.path.exists(react_path):
+        gene_info_path = os.path.join(raw_dir, "Homo_sapiens.gene_info.gz")
+        use_ncbi_symbols = os.path.exists(gene_info_path)
+        if use_ncbi_symbols:
+            entrez_to_symbol = {}
+            with gzip.open(gene_info_path, "rt", errors="replace") as f:
+                f.readline()
+                for line in f:
+                    p = line.rstrip("\n").split("\t")
+                    if len(p) >= 6:
+                        entrez_to_symbol[p[1]] = norm_fn(p[2])
+
+        g2r = defaultdict(set)
+        rsz = defaultdict(int)
         with open(react_path, "r", errors="replace") as f:
             for line in f:
                 p = line.strip().split("\t")
-                if len(p) >= 6 and p[5] == "Homo sapiens":
-                    # Column 0 is an NCBI Gene ID; the pair list is keyed by symbol.
-                    g = entrez_to_symbol.get(p[0].strip())
-                    if g is None:
-                        continue
-                    rid = p[1]
-                    if rid not in g2r[g]:
-                        g2r[g].add(rid); rsz[rid] += 1
+                if len(p) < 6 or p[5] != "Homo sapiens":
+                    continue
+                g = entrez_to_symbol.get(p[0])
+                rid = p[1]
+                if g or not use_ncbi_symbols:
+                    rsz[rid] += 1
+                if g:
+                    g2r[g].add(rid)
+        specific = {rid for rid, size in rsz.items() if 2 <= size <= 250}
         for i, (a, b) in enumerate(split_pairs):
-            ra, rb = g2r.get(a), g2r.get(b)
-            if ra and rb:
-                sh = ra & rb
-                if sh:
-                    out["react_jacc"][i] = len(sh) / len(ra | rb)
-                    out["react_inv_sz"][i] = max(1.0 / math.log2(rsz[r] + 1.0) for r in sh)
+            ra, rb = g2r.get(a, set()) & specific, g2r.get(b, set()) & specific
+            sh = ra & rb
+            if sh:
+                out["react_jacc"][i] = len(sh) / len(ra | rb)
+                out["react_inv_sz"][i] = max(1.0 / math.log2(rsz[r] + 1.0) for r in sh)
 
     return out
 
