@@ -35,7 +35,7 @@ In leave-one-lab-out evaluation on 16 licence-clean labs, pooled k = 5–50 MSE 
 
 On the one-shot human holdout GSE154112, Opal v2 passed all 3 pre-registered criteria. Clean error was 0.9968× the 9-feature baseline and error under 10% corruption was 0.9570×. GSE154112 is now spent. Across it and 5 already-spent holdouts scored retrospectively, Opal v2 had lower error on 5 of 6 clean and 6 of 6 with 10% corruption. It lost on clean GSE343308 (1.0397×) and reached 0.9805× the baseline on the retrospective GSE290153 comparison.
 
-See the [preprint](docs/preprint.md) for the Opal-Bench results and the research decisions. The [model card](docs/model_card.md) records the known losses, four errata, and holdout look counts.
+See the [preprint](docs/preprint.md) for the Opal-Bench results and the research decisions. It is now a LaTeX manuscript in [`paper/`](paper/main.tex), with the built PDF beside it. The [model card](docs/model_card.md) records the known losses, four errata, and holdout look counts.
 
 ## Footprint
 
