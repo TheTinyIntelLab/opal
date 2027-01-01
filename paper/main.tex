@@ -40,12 +40,12 @@ ship under that design. They run on CPU, and the largest weight archive in the r
 few hundred kilobytes.
 
 Opal-Norman Balanced reached mean L2 2.2399 on Panel B of the Ahlmann-Eltze protocol from
-17,332 parameters in a 33,572-byte archive. On the same panel that study quotes 3.4785 for
+17,332 parameters in a 33,572-byte archive. On the same panel the quoted comparison gives 3.4785 for
 Geneformer, 4.0956 for GEARS, 4.2793 for scBERT, 4.2794 for UCE, 4.6159 for scGPT, 4.7216 for
 scFoundation, and 12.2047 for CPA. Those seven figures are quoted from that study rather than
-re-measured here, and they describe pretrained models asked to transfer, while Opal is fitted
-for the assay it is scored on from measured single perturbations. The comparison therefore sets
-task-specific fitting against cold transfer, not small models against large ones.
+re-measured here, and they come from its own separately run evaluation rather than a head-to-head
+on identical observations. Those comparators were themselves adapted to this assay, so the
+contrast is not a fitted model against unfitted ones.
 The few-shot human growth model passed all three registered
 criteria on the one-shot GSE154112 holdout. Yeast CoComplex reached 0.05005 RMSE on held-out
 strain pairs at 245.4 KB. The chemical spline reached 8.912, 8.531, and 9.612 RMSE on three
@@ -68,8 +68,8 @@ few-shot calibration $\cdot$ dose response $\cdot$ small models $\cdot$ reproduc
 \section{Introduction}
 \label{sec:intro}
 
-A 33,572-byte model beat the numbers Ahlmann-Eltze et al.\ report for Geneformer, GEARS, scGPT,
-scBERT, UCE, scFoundation, and CPA on Panel B of their expression protocol. It did so by refusing to learn
+A 33,572-byte model beat all seven learned comparators in the Ahlmann-Eltze Panel B
+comparison. It did so by refusing to learn
 most of the problem. The measured single-gene effects already imply an additive prediction for
 the pair, and that prediction is close. What Opal-Norman fits is the part the additive
 prediction gets wrong, and it fits it under enough regularisation that the fit cannot run away
