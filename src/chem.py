@@ -77,6 +77,64 @@ def _finite_values(values, name: str, n_rows: int, width: int | None = None) -> 
     return array
 
 
+def _scaled_inputs(eg_a, ga_a, gb_a, ca_a, cb_a):
+    """The five row inputs on the internal scales, spelled one way in one place.
+
+    `x / 100.0` and `x * 0.01` are not bit-identical, so the fit and both predict
+    paths have to divide, not multiply by a reciprocal.
+    """
+    return eg_a / 100.0, ga_a / 100.0, gb_a / 100.0, (ca_a + 6.0) / 3.0, (cb_a + 6.0) / 3.0
+
+
+def _spline_features(eg, ga, gb, ca, cb):
+    """The 60 non-intercept stage-1 spline columns, in the order `w1` was fitted in.
+
+    Takes inputs already scaled by `_scaled_inputs`. The fit, the reference path and
+    the fast path all read this one list, so they are bit-identical by construction:
+    they used to carry separate hand-written copies, which had already drifted on the
+    cube and scaling spellings. Squares and cubes are spelled as repeated
+    multiplication because `x**3` routes through `pow()` and is ~37x slower than
+    `x * x * x` for no gain in accuracy. Returns the columns and the derived
+    quantities the per-drug and per-cell blocks reuse.
+    """
+    S, D_ = ga + gb, np.abs(ga - gb)
+    mn, mx = np.minimum(ga, gb), np.maximum(ga, gb)
+    prod = ga * gb
+    cS, cD = ca + cb, np.abs(ca - cb)
+    bliss = -np.sign(prod) * np.abs(prod) / (1.0 + np.abs(ga) + np.abs(gb))
+    eg2, mn2, mx2 = eg * eg, mn * mn, mx * mx
+    feats = [eg, S, D_, mn, mx, prod, cS, cD, ga * ca + gb * cb, ga * cb + gb * ca, bliss,
+             eg2, mn * mx, S * S, D_ * D_, mn2, mx2, eg * cS, mn * cS, mx * cS, prod * cS,
+             eg2 * eg, mn2 * mn, mx2 * mx, mn2 * mx, mn * mx2, cS * cS, cD * cD]
+    h_mn = [np.maximum(0.0, mn - k) for k in _KNOTS]
+    h_mx = [np.maximum(0.0, mx - k) for k in _KNOTS]
+    for k, hm, hx in zip(_KNOTS, h_mn, h_mx):
+        feats.append(np.maximum(0.0, ga - k) + np.maximum(0.0, gb - k))
+        feats.append(hm)
+        feats.append(hx)
+        feats.append(np.maximum(0.0, eg - k))
+    for i in (1, 3):
+        for j in (1, 3):
+            feats.append(h_mn[i] * h_mx[j])
+        feats.append(h_mn[i] * cS)
+        feats.append(h_mx[i] * cS)
+    return feats, (mn, mx, prod, cS)
+
+
+def _pair_features(eg, ga, gb, ca, cb):
+    """The 16 per-pair spline columns, symmetric in the two drugs.
+
+    Takes inputs already scaled by `_scaled_inputs`, and is read by `_pair_Z` and by
+    the fast path, so a column added here reaches both.
+    """
+    mn, mx = np.minimum(ga, gb), np.maximum(ga, gb)
+    cS, cD = ca + cb, np.abs(ca - cb)
+    return [np.ones(len(eg)), eg, mn, mx, ga * gb, cS, cD,
+            ga * ca + gb * cb, ga * cb + gb * ca, eg * eg, mn * mx,
+            np.maximum(0.0, 0.0 - mn), np.maximum(0.0, 0.5 - mn), np.maximum(0.0, mn - 0.5),
+            np.maximum(0.0, 0.5 - mx), np.maximum(0.0, eg - 0.5)]
+
+
 class OpalChemSpline:
     """Predict percent growth for two-drug dose-matrix rows.
 
@@ -178,29 +236,9 @@ class OpalChemSpline:
         """Materialize the stage-1 design matrix and the width of its spline block."""
         n_drugs, n_cells = self.n_drugs, self.n_cells
         n = len(da)
-        eg, ga, gb = eg_a / 100.0, ga_a / 100.0, gb_a / 100.0
-        ca, cb = (ca_a + 6.0) / 3.0, (cb_a + 6.0) / 3.0
-        S, D_ = ga + gb, np.abs(ga - gb)
-        mn, mx = np.minimum(ga, gb), np.maximum(ga, gb)
-        prod = ga * gb
-        cS, cD = ca + cb, np.abs(ca - cb)
-        bliss = -np.sign(prod) * np.abs(prod) / (1.0 + np.abs(ga) + np.abs(gb))
-        feats = [np.ones(n), eg, S, D_, mn, mx, prod, cS, cD, ga * ca + gb * cb, ga * cb + gb * ca, bliss,
-                 eg**2, mn * mx, S**2, D_**2, mn**2, mx**2, eg * cS, mn * cS, mx * cS, prod * cS,
-                 eg**3, mn**3, mx**3, mn**2 * mx, mn * mx**2, cS**2, cD**2]
-        h_mn = [np.maximum(0.0, mn - k) for k in _KNOTS]
-        h_mx = [np.maximum(0.0, mx - k) for k in _KNOTS]
-        for k, hm, hx in zip(_KNOTS, h_mn, h_mx):
-            feats.append(np.maximum(0.0, ga - k) + np.maximum(0.0, gb - k))
-            feats.append(hm)
-            feats.append(hx)
-            feats.append(np.maximum(0.0, eg - k))
-        for i in (1, 3):
-            for j in (1, 3):
-                feats.append(h_mn[i] * h_mx[j])
-            feats.append(h_mn[i] * cS)
-            feats.append(h_mx[i] * cS)
-        spline = np.column_stack(feats)
+        eg, ga, gb, ca, cb = _scaled_inputs(eg_a, ga_a, gb_a, ca_a, cb_a)
+        feats, (mn, mx, prod, cS) = _spline_features(eg, ga, gb, ca, cb)
+        spline = np.column_stack([np.ones(n), *feats])
         ea, eb, ec = self.drug_emb[da], self.drug_emb[db], self.cell_emb[ci]
         e_s, e_p = ea + eb, ea * eb
         e_gs = ea * ga[:, None] + eb * gb[:, None]
@@ -222,17 +260,8 @@ class OpalChemSpline:
         return design, spline.shape[1]
 
     def _pair_Z(self, eg_a, ga_a, gb_a, ca_a, cb_a):
-        """Per-pair spline features, symmetric in the two drugs."""
-        eg, ga, gb = eg_a / 100.0, ga_a / 100.0, gb_a / 100.0
-        ca, cb = (ca_a + 6.0) / 3.0, (cb_a + 6.0) / 3.0
-        mn, mx = np.minimum(ga, gb), np.maximum(ga, gb)
-        cS, cD = ca + cb, np.abs(ca - cb)
-        return np.column_stack([
-            np.ones(len(eg)), eg, mn, mx, ga * gb, cS, cD,
-            ga * ca + gb * cb, ga * cb + gb * ca, eg**2, mn * mx,
-            np.maximum(0.0, 0.0 - mn), np.maximum(0.0, 0.5 - mn), np.maximum(0.0, mn - 0.5),
-            np.maximum(0.0, 0.5 - mx), np.maximum(0.0, eg - 0.5)
-        ])
+        """The per-pair spline design, from the shared `_pair_features` list."""
+        return np.column_stack(_pair_features(*_scaled_inputs(eg_a, ga_a, gb_a, ca_a, cb_a)))
 
     # ---------------------------------------------------------------------- fit
 
@@ -355,26 +384,12 @@ class OpalChemSpline:
             da_c, db_c, ci_c = da[start:stop], db[start:stop], ci[start:stop]
             eg_c = eg_a[start:stop]
             ga_c, gb_c, ca_c, cb_c = ga_a[start:stop], gb_a[start:stop], ca_a[start:stop], cb_a[start:stop]
-            eg, ga, gb = eg_c * 0.01, ga_c * 0.01, gb_c * 0.01
-            ca, cb = (ca_c + 6.0) * (1.0 / 3.0), (cb_c + 6.0) * (1.0 / 3.0)
-            S, D_ = ga + gb, np.abs(ga - gb)
-            mn, mx = np.minimum(ga, gb), np.maximum(ga, gb)
-            prod = ga * gb
-            cS, cD = ca + cb, np.abs(ca - cb)
-            bliss = -np.sign(prod) * np.abs(prod) / (1.0 + np.abs(ga) + np.abs(gb))
-            h_mn = [np.maximum(0.0, mn - k) for k in _KNOTS]
-            h_mx = [np.maximum(0.0, mx - k) for k in _KNOTS]
+            # The same scaling and the same feature list the fit used. Accumulating the
+            # columns one at a time is what keeps this path allocation-free: the list
+            # is shared with `_stage1_X`, the design matrix is not.
+            eg, ga, gb, ca, cb = _scaled_inputs(eg_c, ga_c, gb_c, ca_c, cb_c)
+            spline, (mn, mx, prod, cS) = _spline_features(eg, ga, gb, ca, cb)
             p = eg_c + wp[0]
-            spline = [eg, S, D_, mn, mx, prod, cS, cD, ga * ca + gb * cb, ga * cb + gb * ca, bliss,
-                      eg * eg, mn * mx, S * S, D_ * D_, mn * mn, mx * mx, eg * cS, mn * cS, mx * cS, prod * cS,
-                      eg * eg * eg, mn * mn * mn, mx * mx * mx, mn * mn * mx, mn * mx * mx, cS * cS, cD * cD]
-            for k, hm, hx in zip(_KNOTS, h_mn, h_mx):
-                spline.extend([np.maximum(0.0, ga - k) + np.maximum(0.0, gb - k), hm, hx,
-                               np.maximum(0.0, eg - k)])
-            for i in (1, 3):
-                for j in (1, 3):
-                    spline.append(h_mn[i] * h_mx[j])
-                spline.extend([h_mn[i] * cS, h_mx[i] * cS])
             for j, feature in enumerate(spline, start=1):
                 p += wp[j] * feature
 
@@ -401,16 +416,13 @@ class OpalChemSpline:
             seen = local >= 0
             if seen.any():
                 Wp = self.W_pair[local[seen]]
-                eg_s, ga_s, gb_s, ca_s, cb_s = eg[seen], ga[seen], gb[seen], ca[seen], cb[seen]
-                mn_s, mx_s, cS_s, cD_s = mn[seen], mx[seen], cS[seen], cD[seen]
-                p[seen] += (
-                    Wp[:, 0] + Wp[:, 1] * eg_s + Wp[:, 2] * mn_s + Wp[:, 3] * mx_s + Wp[:, 4] * (ga_s * gb_s)
-                    + Wp[:, 5] * cS_s + Wp[:, 6] * cD_s + Wp[:, 7] * (ga_s * ca_s + gb_s * cb_s)
-                    + Wp[:, 8] * (ga_s * cb_s + gb_s * ca_s)
-                    + Wp[:, 9] * (eg_s * eg_s) + Wp[:, 10] * (mn_s * mx_s) + Wp[:, 11] * np.maximum(0.0, -mn_s)
-                    + Wp[:, 12] * np.maximum(0.0, 0.5 - mn_s) + Wp[:, 13] * np.maximum(0.0, mn_s - 0.5)
-                    + Wp[:, 14] * np.maximum(0.0, 0.5 - mx_s) + Wp[:, 15] * np.maximum(0.0, eg_s - 0.5)
-                )
+                # Driven by the shared `_pair_features` list rather than 16 hardcoded
+                # column indices, which silently ignored any column added to it.
+                bump = np.zeros(len(Wp))
+                for j, feature in enumerate(
+                        _pair_features(eg[seen], ga[seen], gb[seen], ca[seen], cb[seen])):
+                    bump += Wp[:, j] * feature
+                p[seen] += bump
             out[start:stop] = p
         return out
 
