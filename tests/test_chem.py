@@ -254,10 +254,16 @@ def test_the_receipts_record_the_published_numbers():
 @pytest.mark.parametrize("kind", ["sdist", "wheel"])
 def test_the_packages_carry_the_chemical_track(tmp_path, kind):
     pytest.importorskip("build")
+    # The build runs without isolation so it needs no network; that needs the
+    # backend in this interpreter, and Python 3.12 no longer bundles setuptools.
+    pytest.importorskip("setuptools")
     if (ROOT / "PKG-INFO").is_file():
         pytest.skip("already built from a source distribution")
-    subprocess.run([sys.executable, "-m", "build", f"--{kind}", "--no-isolation", "--outdir", str(tmp_path)],
-                   cwd=ROOT, check=True, capture_output=True)
+    built = subprocess.run(
+        [sys.executable, "-m", "build", f"--{kind}", "--no-isolation", "--outdir", str(tmp_path)],
+        cwd=ROOT, capture_output=True, text=True)
+    if built.returncode:
+        pytest.fail(f"building the {kind} failed:\n{built.stdout[-2000:]}\n{built.stderr[-2000:]}")
     if kind == "wheel":
         package = next(tmp_path.glob("*.whl"))
         with zipfile.ZipFile(package) as archive:
