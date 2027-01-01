@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Exercise the Opal v2 default and 9-feature baseline with NumPy, pandas and synthetic screens.
 
 The 84-feature, seven-member default must match the frozen reference predictions to 1e-8.
@@ -90,7 +91,7 @@ def test_robust_without_tukey():
     print("no-Tukey checks PASS", dict(robust_mse=round(float(tm), 4), classic_mse=round(float(tc), 4)))
 
 def test_robust_with_tukey():
-    assert BUILD_ID == "2.0.0" and TUKEY_C == 4.685
+    assert TUKEY_C == 4.685
     WJ = json.load(open(W))
     REF22 = os.path.join(HERE, "tests", "fixtures", "reference_robust_calibration.py")    # frozen no-Tukey reference implementation (sha256 next to it; its class keeps an older name)
     spec = importlib.util.spec_from_file_location("fs22", REF22); fs22 = importlib.util.module_from_spec(spec); spec.loader.exec_module(fs22)

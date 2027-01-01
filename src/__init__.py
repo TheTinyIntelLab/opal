@@ -6,7 +6,7 @@ zeroshot_atlas / bench_adapter (the rejected zero-shot candidate, kept as a publ
 The separate Norman and growth v3 research models are in opal.norman_v3 and opal.growth_v3."""
 import os as _os
 
-BUILD_ID = "2.0.0"   # package version of Opal v2 (PEP 440 needs digits); the distribution version
+BUILD_ID = "2.1.0.dev0"
 __version__ = BUILD_ID
 # Model files sit inside the package, in a checkout (src/) as in an installed wheel (opal/).
 _HERE = _os.path.dirname(_os.path.abspath(__file__))
