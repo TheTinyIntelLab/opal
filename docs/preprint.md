@@ -4,9 +4,13 @@
 
 27 December 2026
 
-The [Opal v2.0.0 release](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0) provides the Python wheel with frozen weights, the source archive, the DepMap cache and file hashes. The [tagged checkout](https://github.com/TheTinyIntelLab/opal/tree/v2.0.0) contains the CPU example. The [replication report](replication/REPLICATION.md) records which results were reproduced locally.
+The [Opal v2.0.0 release](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0) provides the Python wheel with frozen weights, the source archive, the DepMap cache and file hashes. It is the single release and carries all five models described here; an earlier v2.0.0 tag shipped only the few-shot growth model of sections 2 through 8. The [tagged checkout](https://github.com/TheTinyIntelLab/opal/tree/v2.0.0) contains the CPU example. The [replication report](replication/REPLICATION.md) records which results were reproduced locally.
 
 ## Abstract
+
+Opal v2 is a set of five small, CPU-only models for combinatorial perturbation in biology, each pre-registered before sealed scoring and each published with its failures. Sections 2 through 8 describe the few-shot growth model. [Section 9](#9-the-research-tracks) describes the other four: `Opal-Norman` for the expression response of a CRISPRa gene pair, `Opal-EmeraldBay` for a compound pair, `Opal-Growth` for digenic yeast SGA fitness, and `Opal-Chem` for a two-drug dose-matrix row. The largest carries about 82,000 parameters and the smallest about 12,500; `Opal-Chem` predicts 72,500 rows in 39 ms from a 25.4 KB checkpoint, beating RandomForest and HistGradientBoosting at roughly 1/140th and 1/14th of their size. Four of the five ship fitted weights whose digests are verified on every release check.
+
+Three of the four tracks carry a rejected gate, and the rejections are reported beside the promotions: `Opal-Norman` is rejected on PerturBench at a cosine logFC of 0.8608 against a locked 0.8611; `Opal-Growth`'s human-to-yeast transfer is rejected at `0.06292385749939415` against a `0.06292` limit, which the rounded value would have passed; and two larger `Opal-Chem` variants win two of three pre-registered splits and are rejected because the gate required all three. No threshold was changed after scoring. [Section 10](#10-reproducibility-engineering) records three reproducibility defects found in this repository and what was measured before and after each fix, including a training-row-order dependence in the growth fit that moved predictions by about 6% and is now 5.6e-16.
 
 Opal v2 predicts combinatorial gene-pair growth from single-gene scores and a small number of target-screen measurements. The default weights were fitted on 16 licence-clean labs. The model uses a 7-member tree ensemble and calibrates its predictions against the measured pairs. A zero-shot MID rule applies a bounded epistasis correction only on left-skewed depletion screens.
 
@@ -314,7 +318,70 @@ An independent reimplementation reproduced the aggregate scores within `2.8e-16`
 
 **Decision.** Keep the scale-invariant research comparator. The correction missed the 5% clean improvement required on each panel. Error on previously seen pairs rose 0.93%, and the pair-purged error ratio on fresh draws was 0.980012 against a ceiling of 0.98. The forest added 0.79–1.28 MiB, and median time per draw rose from 0.417 to 0.484 ms. [Aggregate replay](research/residual_correction_replay.json) · [Frozen gate decisions](research/residual_correction_gates.json)
 
-## 9. Reproduction and licence
+## 9. The research tracks
+
+Opal v2 covers five models. Sections 2 through 8 describe the few-shot growth model, which was the only model in the first v2.0.0 tag. This section records the other four. Each was pre-registered before any sealed scoring, each lock is a SHA-256 digest stored beside the preregistration and re-checked by `tools/check_release.py`, and each track publishes its rejected variants beside its promoted one. None of these four is averaged with another, and chemical combinations is an external benchmark that is never averaged into an Opal-Bench score at all.
+
+The research box recorded every sealed figure below. They were not re-run in this repository; what was re-run here is stated in the [replication report](replication/REPLICATION.md) and in section 10.
+
+### 9.1 `Opal-Norman` — expression response of a CRISPRa gene pair
+
+The track predicts population-mean log2 expression change for a gene pair in K562 CRISPRa, from measured singles and optionally a few measured pairs. `Opal-Norman` is promoted on two benchmarks and **rejected on a third**.
+
+On the sealed Opal-Bench `norman-expression` confirmation it scored **149.392** against the incumbent's 147.649, with DE20 **163.331** against 159.490, and it beat that incumbent at every few-shot budget (`k = 0, 5, 10, 20, 50`) using **20,072 parameters / 37.8 KB gzip** against 20,816 / 39.0 KB. On Ahlmann-Eltze (*Nature Methods*, 2025) mean L2 was **2.2399** against 2.2635 for the incumbent and 2.8759 for additive, a **0.7789×** ratio to additive, with rDelta 0.9026, GI residual r 0.6264 and top-1% GI AUC 0.8801. The paired Wilcoxon test gave **p = 2.46e-4** over 302 pairs at a 57.9% win rate. That fit used 17,332 parameters / 32.8 KB gzip and took 0.291 s. For scale, the seven foundation-model results in the same comparison had L2 between 3.48 and 12.20 and required 32–70 GB of GPU memory.
+
+**PerturBench rejected it.** Cosine logFC was `0.8608` against a locked `> 0.8611` gate, with a CosRank regression (`0.0136` against `0.0117`, additive `0.0058`). It improved RMSE, RMSERank, PearsonDelta over all genes and over 20 DE genes, and CentAcc, and it is still recorded as a rejection, because the gate was written down first.
+
+Two further variants are rejects. `Opal-Norman-Small` **failed Bench A** on a `2.95e-10` pair-symmetry residual against a `< 1e-12` gate, and missed Bench B significance at `p = 0.191`. `Opal-Norman-RankCal` is a **reject rank-fix** on the locked `cosine_logfc_rank < 0.0058` gate, scoring `0.0110` on the RandomState confirmation and `0.0112` in the `default_rng` audit. Seven further hypotheses (H4, H5, H6, H9, H11, H12 and the H7d graph-diffusion variant) are recorded as negatives, and a dev-regime erratum is published in the [research record](norman/RESEARCH_RECORD.md).
+
+### 9.2 `Opal-EmeraldBay` — expression response of a compound pair
+
+The track predicts population-mean expression change for a two-compound combination over 1,024 Ensembl genes, relative to a matched vehicle control. `Opal-EmeraldBay` passed **all four** pre-registered gates on the 12 sealed cell lines and is the only one of these four tracks with no rejected gate.
+
+Its sealed Opal-Bench `emeraldbay-chem` score is **458.64** (#1 of 13), against **208.31** for ZERO and **361.88** for a CPA-style baseline, both measured against the weak ADD anchor. Development cross-validation scored 430.63, and a secondary 2,048-gene sealed check scored 411.38. The shipped export carries 70,140 parameters; the complete fitted footprint counts 82,105. The [model card](emeraldbay/MODEL_CARD.md) records the gates and the [research record](emeraldbay/RESEARCH_RECORD.md) the run.
+
+### 9.3 `Opal-Growth` — fitness of a digenic yeast SGA pair
+
+The track predicts pair fitness on the original assay scale for a digenic yeast SGA pair, from the two single-mutant fitness values. On sealed five-fold Kuzmin SGA (Kuzmin et al., *Science*, 2018), protocol G2-A with zero external data, `Opal-Growth` reached **0.05005 ± 0.00051** RMSE with GI r = **0.6019**. On protocol G2-B, cold-start on unseen queries with MIT STRING v9.1 priors, `Opal-Growth-ColdStart-PPI` reached **0.05949**. A strict ORF-overlap audit re-scored G2-B on the 219 query ORFs with zero presence in the array library, where it reached RMSE **0.05300**, GI r 0.2366, AUROC 0.7814 and AUPR 0.1331, against an earlier ceiling of 0.0906 / 0.6931 / 0.0531.
+
+**The G1 human-to-yeast transfer is rejected.** Its unrounded `k = 0` figure was `0.06292385749939415` against a `0.06292` limit. The rounded value would have passed; the locked rule is applied as written, and the rejection stands.
+
+The promoted model also **loses under stress**. At synthetic label noise σ = 0.05 and σ = 0.10, and with only 10% of the training data, its RMSE against `Opal-Growth-Aniso-r32` was **0.05906 vs 0.05687**, **0.08849 vs 0.06969** and **0.06374 vs 0.06311**. Adaptive Marchenko–Pastur λ scaling remains future work. Four further development negatives are recorded: heteroscedastic `sd`-EM weighting, full row and column variance normalization, G2-B PSD PPR-KRR, and sick-mutant activity scaling.
+
+This is the one track that ships without a fitted checkpoint, because the Kuzmin screen is not redistributed here. The implementation fits in seconds on a CPU from a local copy of the screen.
+
+### 9.4 `Opal-Chem` — percent growth of a two-drug dose-matrix row
+
+The track predicts percent growth for a `(drug A, drug B, cell line, log10 conc A, log10 conc B)` row as a correction to the assay's own `EXPECTEDGROWTH` reference, on the external NCI-ALMANAC / comboFM benchmark of 362,754 rows over 50 FDA drugs, 617 pairs and 60 cell lines. `Opal-Chem` met every pre-registered gate on all three splits.
+
+| Split | `Opal-Chem` | `Opal-Chem-Surface-Lite` | `Opal-Chem-Surface` | HistGBDT | RandomForest |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Scenario B Primary | **8.912 ± 0.467** | 8.923 ± 0.485, **fail** | 8.920 ± 0.483, **fail** | 8.932 | 9.221 |
+| Scenario B Balanced | 8.531 ± 0.087 | **8.214 ± 0.081**, pass | **8.132 ± 0.086**, pass | 8.677 | 9.102 |
+| Scenario C, unseen pair | 9.612 ± 0.537 | **9.296 ± 0.548**, pass | **9.235 ± 0.548**, pass | 9.683 | 9.839 |
+| Gzip, Balanced | 25.3 KB | 66.8 KB | 145.6 KB | 351.0 KB | 4.16 MB |
+
+The promoted model carries 12,527 parameters at 25.3–25.4 KB gzipped, and 10,559 at 21.8 KB on Scenario C, where fewer training pairs mean fewer per-pair splines. A zero-allocation fast path reproduces the reference path to `1.71e-13`–`1.85e-13` over all 362,754 rows, so every RMSE above is the reference model's as well, and pair symmetry is `2.8e-14`. The fast path predicts 72,500 rows in 50.1 / 53.2 / 39.2 ms on Windows against the reference path's 570.9 / 543.4 / 536.0 ms, and in 39.9 / 39.5 / 30.5 ms on Linux against 591.6 / 639.3 / 620.5 ms: **10.2×–20.3×**. That is faster than RandomForest (59.4 ms, 4.16 MB) and HistGradientBoosting (122.3 ms, 351 KB) at roughly 1/140th and 1/14th of their size.
+
+**Two larger variants are rejects.** `Opal-Chem-Surface-Lite` and `Opal-Chem-Surface` each won Scenario B Balanced and Scenario C by a clear margin on 5 of 5 folds, and each failed Scenario B Primary. The gate required all three splits, so both are rejected. **No threshold was moved after seeing these numbers.**
+
+The cause is diagnosable rather than mysterious. The split key is `mat_id = pair_id * 60 + cell`, so grouped five-fold cross-validation on it starves 12 cell lines per fold: 82.4%–82.9% of test rows land in cells with fewer than 2,000 training rows, 7.4%–19.4% of test rows carry a drug-cell pairing unseen in training, and the median drug-cell training count is 15 against about 200 on Balanced. The extra surface capacity overfits there, and fitting the drug-cell surface inside block-coordinate descent lets it absorb main effects the starved cells then lack. A lean-cell-block remedy moved an inner-development Primary mimic from `8.4720` to `8.3613` while Balanced and Scenario C held; it is **development-only and was deliberately not sealed**, and is labelled as such everywhere it appears.
+
+The release ships this track's weights. The checkpoint in [`release-assets/chem/`](../release-assets/chem/) is fitted on all 362,754 rows, so it is the released predictor rather than an evaluation artefact: the RMSE figures above come from the cross-validated splits, which hold out rows this fit has seen. It reproduces the published footprint exactly, at 12,527 parameters and 25,989 gzipped bytes, with the fast path 1.99e-13 from the reference path and an in-sample RMSE of 8.251.
+
+## 10. Reproducibility engineering
+
+A model is only reproducible if the same inputs give the same answer on another machine, and three defects in this repository failed that standard. Each was measured before and after the change.
+
+**Training row order changed the growth fit.** `OpalGrowthCoComplex.fit` stored stage-1 residuals with `R_raw[query, array] = res`. NumPy fancy-index assignment keeps the last write, so when two training rows described the same `(query, array)` cell, the surviving residual was whichever row came last. Permuting the training rows then moved predictions by `6.9e-2` to `7.4e-2` against a fitness scale of about 1.15, roughly **6%**. Repeated cells are now averaged, which is what the surrounding arithmetic already assumed, since the row and column scaling divides by a count of distinct observed cells. Accumulation runs in a canonical order so the sums do not vary in their last bits either. The row-order shift is now `5.6e-16`, the same floating-point noise as duplicate-free input. A screen with one measurement per cell, the documented input contract, is unaffected.
+
+**The pre-registered seed audit does not test what it appears to test.** The chemical preregistration asks for a cross-process check under `PYTHONHASHSEED=0` against `999`. That check passes, but none of these models iterate an unordered container, so the seed has nothing to perturb; it passes for that reason rather than by chance. The variable that does move the bytes is the BLAS thread count. The same fit under `OMP_NUM_THREADS=1` and `OMP_NUM_THREADS=4` produces different stage-1 weights and a different prediction SHA-256, because a threaded matrix product sums its partial results in whatever order the threads finish. **Bit-exactness in this repository is conditional on a fixed thread count, not absolute.** The locked preregistration stands as sealed; this is recorded as what its wording covers, and the reproduction instructions now pin the thread count.
+
+**LAPACK sign and tie conventions leaked into stored weights.** An eigenvector may come back as `v` or `-v`, and a singular pair as `(u, v)` or `(-u, -v)`; both are correct and which one appears depends on the build. Predictions are unaffected, because the coefficients fitted on top absorb the flip, but the stored embeddings are not, so two machines could export weights that differ only in sign and fail a byte comparison. Equal-magnitude eigenvalues and tied selection scores had the same problem through unstable sorting. Sorting is now stable at five sites, and the chemical model pins the sign of each column's largest-magnitude entry. Pinning was verified to be free: predictions and the reference path come out bit-identical, the parameter count is unchanged, and the gzipped archive moves by at most 3 bytes across 9 KB to 173 KB of weights. The Norman and growth checkpoints are deliberately **not** re-signed, because their recorded SHA-256 digests are published and their loader already aligns signs to the frozen coefficients.
+
+One honest caveat on the chemical track's own audit. The Windows machine went offline mid-run, so the cross-process check finished on the Linux box. The promoted model received the full audit the preregistration asks for, with a **0.0** maximum fold RMSE difference across all three splits and all 15 folds. The two rejected models were checked on fold 0 only, where they gave 6 of 6 identical raw `float64` prediction-vector hashes, so for them that mandatory audit is recorded as **partial rather than a full pass**. Their rejection rests on the sealed RMSE gates, not on this audit. Windows and Linux RMSE figures that were collected agreed to three or more decimal places on every checked fold.
+
+## 11. Reproduction and licence
 
 Code and weights are marked [GPL-3.0-only](../LICENSE). The [third-party notices](../THIRD_PARTY_NOTICES.md) record the data terms. The [default trainer](../tools/train_c8.py) and [feature builder](../tools/build_c8_features.py) are in the checkout. The training cache and research feature tables are outside this checkout. The [replication record](replication/REPLICATION.md) describes the checks available here.
 

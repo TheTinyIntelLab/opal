@@ -4,6 +4,23 @@ Opal v2 · package version 2.0.0 · GPL-3.0-only code and weights.
 
 Opal v2 predicts double-knockout growth in a new cell line. You give it single-gene growth scores for every gene pair, plus about 20 measured pairs from that line. It predicts the other pairs, with nominal 90% intervals and a strong-negative rank score.
 
+Opal v2 covers five models across four research tracks. The first v2.0.0 tag shipped only the few-shot growth model below; this release supersedes it with the complete set, under the same version. There is no separate development package and no 2.1 line.
+
+| Model | Headline result | Fitted weights |
+| --- | --- | --- |
+| Few-shot growth | Opal-Bench `growth` **157.446**, default weights 193.9 KiB gzip | `src/weights/default.json` |
+| [`Opal-Norman`](docs/norman/MODEL_CARD.md) | sealed **149.392** against the incumbent's 147.649, 20,072 parameters / 37.8 KB gzip | [`release-assets/norman/`](release-assets/norman/) |
+| [`Opal-EmeraldBay`](docs/emeraldbay/MODEL_CARD.md) | Opal-Bench `emeraldbay-chem` **458.637** (#1/13), all four gates passed | [`release-assets/emeraldbay/`](release-assets/emeraldbay/) |
+| [`Opal-Chem`](docs/chem/MODEL_CARD.md) | **8.912 / 8.531 / 9.612** RMSE on three pre-registered NCI-ALMANAC splits, 12,527 parameters / 25.4 KB gzip | [`release-assets/chem/`](release-assets/chem/) |
+| [`Opal-Growth`](docs/growth/MODEL_CARD.md) | **0.05005 ± 0.00051** RMSE on sealed five-fold Kuzmin SGA | code only, see below |
+
+Every track publishes its rejected variants and failed gates in full: `Opal-Norman` is rejected on PerturBench, `Opal-Growth`'s G1 transfer is rejected on the unrounded gate, and two larger `Opal-Chem` variants are rejects under the all-three-splits gate. Each model card and research record carries the complete ledger.
+
+`Opal-Growth` ships as code without a checkpoint because the Kuzmin SGA screen is not redistributed here. Fit it on your own copy with `opal.growth.OpalGrowthCoComplex`. The other four ship fitted weights whose SHA-256 digests are verified by [`tools/check_release.py`](tools/check_release.py) on every run. Rebuild the chemical checkpoint from your own NCI-ALMANAC cache with [`tools/chem/build_release.py`](tools/chem/build_release.py); set `OMP_NUM_THREADS=1` to reproduce the recorded digest.
+
+### The few-shot growth model
+
+
 The default weights are a 7-member tree ensemble (3 LightGBM L2, 2 histogram gradient boosting, 2 LightGBM Extra Trees) with pure NumPy tree evaluation. The per-line calibrator averages 9 Bayesian model blocks with different degrees of freedom over a bounded 5 × 8 prior-scale and noise grid. It uses 2 Huber steps, 1 Tukey step and a gene-propensity term with κ = 3.
 
 The default weights use 84 features. Opal builds 17 from single-gene scores, the bundled pair priors and the DepMap cache, and zero-fills missing optional inputs. [The open-priors builder](tools/build_open_priors.py) computes 12 optional inputs. [The full feature builder](tools/build_c8_features.py) writes all 67 optional columns and implements 62 from user-downloaded sources. The yeast interaction and four UniProt annotation columns stay at zero, so the builder alone cannot reproduce the full tier. The [three-tier ablation](docs/preprint.md#feature-availability-ablation) reports the research box's scores at each level of feature coverage.

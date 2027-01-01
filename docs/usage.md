@@ -249,6 +249,40 @@ From the public pre-fix table (`bench_pairs.csv.gz`, sha256 `2328c2ef…017d0c`)
 
 Code and weights are GPL-3.0-only; see the [third-party notices](../THIRD_PARTY_NOTICES.md#licence-status).
 
+## Use the research track models
+
+Four of the five models ship fitted weights under [`release-assets/`](../release-assets/), which the release archives do not carry: download them from the release page or take them from a checkout. `tools/check_release.py` verifies every digest on each run.
+
+```python
+from opal.chem import OpalChemSpline, load_weights_export
+
+# 50 drugs and 60 cell lines, the vocabulary the checkpoint was fitted for.
+model = OpalChemSpline(50, 60)
+model.load_state_dict(load_weights_export("release-assets/chem/opal_v2_chem_weights.npz"))
+
+# pairs: (n, 2) drug indices · cells: (n,) · singles, doses: (n, 2) · expected: (n,)
+percent_growth = model.predict(pairs, cells, singles, doses, expected)
+```
+
+`release-assets/chem/manifest.json` records what the checkpoint was fitted on, its hyperparameters and its footprint. The checkpoint is fitted on every row of the benchmark, so it is the released predictor rather than an evaluation artefact: the RMSE figures on the [model card](chem/MODEL_CARD.md) come from the pre-registered cross-validated splits, which hold out rows this fit has seen. To rebuild it from your own NCI-ALMANAC cache, which is not redistributed here:
+
+```bash
+OMP_NUM_THREADS=1 python tools/chem/build_release.py --cache /path/to/nci_almanac_top50_617.npz
+```
+
+Pin the thread count, or the fitted weights differ in their last bits and the digest will not match. `Opal-Norman` and `Opal-EmeraldBay` load through `opal.emeraldbay.load_weights_export` and the loaders described on their model cards ([Norman](norman/MODEL_CARD.md), [EmeraldBay](emeraldbay/MODEL_CARD.md)).
+
+`Opal-Growth` ships without a checkpoint, because the Kuzmin SGA screen is not redistributed here. Fit it on your own copy:
+
+```python
+from opal.growth import OpalGrowthCoComplex
+
+model = OpalGrowthCoComplex(n_query, n_array).fit(pairs, singles, outcomes)
+predicted_fitness = model.predict(pairs, singles)
+```
+
+Supply one measurement per `(query, array)` cell. Repeated cells are averaged, so the fit does not depend on the order the rows arrive in.
+
 ## Prepare a release
 
 Run this from a clean checkout, with a new output directory:

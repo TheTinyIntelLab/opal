@@ -25,6 +25,15 @@
 
 Every research track carries its own locked preregistration, sealed confirmation receipts and published negatives. Only the repository carries a version: no module, directory, class or function name does.
 
+| Model | What it predicts | Ships fitted weights |
+| --- | --- | --- |
+| Few-shot growth (`opal.fewshot`) | double-knockout growth in a new cell line from single-gene scores and about 20 measured pairs | yes, `src/weights/default.json` |
+| `Opal-Norman` (`opal.norman`) | population-mean log2 expression change for a CRISPRa gene pair | yes, [`release-assets/norman/`](release-assets/norman/) |
+| `Opal-EmeraldBay` (`opal.emeraldbay`) | population-mean expression change for a two-compound combination | yes, [`release-assets/emeraldbay/`](release-assets/emeraldbay/) |
+| `Opal-Chem` (`opal.chem`) | percent growth for a two-drug dose-matrix row | yes, [`release-assets/chem/`](release-assets/chem/) |
+| `Opal-Growth` (`opal.growth`) | pair fitness on the original assay scale for a digenic yeast SGA pair | no, code only: the Kuzmin screen is not redistributed, so fit it yourself |
+
+
 | Research track | Promoted | Honest negatives, published in full |
 | --- | --- | --- |
 | **Norman expression** (`opal.norman`) | `Opal-Norman`, sealed **149.392** against the incumbent's 147.649, at 20,072 parameters / 37.8 KB gzip; Ahlmann-Eltze mean L2 **2.2399** (paired Wilcoxon `p = 2.46e-4`). [Model card](docs/norman/MODEL_CARD.md) | **PerturBench rejected `Opal-Norman`** on the cosine gate (0.8608 against 0.8611) with a CosRank regression (0.0136 against 0.0117, additive 0.0058). `Opal-Norman-RankCal` rejected. `Opal-Norman-Small` failed Bench A on a 2.95e-10 symmetry residual and missed Bench B significance (`p = 0.191`). Seven further hypotheses (H4, H5, H6, H9, H11, H12 and the H7d graph-diffusion variant) are recorded as negatives. [Research record](docs/norman/RESEARCH_RECORD.md) |
