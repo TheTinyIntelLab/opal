@@ -135,6 +135,26 @@ def _pair_features(eg, ga, gb, ca, cb):
             np.maximum(0.0, 0.5 - mx), np.maximum(0.0, eg - 0.5)]
 
 
+def _pin_signs(vectors, partners=None):
+    """Force a reproducible sign on each column of a decomposition.
+
+    LAPACK may return any eigenvector as ``v`` or ``-v``, and any singular pair as
+    ``(u, v)`` or ``(-u, -v)``; both are correct, and which one comes back depends on
+    the build. Predictions are unaffected, because the coefficients fitted on top
+    absorb the flip, but the stored embeddings are not, so two machines can produce
+    weights that differ only in sign and fail a byte comparison. Pinning the sign of
+    each column's largest-magnitude entry to positive removes that freedom. Ties in
+    the magnitude go to the lowest index, which is the same everywhere.
+    """
+    pivot = np.argmax(np.abs(vectors), axis=0)
+    signs = np.sign(vectors[pivot, np.arange(vectors.shape[1])])
+    # A column of exact zeros has no sign to read; leave it as it is.
+    signs = np.where(signs == 0.0, 1.0, signs)
+    if partners is None:
+        return vectors * signs[None, :]
+    return vectors * signs[None, :], partners * signs[:, None]
+
+
 class OpalChemSpline:
     """Predict percent growth for two-drug dose-matrix rows.
 
@@ -229,8 +249,9 @@ class OpalChemSpline:
         # layout must use the realized rank, not the requested one.
         rank = min(self.rank_svd, len(values))
         self._rank = rank
-        self.drug_emb = left[:, :rank] * np.sqrt(values[:rank])[None, :]
-        self.cell_emb = right[:rank, :].T * np.sqrt(values[:rank])[None, :]
+        left, right = _pin_signs(left[:, :rank], right[:rank, :])
+        self.drug_emb = left * np.sqrt(values[:rank])[None, :]
+        self.cell_emb = right.T * np.sqrt(values[:rank])[None, :]
 
     def _stage1_X(self, da, db, ci, eg_a, ga_a, gb_a, ca_a, cb_a):
         """Materialize the stage-1 design matrix and the width of its spline block."""
@@ -299,7 +320,7 @@ class OpalChemSpline:
         denominator = magnitude + self.lam_dd / 50.0
         shrink = np.divide(magnitude, denominator, out=np.zeros_like(magnitude), where=denominator > 0.0)
         self.dd_evals = evals[order] * shrink
-        self.dd_vecs = evecs[:, order]
+        self.dd_vecs = _pin_signs(evecs[:, order])
         self.dd_mat = (self.dd_vecs * self.dd_evals[None, :]) @ self.dd_vecs.T
         res2 = res1 - self.dd_mat[da, db]
 

@@ -89,6 +89,13 @@ def test_norman_gene_order_preserves_predictions_and_parameter_count(seed, regim
     reversed_context = {**ctx, "singles": singles[:, ::-1], "control_sd": ctx["control_sd"][::-1]}
     reversed_model = make_opal_norman_balanced(reversed_context).fit(pairs[support], outcomes[support, ::-1])
     np.testing.assert_allclose(baseline.predict(pairs), reversed_model.predict(pairs)[:, ::-1], atol=1e-7, rtol=0)
+    # n_params is a sum, so two different layouts can add up to the same total. Compare
+    # the state key by key, which is what actually has to agree. gzip_bytes is left out
+    # on purpose: the compressor moves a few bytes on identical content.
+    baseline_state, reversed_state = baseline.state_dict(), reversed_model.state_dict()
+    assert sorted(baseline_state) == sorted(reversed_state)
+    for key in baseline_state:
+        assert np.shape(baseline_state[key]) == np.shape(reversed_state[key]), key
     assert baseline.footprint()["n_params"] == reversed_model.footprint()["n_params"]
     if n_genes <= len(singles):
         # The singles basis spans every gene, so the orthogonal basis is only roundoff.

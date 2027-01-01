@@ -11,6 +11,8 @@ from pathlib import Path
 
 import numpy as np
 
+__all__ = ["OpalEmeraldBay", "load_weights_export"]
+
 
 WEIGHTS_SHA256 = "469f6cc13e48296cb382b1b756652e66533ee472184318881cb054bf1ee8ed2b"
 
@@ -324,7 +326,7 @@ class _LegacyEmeraldBay:
         return {
             "n_params": sum(array.size for array in arrs.values()),
             "raw_bytes": len(raw),
-            "gzip_bytes": len(gzip.compress(raw, compresslevel=9)),
+            "gzip_bytes": len(gzip.compress(raw, compresslevel=9, mtime=0)),
         }
 
 

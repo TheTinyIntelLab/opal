@@ -58,6 +58,9 @@ def _conc(sa: np.ndarray, sb: np.ndarray) -> np.ndarray:
     return np.where(same, np.sign(sa) * np.minimum(np.abs(sa), np.abs(sb)), 0.0)
 
 
+__all__ = ["OpalNormanExpression", "make_opal_norman_expression"]
+
+
 class OpalNormanExpression:
     """Frozen DEV Champion (C7_Sharp) for the norman-expression benchmark track."""
 
@@ -335,7 +338,7 @@ class OpalNormanExpression:
         buf = io.BytesIO()
         np.savez(buf, **st)
         raw = buf.getvalue()
-        gz = gzip.compress(raw, compresslevel=6)
+        gz = gzip.compress(raw, compresslevel=6, mtime=0)
         return {"n_params": n_params, "raw_bytes": len(raw), "gzip_bytes": len(gz)}
 
 

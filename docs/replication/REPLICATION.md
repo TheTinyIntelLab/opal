@@ -140,4 +140,12 @@ for S = 0 to 4, plus `--preset prior_only`. All six finished in about 21 s. Comp
 
 The 9-feature baseline checks ran on 26 Dec 2026 on Windows with Python 3.14.0, NumPy 2.3.5, pandas 2.3.3, scikit-learn 1.9.1 and SciPy 1.18.1. The end-to-end checks used the public development split.
 
+Pin the BLAS thread count before comparing fitted weights or prediction hashes against a recorded run:
+
+```
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m pytest -q
+```
+
+A threaded matrix product sums its partial results in whatever order the threads finish, so the same data fitted under a different thread count gives weights that differ in the last bits and a different prediction SHA-256. RMSE figures are unaffected at the precision reported here; byte comparisons are not. `PYTHONHASHSEED` is not the variable that matters for these models: none of them iterate an unordered container, so the seed has nothing to perturb.
+
 The rebuilt 24Q4 DepMap cache has SHA-256 `c9a66d8c...fb463`. The research box compared the four arrays (`Zs`, `mu`, `genes` and `ce`) with its cache and confirmed byte identity for each array. The compressed containers have different hashes. Build the cache with [tools/build_depmap_cache.py](../../tools/build_depmap_cache.py) using the inputs described in [Usage](../usage.md).
