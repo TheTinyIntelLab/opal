@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "opal-research"
 version = "2.0.0"
-description = "Opal v2: few-shot prediction for CRISPR pair growth, Norman expression, EmeraldBay chemical expression and chemical combination growth"
+description = "Opal v2 models for few-shot growth, Norman expression, EmeraldBay expression, yeast SGA fitness and chemical combinations"
 authors = [{name = "Arjun Vijay Prakash"}]
 license = "GPL-3.0-only"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
@@ -32,7 +32,7 @@ packages = ["opal", "opal.weights", "opal.weights.ensemble", "opal.data"]
 [tool.setuptools.package-dir]
 opal = "src"
 
-# DepMap and the expression checkpoints are separate release assets.
+# DepMap and the research track checkpoints are separate release assets.
 [tool.setuptools.package-data]
 "opal.weights" = ["*.json"]
 "opal.weights.ensemble" = ["*.json"]

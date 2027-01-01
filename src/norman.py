@@ -27,11 +27,36 @@ Three DEV-selected frozen factory variants (all < 38 KB gzipped, smaller than th
 Zero upstream data redistributed. Exact permutation symmetry f(a,b) == f(b,a) by construction.
 """
 import gzip
+import hashlib
 import io
+import json
+from pathlib import Path
+
 import numpy as np
 from scipy.linalg import eigh, solve, svd
 
 __all__ = ["OpalNorman", "make_opal_norman_small", "make_opal_norman_balanced", "make_opal_norman_rankcal"]
+
+_BALANCED_CHECKPOINT_FORMAT = "opal-norman-balanced"
+_CHECKPOINT_CONTEXT_FIELDS = ("singles", "control", "control_sd", "single_n_cells", "targets", "gene_symbols")
+
+
+def _checkpoint_context_hashes(ctx: dict) -> dict[str, str]:
+    hashes = {}
+    for key in _CHECKPOINT_CONTEXT_FIELDS:
+        if key not in ctx:
+            raise ValueError(f"Missing Norman checkpoint context input: {key}")
+        if key in ("targets", "gene_symbols"):
+            labels = np.asarray(ctx[key])
+            if labels.ndim != 1 or labels.dtype.kind != "U" or np.any(labels == ""):
+                raise ValueError(f"Invalid Norman checkpoint context input: {key}")
+            payload = json.dumps(labels.tolist(), separators=(",", ":")).encode("ascii")
+        else:
+            buf = io.BytesIO()
+            np.save(buf, np.ascontiguousarray(ctx[key], dtype="<f8"), allow_pickle=False)
+            payload = buf.getbuffer()
+        hashes[key] = hashlib.sha256(payload).hexdigest()
+    return hashes
 
 
 def _squared_distances(gram: np.ndarray, width: int) -> np.ndarray:
@@ -485,6 +510,76 @@ class OpalNorman:
         if self.clip_floor and self.control is not None:
             out = np.maximum(out, -self.control[None, :])
         return out
+
+    @staticmethod
+    def from_checkpoint(path: str | Path, ctx: dict, *, manifest_path: str | Path | None = None) -> "OpalNorman":
+        """Restore the Balanced release with its original ordered, log2 context.
+
+        Supply singles, control, control_sd, single_n_cells, targets and
+        gene_symbols. The default manifest is the checkpoint's sibling .json.
+        """
+        path = Path(path)
+        manifest_path = path.with_suffix(".json") if manifest_path is None else Path(manifest_path)
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if (not isinstance(manifest, dict) or manifest.get("format") != _BALANCED_CHECKPOINT_FORMAT
+                or manifest.get("scale") != "log2"):
+            raise ValueError("Invalid Balanced checkpoint manifest")
+        payload = path.read_bytes()
+        if len(payload) != manifest.get("file_bytes") or hashlib.sha256(payload).hexdigest() != manifest.get("sha256"):
+            raise ValueError("Balanced checkpoint hash or file size mismatch")
+        context_hashes = _checkpoint_context_hashes(ctx)
+        expected_hashes = manifest.get("context_sha256")
+        if not isinstance(expected_hashes, dict):
+            raise ValueError("Missing Balanced checkpoint context hashes")
+        for key, digest in context_hashes.items():
+            if digest != expected_hashes.get(key):
+                raise ValueError(f"Balanced checkpoint context mismatch: {key}")
+
+        model = make_opal_norman_balanced(ctx)
+        n_pairs = manifest.get("n_train_pairs")
+        if type(n_pairs) is not int or n_pairs <= model.emergent_rank or model.Vt_nl is None:
+            raise ValueError("Invalid Balanced checkpoint pair count or nonlinear basis")
+        n_nl = len(model.Vt_nl)
+        n_em = min(model.emergent_m, model.n_genes)
+        schemas = {
+            "da": ((model.n_t,), "<f4"),
+            "sa": ((model.n_t,), "<f4"),
+            "train_pairs": ((n_pairs, 2), "<i2" if model.n_t <= 32768 else "<i8"),
+            "coef_s": ((n_pairs, len(model.Vt_s)), "<f2"),
+            "U_nl": ((n_pairs, model.nl_coef_rank), "<f2"),
+            "Vt_nl_c": ((model.nl_coef_rank, n_nl), "<f2"),
+            "em_idx": ((n_em,), "<i2" if model.n_genes <= 32768 else "<i8"),
+            "U_e": ((n_pairs, model.emergent_rank), "<f2"),
+            "Vt_e": ((model.emergent_rank, n_em), "<f2"),
+        }
+        with np.load(io.BytesIO(payload), allow_pickle=False) as stored:
+            if set(stored.files) != schemas.keys() or len(stored.files) != len(schemas):
+                raise ValueError("Unexpected arrays in Balanced checkpoint")
+            state = {key: stored[key] for key in schemas}
+        for key, (shape, dtype) in schemas.items():
+            value = state[key]
+            if value.shape != shape or value.dtype != np.dtype(dtype) or not np.isfinite(value).all():
+                raise ValueError(f"Invalid Balanced checkpoint array: {key}")
+        train_pairs = state["train_pairs"]
+        if not np.array_equal(train_pairs, model._canonical_pairs(train_pairs)):
+            raise ValueError("Balanced checkpoint training pairs must be canonical")
+        indices = state["em_idx"]
+        if np.any(indices < 0) or np.any(indices >= model.n_genes) or np.unique(indices).size != n_em:
+            raise ValueError("Invalid Balanced checkpoint emergent gene indices")
+
+        model._orient_checkpoint_bases()
+        vars(model).update(state)
+        return model
+
+    def _orient_checkpoint_bases(self):
+        # Force the largest-magnitude loading positive. Coefficients use the
+        # same flips because each basis row and its coefficient column cancel.
+        for basis, coefs in ((self.Vt_s, self.coef_s), (self.Vt_nl, self.Vt_nl_c)):
+            rows = np.arange(len(basis))
+            signs = np.sign(basis[rows, np.argmax(np.abs(basis), axis=1)])
+            basis *= signs[:, None]
+            if coefs is not None:
+                coefs *= signs.astype(coefs.dtype)
 
     def state_dict(self) -> dict:
         d = {"da": self.da, "sa": self.sa}

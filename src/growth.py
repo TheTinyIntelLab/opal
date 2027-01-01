@@ -86,7 +86,7 @@ class OpalGrowthCoComplex:
 
     Each pair is a (query index, array index) in fixed, assay-specific roles.
     The two single fitness columns may arrive in either order. Repeated
-    measurements enter the spline fit, with the last residual kept per cell.
+    measurements enter the spline fit, and their residuals are averaged per cell.
     """
 
     def __init__(self, n_query, n_array, *, variant="full"):
@@ -107,14 +107,8 @@ class OpalGrowthCoComplex:
         if not len(fitness):
             raise ValueError("CoComplex requires measured pairs")
         weights, res = _fit_spline(fitness, outcomes)
-        # Average repeated (query, array) cells rather than keeping whichever row came
-        # last. `R_raw[query, array] = res` is a fancy-index assignment, so a repeated
-        # cell kept only the final write and the whole fit then depended on the order
-        # the training rows arrived in. The row and column scaling below divides by
-        # `Obs.sum(...)`, which counts each cell once, so one value per cell is what
-        # the surrounding arithmetic already expects. Rows are accumulated in a
-        # canonical order -- by cell, then by residual -- so the sums do not depend on
-        # the input order even in their last bits.
+        # Average in a canonical order because the spectral fit uses one residual
+        # per observed strain pair.
         canonical = np.lexsort((res, array, query))
         cells = np.zeros((self.n_query, self.n_array))
         totals = np.zeros((self.n_query, self.n_array))
@@ -162,27 +156,69 @@ class OpalGrowthCoComplex:
             Ea = (E_obs @ Sa) / (Obs_f @ np.abs(Sa) + 0.5)
             M_cur = M_cur + 1.5 * 0.5 * (Eq + Ea)
 
-        self._weights, self._query_bias, self._array_bias = weights, bq, ba
-        state = {"w": weights.astype(np.float32), "bq": bq.astype(np.float16), "ba": ba.astype(np.float16)}
+        state = {"w": weights, "bq": bq, "ba": ba}
         if self._rank is None:
             scale = float(np.max(np.abs(M_cur)) / 127.0 + 1e-12)
             matrix = np.round(M_cur / scale).astype(np.int8)
-            state.update(Mq=matrix, m_sc=np.float32(scale))
-            self._matrix = matrix.astype(np.float64) * scale
+            state.update(Mq=matrix, m_sc=np.array(scale))
         else:
             left, singular, right = _thin_svd(M_cur)
             rank = min(self._rank, self.n_query, self.n_array)
             root = np.sqrt(singular[:rank])
             factors = (left[:, :rank] * root, right[:rank].T * root)
-            self._factors = []
             for name, factor in zip(("u", "v"), factors):
                 scale = (np.max(np.abs(factor), axis=0, keepdims=True) / 127.0 + 1e-12).astype(np.float16)
                 # FP16 can underflow for a zero singular component.
                 scale[scale == 0] = np.nextafter(np.float16(0), np.float16(1))
                 factor_q = np.clip(np.round(factor / scale.astype(np.float64)), -127, 127).astype(np.int8)
                 state.update({f"{name.upper()}q": factor_q, f"{name}_sc": scale})
-                self._factors.append(factor_q.astype(np.float64) * scale)
+        self._restore_state(state)
+        return self
+
+    def _restore_state(self, state):
+        self._weights = state["w"]
+        self._query_bias = state["bq"]
+        self._array_bias = state["ba"]
+        if self._rank is None:
+            self._matrix = state["Mq"].astype(np.float64) * state["m_sc"]
+        else:
+            self._factors = (
+                state["Uq"].astype(np.float64) * state["u_sc"],
+                state["Vq"].astype(np.float64) * state["v_sc"],
+            )
         self._state = state
+
+    def state_dict(self):
+        """Export the fitted coefficients and quantized interaction terms."""
+        if self._state is None:
+            raise ValueError("fit the model before exporting weights")
+        return {name: value.copy() for name, value in self._state.items()}
+
+    def load_state_dict(self, state):
+        """Restore weights for this variant and the original strain index order."""
+        schema = {
+            "w": ((20,), np.float64),
+            "bq": ((self.n_query,), np.float64),
+            "ba": ((self.n_array,), np.float64),
+        }
+        if self._rank is None:
+            schema.update(Mq=((self.n_query, self.n_array), np.int8), m_sc=((), np.float64))
+        else:
+            rank = min(self._rank, self.n_query, self.n_array)
+            schema.update(
+                Uq=((self.n_query, rank), np.int8), Vq=((self.n_array, rank), np.int8),
+                u_sc=((1, rank), np.float16), v_sc=((1, rank), np.float16),
+            )
+        if set(state) != set(schema):
+            raise ValueError("growth weights do not match the selected variant")
+        restored = {}
+        for name, (shape, dtype) in schema.items():
+            value = np.asarray(state[name])
+            if (value.shape != shape or value.dtype != dtype or not np.isfinite(value).all()
+                    or (name.endswith("_sc") and np.any(value <= 0))):
+                raise ValueError(f"invalid growth weight array: {name}")
+            restored[name] = value.copy()
+        self._restore_state(restored)
         return self
 
     def predict(self, pairs, singles):
@@ -203,11 +239,16 @@ class OpalGrowthCoComplex:
         """Count the scalars and bytes in the benchmark's quantized representation."""
         if self._state is None:
             raise ValueError("fit the model before measuring its footprint")
+        state = dict(self._state)
+        state.update(w=state["w"].astype(np.float32), bq=state["bq"].astype(np.float16),
+                     ba=state["ba"].astype(np.float16))
+        if self._rank is None:
+            state["m_sc"] = state["m_sc"].astype(np.float32)
         buf = io.BytesIO()
-        np.savez(buf, **self._state)
+        np.savez(buf, **state)
         raw = buf.getvalue()
         return {
-            "n_params": sum(np.size(value) for value in self._state.values()),
+            "n_params": sum(np.size(value) for value in state.values()),
             "raw_bytes": len(raw),
             "gzip_bytes": len(gzip.compress(raw, compresslevel=6, mtime=0)),
         }

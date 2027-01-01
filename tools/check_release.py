@@ -28,6 +28,10 @@ RELEASE_CHECKPOINTS = {
     'release-assets/norman/opal_v2_norman_full126.npz': '04a6f0b8e42ff397390455a519d300b02ed6c1671c8d00a95fda96a33c201762',
     'release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz': '469f6cc13e48296cb382b1b756652e66533ee472184318881cb054bf1ee8ed2b',
     'release-assets/chem/opal_v2_chem_weights.npz': 'fd29e9ad7a7816b2651deba98901b2bdf1dae58abfaad560585843ecadb65ca2',
+    'release-assets/norman/opal-norman-balanced-full126.npz': 'b17668d0a0c57189ec14056cf3d6bcd28d79af2d5c66d20cdaf6b0d3ac7af7f7',
+    'release-assets/growth/opal-growth-full.npz': '5cb215e423ee69e55d84615f1cf9a03adf4f8745ef37fdd3b4cd72d853984eb9',
+    'release-assets/growth/opal-growth-compact-r64.npz': 'fc7e353b2af67840ab6e07d5f8788960412f7b8b914a0ac810d7930dd96f7e37',
+    'release-assets/growth/opal-growth-tiny-r32.npz': 'e3f68fda7a49a91f583ddc1899b4634e1ca8e9901988ffbedf9856d43c3a5ecc',
 }
 # Each research track locks its preregistration with a digest recorded beside it.
 # The key differs because each lock file is kept exactly as the research run wrote it.

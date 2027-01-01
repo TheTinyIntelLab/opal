@@ -15,6 +15,46 @@ from opal.growth import OpalGrowthCoComplex, OpalGrowthColdStartPPI, fit_predict
 from opal.norman import OpalNorman, make_opal_norman_balanced
 
 
+@pytest.mark.parametrize("variant", ["full", "compact-r64", "tiny-r32"])
+def test_growth_checkpoint_roundtrip(variant, tmp_path):
+    rng = np.random.default_rng(42)
+    pairs = np.indices((6, 9)).reshape(2, -1).T
+    singles = rng.uniform(0.5, 1.1, pairs.shape)
+    outcomes = singles.prod(axis=1) + rng.normal(0, 0.12, len(pairs))
+    fitted = OpalGrowthCoComplex(6, 9, variant=variant).fit(pairs, singles, outcomes)
+    path = tmp_path / "growth.npz"
+    np.savez_compressed(path, **fitted.state_dict())
+    restored = OpalGrowthCoComplex(6, 9, variant=variant)
+    with np.load(path, allow_pickle=False) as state:
+        restored.load_state_dict(state)
+        bad_state = dict(state)
+    expected = fitted.predict(pairs, singles)
+    np.testing.assert_array_equal(restored.predict(pairs, singles), expected)
+    bad_state["bq"] = bad_state["bq"][:-1]
+    with pytest.raises(ValueError, match="invalid growth weight array: bq"):
+        restored.load_state_dict(bad_state)
+    np.testing.assert_array_equal(restored.predict(pairs, singles), expected)
+
+
+def test_released_growth_checkpoints_load(release_asset):
+    directory = ROOT / "release-assets/growth"
+    manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+    axes = manifest["strain_index"]
+    for variant, artifact in manifest["variants"].items():
+        path = release_asset(directory / artifact["file"])
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == artifact["sha256"]
+        assert path.stat().st_size == artifact["file_bytes"]
+        model = OpalGrowthCoComplex(axes["query"]["count"], axes["array"]["count"], variant=variant)
+        with np.load(path, allow_pickle=False) as state:
+            model.load_state_dict(state)
+        assert model.footprint()["n_params"] == artifact["n_params"]
+        prediction = model.predict([[0, 0], [360, 1180]], [[0.8, 1.1], [1.0, 0.95]])
+        assert prediction.shape == (2,) and np.isfinite(prediction).all()
+        np.testing.assert_array_equal(
+            prediction, model.predict([[0, 0], [360, 1180]], [[1.1, 0.8], [0.95, 1.0]])
+        )
+
+
 @pytest.fixture
 def norman():
     rng = np.random.default_rng(631)

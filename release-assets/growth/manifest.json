@@ -1,0 +1,58 @@
+{
+  "cold_start_replay": {
+    "network_sha256": {
+      "yeast_string_coexpression_adjacency.txt": "124cee77928139b31f0dce33be064967f91bbf6bfe6651adcad0f8a9ff6d6538",
+      "yeast_string_cooccurence_adjacency.txt": "19f0da3786ee83d18b32bf03123721e6c6604e015e0e239fd67b86f7cfa7d472",
+      "yeast_string_database_adjacency.txt": "352ddec5efb901decdfb05be676c80fede17b2c51429d026b6919382ff109004",
+      "yeast_string_experimental_adjacency.txt": "158179b4ea657d4a980ee01ba097db8fe4f087a901161d7ad2aad6d846461b10",
+      "yeast_string_fusion_adjacency.txt": "7dd7772713b8968f39cbf9e157ec450e26be16cd966ad010f81cddfde5d4f6e1",
+      "yeast_string_genes.txt": "05e4968043601583ecad502bb95fcc46a1ec3bf89f4cba333a051302b759cab7",
+      "yeast_string_neighborhood_adjacency.txt": "89b37352e7c3ed151f9536a46966d6b1d4274d25bb846f5f482cc63e299d2019"
+    },
+    "sealed_fold_rmse_max_abs_delta": 6.938893903907228e-18
+  },
+  "fit_scope": "All clean digenic rows. Use for inference, never as held-out evaluation weights.",
+  "license": "GPL-3.0-only",
+  "model_name": "Opal-Growth",
+  "screen_sha256": "c82b60f98590071fcb07b74b672958a5863b58e03b78631e6235cb664ee82afb",
+  "source": "https://github.com/ma-compbio/DANGO/blob/8104e37f8d5566b830f463b667271612ad39743a/data/AdditionalDataS1.tsv",
+  "strain_index": {
+    "array": {
+      "count": 1181,
+      "order_sha256": "037685405155e9d036e224b2fcfee4796b1062bef89ebb5c5f3d87f22acabc2a"
+    },
+    "query": {
+      "count": 361,
+      "order_sha256": "cfadaa05bda12cdb276993aceab574eb0bce5d573b9a45e017ed70f577cc04d9"
+    }
+  },
+  "training_rows": 407046,
+  "variants": {
+    "compact-r64": {
+      "file": "opal-growth-compact-r64.npz",
+      "file_bytes": 95957,
+      "n_params": 100378,
+      "sealed_fold_rmse_max_abs_delta": 6.938893903907228e-18,
+      "sha256": "fc7e353b2af67840ab6e07d5f8788960412f7b8b914a0ac810d7930dd96f7e37"
+    },
+    "full": {
+      "file": "opal-growth-full.npz",
+      "file_bytes": 258749,
+      "n_params": 427904,
+      "sealed_fold_rmse_max_abs_delta": 6.938893903907228e-18,
+      "sha256": "5cb215e423ee69e55d84615f1cf9a03adf4f8745ef37fdd3b4cd72d853984eb9"
+    },
+    "tiny-r32": {
+      "file": "opal-growth-tiny-r32.npz",
+      "file_bytes": 53836,
+      "n_params": 50970,
+      "sealed_fold_rmse_max_abs_delta": 0.0,
+      "sha256": "e3f68fda7a49a91f583ddc1899b4634e1ca8e9901988ffbedf9856d43c3a5ecc"
+    }
+  },
+  "versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1"
+  }
+}

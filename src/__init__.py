@@ -4,7 +4,7 @@
 Modules: fewshot (model), depmap (DepMap pair features), priors (gene-pair priors), train_fewshot (training), cli (command line),
 zeroshot_atlas / bench_adapter (the rejected zero-shot candidate, kept as a published negative, and the cross-lab Atlas of the full/compact presets).
 The separate research tracks are in opal.norman (Norman expression; the earlier released expression model is opal.norman_expression),
-opal.growth (CRISPR pair growth on the assay scale), opal.emeraldbay (chemical expression) and opal.chem (chemical combination growth).
+opal.growth (digenic yeast SGA fitness), opal.emeraldbay (chemical expression) and opal.chem (chemical combination growth).
 Only the repository carries a version; no module, class or function does."""
 import os as _os
 
