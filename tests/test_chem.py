@@ -164,6 +164,32 @@ def test_empty_queries_and_an_empty_fit():
         OpalChemSpline(N_DRUGS, N_CELLS).fit([], [], [], [], [], [])
 
 
+def test_a_failed_fit_leaves_no_usable_model():
+    """A fit that raises part-way must not leave the previous one answering.
+
+    `fit` updates the stages in order, so an exception after the embeddings are
+    rebuilt used to leave them beside the previous fit's folded tables, which
+    `predict` mixes. It answered with finite numbers that were wrong.
+    """
+    *first, outcomes = screen()
+    *second, other = screen(seed=99)
+    model = OpalChemSpline(N_DRUGS, N_CELLS).fit(*first, outcomes)
+    before = model.predict(*first)
+
+    def explode(*args, **kwargs):
+        raise MemoryError("design matrix")
+
+    original, model._stage1_X = model._stage1_X, explode
+    with pytest.raises(MemoryError):
+        model.fit(*second, other)
+    model._stage1_X = original
+
+    for call in (lambda: model.predict(*first), model.state_dict, model.footprint):
+        with pytest.raises(ValueError, match="fit the model before"):
+            call()
+    assert np.array_equal(model.fit(*first, outcomes).predict(*first), before)
+
+
 def test_predict_and_state_require_a_fit():
     model = OpalChemSpline(N_DRUGS, N_CELLS)
     pairs, cells, singles, doses, expected, _ = screen(seed=3, n_rows=10)
@@ -190,8 +216,15 @@ def test_rejects_an_invalid_rank(rank):
 @pytest.mark.parametrize("penalty", ["lam_stage1", "lam_dd", "tau_pair"])
 @pytest.mark.parametrize("value", [-1.0, np.nan, np.inf])
 def test_rejects_an_invalid_penalty(penalty, value):
-    with pytest.raises(ValueError, match="finite, non-negative penalty"):
+    with pytest.raises(ValueError, match="penalty"):
         OpalChemSpline(N_DRUGS, N_CELLS, **{penalty: value})
+
+
+@pytest.mark.parametrize("penalty", ["lam_stage1", "tau_pair"])
+def test_rejects_a_zero_ridge_penalty(penalty):
+    """Zero there is singular, not unregularized, so it fails at construction."""
+    with pytest.raises(ValueError, match="finite, positive ridge penalty"):
+        OpalChemSpline(N_DRUGS, N_CELLS, **{penalty: 0.0})
 
 
 def test_a_zero_drug_penalty_shrinks_null_eigenvalues_to_zero():

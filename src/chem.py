@@ -104,16 +104,40 @@ class OpalChemSpline:
             raise ValueError("n_drugs and n_cells must be positive integers")
         if not isinstance(rank_svd, Integral) or not isinstance(rank_dd, Integral) or rank_svd < 1 or rank_dd < 1:
             raise ValueError("rank_svd and rank_dd must be positive integers")
-        penalties = {"lam_stage1": lam_stage1, "lam_dd": lam_dd, "tau_pair": tau_pair}
-        for name, value in penalties.items():
-            if not np.isfinite(value) or value < 0.0:
-                raise ValueError(f"{name} must be a finite, non-negative penalty")
+        # lam_stage1 and tau_pair keep their normal equations invertible: the stage-1
+        # design and the per-pair spline both carry structurally collinear columns,
+        # so a zero penalty there is singular, not unregularized. lam_dd only scales
+        # an eigenvalue shrinkage, where zero means "do not shrink".
+        for name, value in (("lam_stage1", lam_stage1), ("tau_pair", tau_pair)):
+            if not np.isfinite(value) or value <= 0.0:
+                raise ValueError(f"{name} must be a finite, positive ridge penalty")
+        if not np.isfinite(lam_dd) or lam_dd < 0.0:
+            raise ValueError("lam_dd must be a finite, non-negative penalty")
         self.n_drugs, self.n_cells = int(n_drugs), int(n_cells)
         self.lam_stage1, self.rank_svd, self.rank_dd, self.lam_dd, self.tau_pair = (
             float(lam_stage1), int(rank_svd), int(rank_dd), float(lam_dd), float(tau_pair)
         )
         self._rank = min(self.rank_svd, self.n_drugs, self.n_cells)
+        self._reset()
+
+    def _reset(self) -> None:
+        """Declare every fitted array, so a partial fit cannot leave a usable-looking model.
+
+        `fit` mutates the stages in order, so an exception part-way through used to
+        leave fresh embeddings beside stale folded tables. `predict` mixes the two,
+        which is why this clears the lot and only `fit` may set `_fitted`.
+        """
         self._fitted = False
+        # Stage 1: the ridge and the embeddings it is fitted against.
+        self.w1 = self.drug_emb = self.cell_emb = None
+        # Stage 2: the shrunk drug-by-drug residual.
+        self.dd_evals = self.dd_vecs = self.dd_mat = None
+        # Stage 3: one spline per observed pair, and the index that routes to it.
+        self.W_pair = self.pair_lut = None
+        # The stage-1 blocks pre-folded for the fast path.
+        self.w_p = self.w_d = self.w_c = None
+        self.f_es = self.f_ep = self.f_es_ec = self.f_egs_ec = None
+        self.f_ecs_ec = self.f_es_ec_eg = self.w_ep_ec = self.w_ep_ec_eg = None
 
     # ------------------------------------------------------------------ inputs
 
@@ -213,6 +237,7 @@ class OpalChemSpline:
     # ---------------------------------------------------------------------- fit
 
     def fit(self, pairs, cells, singles, doses, expected, outcomes):
+        self._reset()          # a fit that raises must not leave the previous one answering
         da, db, ci, eg_a, ga_a, gb_a, ca_a, cb_a = self._rows(pairs, cells, singles, doses, expected)
         y = _finite_values(outcomes, "outcomes", len(da))
         if len(da) == 0:
@@ -403,7 +428,10 @@ class OpalChemSpline:
         """Parameter count and the compressed size of the recorded export.
 
         The archive member names and dtypes are those of the sealed research run,
-        so the byte counts stay comparable with the published receipts.
+        so `n_params`, `raw_bytes` and `gzip_bytes` stay comparable with the
+        published receipts. That archive holds the parameters only: `index_bytes`
+        reports the `n_drugs * n_drugs` int32 pair index separately, which routes a
+        row to its per-pair spline and has to ship with the weights.
         """
         state = self.state_dict()
         n_params = int(sum(value.size for name, value in state.items() if name not in _INDEX_KEYS))
@@ -413,4 +441,6 @@ class OpalChemSpline:
                  ce=self.cell_emb.astype(np.float16), dd_v=self.dd_vecs.astype(np.float16),
                  dd_e=self.dd_evals.astype(np.float32), Wp=self.W_pair.astype(np.float16))
         raw = buffer.getvalue()
-        return {"n_params": n_params, "raw_bytes": len(raw), "gzip_bytes": len(gzip.compress(raw, 6))}
+        return {"n_params": n_params, "raw_bytes": len(raw),
+                "gzip_bytes": len(gzip.compress(raw, compresslevel=6, mtime=0)),
+                "index_bytes": int(self.pair_lut.nbytes)}
