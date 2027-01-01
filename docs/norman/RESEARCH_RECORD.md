@@ -81,8 +81,26 @@ We audited the incumbent model (`OPAL_V2_PLUS_NORMAN_SMALL`), surveyed 2025–20
 | `Opal-Norman-Small` | 2.2512 | 0.7828× (-21.7%) | 0.9020 | 0.6222 | 0.8784 | -0.0123, 51.7% win, p = 0.191 (n.s.) | 17,012p, 32.2 KB gz, 0.274 s fit |
 | `OPAL_V2_PLUS_NORMAN_SMALL` | 2.2635 | 0.7871× (-21.3%) | 0.9017 | 0.6138 | 0.8719 | ref | 18,396p, 34.5 KB gz, 0.097 s fit |
 | `additive` (302 pairs) | 2.8759 | 1.0000× | — | 0.0000 | — | — | 0 params |
-| `Geneformer` (quoted) | 3.4785 | — | 0.773 | — | — | — | GPU FM (32–70 GB RAM) |
-| `GEARS / scBERT / UCE / scGPT / scFoundation / CPA` | 4.10–12.20 | — | — | — | — | — | GPU FMs |
+
+**Quoted Panel B comparison**
+
+Mean L2 averages the per-pair Euclidean prediction error. Opal's matched evaluation covers 302 pairs and 1,000 Panel-B genes on the natural-log scale. The comparison below transcribes the quoted results attributed to Ahlmann-Eltze, Huber & Anders, *Nature Methods* (2025), DOI `10.1038/s41592-025-02772-6`. [Locked Opal protocol](../../tools/norman/PREREGISTRATION_NORMAN_V3_DEEP.md) and [bibliography](../../paper/references.bib).
+
+The Opal paper attributes the quoted results to dossier Part 4 §2A. For every row below, the original figure, table, or data-file location within the cited study is unrecorded in this repository. [Opal paper source](../../paper/main.tex).
+
+| Model | Quoted mean L2 | Shipped source (`tab:3`) |
+|---|---:|---|
+| Geneformer | 3.4785 | Opal paper, Geneformer row |
+| GEARS | 4.0956 | Opal paper, GEARS row |
+| scBERT | 4.2793 | Opal paper, scBERT row |
+| UCE | 4.2794 | Opal paper, UCE row |
+| scGPT | 4.6159 | Opal paper, scGPT row |
+| scFoundation | 4.7216 | Opal paper, scFoundation row |
+| CPA | 12.2047 | Opal paper, CPA row |
+
+The same table gives Geneformer's rΔ as 0.773. The paper records a group GPU-memory range of 32–70 GB.
+
+**Verification status of the quoted rows (checked 2027-01-02).** The published article is paywalled and could not be retrieved. The publicly readable preprint revisions of the same work (bioRxiv `2024.09.16.613342` v2, v3 and v4) evaluate only GEARS, scGPT and scFoundation; Geneformer, scBERT and UCE do not appear in them, and CPA appears only as prior work. Those revisions report 124 double perturbations with 62 held out per split, and five splits give the 310 published pair-evaluations from which Opal matched 302. The protocol and pair counts therefore reconcile with the source, but the per-model values for Geneformer, scBERT, UCE and CPA could not be confirmed against any version of the cited study that was readable here. Treat those four rows as unverified pending access to the published version or to dossier Part 4 §2A.
 
 #### PerturBench (*NeurIPS* 2025) + Systema (*Nature Biotech* 2025) — HVG-5000 (5 seeds, exact `default_rng` splits)
 | Model | Cosine (↑) | CosRank (↓) | RMSE (↓) | RMSERank (↓) | DEG@20 (↑) | Sys PearsonΔ all / 20DE (↑) | Sys CentAcc (↑) | NormR |
