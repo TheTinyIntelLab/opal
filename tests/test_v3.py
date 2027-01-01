@@ -127,6 +127,16 @@ def test_growth_v3_cold_start_and_transfer():
     np.testing.assert_array_equal(transfer, fit_predict_v3_transfer(singles[:, ::-1], [0.53, 0.57], singles[:, ::-1]))
 
 
+def test_growth_v3_transfer_calibrates_a_known_intercept():
+    # At unit fitness all three anchors equal 1 and only the intercept is active.
+    # The likelihood favors the strongest prior grid point for 20 equal residuals
+    # whose variance scale matches the prior. The posterior shrinkage is 20/21.
+    calibration = np.ones((20, 2))
+    outcomes = np.full(20, 1.05)
+    prediction = fit_predict_v3_transfer(calibration, outcomes, [[1.0, 1.0]])
+    np.testing.assert_allclose(prediction, [1.0 + 0.05 * 20 / 21], rtol=0, atol=1e-12)
+
+
 @pytest.mark.parametrize(("track", "name", "key"), [
     ("norman", "PREREGISTRATION_NORMAN_V3_DEEP", "preregistration_sha256"),
     ("growth", "PREREGISTRATION_GROWTH_V3_FRONTIER", "sha256"),
