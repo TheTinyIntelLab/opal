@@ -110,6 +110,23 @@ The primary data came from GEO `GSE133344` (Norman et al., *Science* 2019, DOI `
 
 ## Load or replay the release
 
+### Balanced model
+
+The promoted Balanced inference checkpoint is fitted on all 126 measured pairs. It includes pairs used in the sealed evaluation, so use the confirmation record for held-out scores. Supply the original ordered log2 context with `singles`, `control`, `control_sd`, `single_n_cells`, `targets`, and `gene_symbols`. The loader checks those inputs and reconstructs the expression bases.
+
+```python
+from opal.norman import OpalNorman
+
+model = OpalNorman.from_checkpoint(
+    "release-assets/norman/opal-norman-balanced-full126.npz", context
+)
+predictions = model.predict(query_pairs)
+```
+
+Keep the [Balanced manifest](../../release-assets/norman/opal-norman-balanced-full126.json) next to the checkpoint. Rebuild with `python tools/norman/build_balanced_checkpoint.py --data /path/to/norman_log2.npz --out-dir /path/to/new-output`.
+
+### Historical expression checkpoints
+
 Pass the measured `singles` matrix, per-gene `control_sd`, per-target `single_n_cells`, and the exact ordered `genes` and `targets` from the original assay context. The loader verifies the manifest, checkpoint SHA-256 and order hashes, then reconstructs the singles SVD and aligns its signs to the frozen coefficients. Pair input is an integer array of shape `(n_pairs, 2)` indexing the original target order.
 
 ```python

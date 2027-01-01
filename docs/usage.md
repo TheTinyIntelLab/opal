@@ -251,7 +251,9 @@ Code and weights are GPL-3.0-only; see the [third-party notices](../THIRD_PARTY_
 
 ## Use the research track models
 
-Four of the five models ship fitted weights under [`release-assets/`](../release-assets/), which the release archives do not carry: download them from the release page or take them from a checkout. `tools/check_release.py` verifies every digest on each run.
+The few-shot growth weights are bundled in the Python package. The other four models' checkpoints are distributed separately in [`release-assets/`](../release-assets/). Use the checkpoint files from the same checkout as the code, and run `python tools/check_release.py` to verify their digests.
+
+### Chemical combinations
 
 ```python
 from opal.chem import OpalChemSpline, load_weights_export
@@ -264,24 +266,41 @@ model.load_state_dict(load_weights_export("release-assets/chem/opal_v2_chem_weig
 percent_growth = model.predict(pairs, cells, singles, doses, expected)
 ```
 
-`release-assets/chem/manifest.json` records what the checkpoint was fitted on, its hyperparameters and its footprint. Two sizes appear there and they mean different things: `deployment_footprint` is the 12,527 parameters and 25.4 KB gzipped that the model card and the sealed receipts quote, measured on a float16 archive, while `file_bytes` is the 112 KB the shipped file actually takes, because it stores float64 so that a loaded model predicts bit-identically to the fit it came from. The checkpoint is fitted on every row of the benchmark, so it is the released predictor rather than an evaluation artefact: the RMSE figures on the [model card](chem/MODEL_CARD.md) come from the pre-registered cross-validated splits, which hold out rows this fit has seen. To rebuild it from your own NCI-ALMANAC cache, which is not redistributed here:
+The [chemical manifest](../release-assets/chem/manifest.json) records the 111,956-byte float64 checkpoint, which preserves the fitted predictions exactly. The roughly 25.4 KB figure measures the float16 benchmark representation and varies with zlib. The checkpoint uses all 362,754 rows. The [model card](chem/MODEL_CARD.md) reports separately fitted cross-validation scores. To rebuild from your local NCI-ALMANAC cache:
 
 ```bash
-OMP_NUM_THREADS=1 python tools/chem/build_release.py --cache /path/to/nci_almanac_top50_617.npz
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python tools/chem/build_release.py \
+  --cache /path/to/nci_almanac_top50_617.npz --out-dir /path/to/new-output
 ```
 
-Pin the thread count, or the fitted weights differ in their last bits and the digest will not match. `Opal-Norman` and `Opal-EmeraldBay` load through `opal.emeraldbay.load_weights_export` and the loaders described on their model cards ([Norman](norman/MODEL_CARD.md), [EmeraldBay](emeraldbay/MODEL_CARD.md)).
+Pin the BLAS configuration for numerical replay. Archive bytes may vary with the numerical library or compressor build.
 
-`Opal-Growth` ships without a checkpoint, because the Kuzmin SGA screen is not redistributed here. Fit it on your own copy:
+### Expression
+
+Load the full-data Norman Balanced checkpoint through `OpalNorman.from_checkpoint` with the original ordered log2 assay context. The [Norman model card](norman/MODEL_CARD.md#load-or-replay-the-release) covers the Balanced and historical loaders. Follow the [EmeraldBay model card](emeraldbay/MODEL_CARD.md) to load its checkpoint and prepare the compound features.
+
+### Assay-scale yeast growth
+
+Each checkpoint uses 361 query strains and 1,181 array strains. `pairs` has zero-based query and array indices in that fixed order, and `singles` contains the two single-mutant fitness scores. Derive the axes by sorting the original query and array strain IDs separately after the filters in the builder. The [Growth manifest](../release-assets/growth/manifest.json) records their order hashes.
 
 ```python
+import numpy as np
 from opal.growth import OpalGrowthCoComplex
 
-model = OpalGrowthCoComplex(n_query, n_array).fit(pairs, singles, outcomes)
+model = OpalGrowthCoComplex(361, 1181, variant="full")
+with np.load("release-assets/growth/opal-growth-full.npz", allow_pickle=False) as state:
+    model.load_state_dict(state)
 predicted_fitness = model.predict(pairs, singles)
 ```
 
-Supply one measurement per `(query, array)` cell. Repeated cells are averaged, so the fit does not depend on the order the rows arrive in.
+The Compact-r64 and Tiny-r32 archives use the same axes. Pass `variant="compact-r64"` or `variant="tiny-r32"` to match the file. To replay G2-A and rebuild the three checkpoints, download `AdditionalDataS1.tsv` from [the pinned DANGO data directory](https://github.com/ma-compbio/DANGO/tree/8104e37f8d5566b830f463b667271612ad39743a/data) and run:
+
+```bash
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python tools/growth/build_release.py \
+  --screen /path/to/AdditionalDataS1.tsv --out-dir /path/to/new-output
+```
+
+Add `--ppi-dir /path/to/yeast_network` with the STRING files from the same DANGO revision to replay G2-B. The builder verifies those hashes and leaves the ColdStart residual bank local. For your own query split, use `growth_ppi_features` and fit `OpalGrowthColdStartPPI` on the observed queries. Its prediction API accepts queries held out of that fit.
 
 ## Prepare a release
 

@@ -28,6 +28,7 @@ from opal.chem import OpalChemSpline  # noqa: E402
 N_DRUGS, N_CELLS = 50, 60
 OUT_DIR = ROOT / "release-assets" / "chem"
 WEIGHTS_NAME = "opal_v2_chem_weights.npz"
+CACHE_SHA256 = "f6347c809be32daeb07bf2c094f6727d763fa6045328d8e07df1723f0650eed8"
 
 
 def sha256_file(path: Path) -> str:
@@ -38,9 +39,12 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache", type=Path, required=True,
                         help="the preprocessed NCI-ALMANAC npz, not redistributed here")
+    parser.add_argument("--out-dir", type=Path, default=OUT_DIR, help="directory for the release export")
     args = parser.parse_args()
 
-    with np.load(args.cache, allow_pickle=True) as data:
+    if sha256_file(args.cache) != CACHE_SHA256:
+        raise ValueError("NCI-ALMANAC cache SHA-256 does not match the release input")
+    with np.load(args.cache, allow_pickle=False) as data:
         pairs = np.column_stack([data["dA"], data["dB"]])
         cells = data["cIdx"]
         singles = np.column_stack([data["gA"], data["gB"]])
@@ -52,8 +56,8 @@ def main() -> int:
     state = model.state_dict()
     footprint = model.footprint()
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    weights = OUT_DIR / WEIGHTS_NAME
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    weights = args.out_dir / WEIGHTS_NAME
     with weights.open("wb") as handle:
         np.savez(handle, **state)
 
@@ -66,6 +70,7 @@ def main() -> int:
         "track": "chemical-combinations (external NCI-ALMANAC / comboFM, not an Opal-Bench track)",
         "license": "GPL-3.0-only",
         "upstream_data_redistributed": False,
+        "cache_sha256": CACHE_SHA256,
         "fitted_on": {
             "rows": int(len(outcomes)),
             "drugs": N_DRUGS,
@@ -94,11 +99,11 @@ def main() -> int:
         "fast_vs_reference_max_abs_diff": float(np.abs(fast - reference).max()),
         "arrays": {name: [str(value.dtype), list(value.shape)] for name, value in state.items()},
     }
-    (OUT_DIR / "manifest.json").write_text(
+    (args.out_dir / "manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
-    sums = OUT_DIR / "SHA256SUMS.txt"
-    lines = [f"{sha256_file(OUT_DIR / name)}  {name}" for name in sorted(("manifest.json", WEIGHTS_NAME))]
+    sums = args.out_dir / "SHA256SUMS.txt"
+    lines = [f"{sha256_file(args.out_dir / name)}  {name}" for name in sorted(("manifest.json", WEIGHTS_NAME))]
     sums.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     print(json.dumps({"weights": WEIGHTS_NAME, "sha256": sha256_file(weights),

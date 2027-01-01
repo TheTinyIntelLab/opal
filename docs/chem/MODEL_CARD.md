@@ -3,7 +3,7 @@
 - **Model name:** `Opal-Chem` (`opal.chem.OpalChemSpline`).
 - **Endpoint:** Percent growth for a two-drug dose-matrix row — `(drug A, drug B, cell line, log10 conc A, log10 conc B)` — predicted as a correction to the assay's own `EXPECTEDGROWTH` reference.
 - **Benchmark:** NCI-ALMANAC / comboFM, an external benchmark. This is **not** an Opal-Bench track and is never averaged with `growth`, `norman-expression` or `emeraldbay-chem`.
-- **Code licence:** `GPL-3.0-only`. No upstream data, no fitted checkpoints and no preprocessed cache are redistributed.
+- **Code and weights licence:** `GPL-3.0-only`. The fitted weights ship separately. The upstream data and preprocessed cache stay external.
 - **Verdict:** **PROMOTE**. The model met every pre-registered gate on all three splits. Two larger variants were **REJECTED** and are published below as honest negatives.
 
 ### Recorded identifiers
@@ -113,7 +113,7 @@ Pass `reference=True` to `predict` to take the reference path instead of the fas
 - **Cytotoxic regime.** Residual analysis found 1.5× higher RMSE where expected growth is negative (`12.055` against `7.811` for expected growth at or above 50) with a strong negative bias.
 - **Noise floor.** Replicate measurement noise across multi-study rows has a median standard deviation of `6.028`, so RMSE near 8–9 is within a few units of the achievable floor.
 - **Scale.** Inputs must be on the original NCI-ALMANAC percent-growth and `log10` molar concentration scales; the feature scaling constants assume them.
-- **No shipped checkpoint.** Replaying the sealed scores needs the external dataset and the research workspace.
+- **Evaluation scope.** The [released checkpoint](../../release-assets/chem/manifest.json) uses the whole benchmark for inference. Replaying the sealed scores requires the external cache and a separate fit per fold. See the [checkpoint loading instructions](../usage.md#chemical-combinations).
 
 ## 8. Records
 

@@ -21,17 +21,19 @@
   <a href="#citation">Citation</a>
 </p>
 
-[Release `2.0.0`](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0) is the single release, and it carries every track: few-shot growth, `Opal-Norman`, `Opal-EmeraldBay`, `Opal-Growth` and `Opal-Chem`. Each uses its own assay context, metric and checkpoints. See the [reproduction guide](docs/usage.md#verify-the-checkout) for the inputs needed to check each result.
+This checkout prepares the complete Opal `2.0.0` release. It covers few-shot growth, `Opal-Norman`, `Opal-EmeraldBay`, `Opal-Growth` and `Opal-Chem`, each with its own assay inputs and metrics. The [reproduction guide](docs/usage.md#verify-the-checkout) explains how to verify the results and load the checkpoints.
 
 Every research track carries its own locked preregistration, sealed confirmation receipts and published negatives. Only the repository carries a version: no module, directory, class or function name does.
 
 | Model | What it predicts | Ships fitted weights |
 | --- | --- | --- |
 | Few-shot growth (`opal.fewshot`) | double-knockout growth in a new cell line from single-gene scores and about 20 measured pairs | yes, `src/weights/default.json` |
-| `Opal-Norman` (`opal.norman`) | population-mean log2 expression change for a CRISPRa gene pair | yes, [`release-assets/norman/`](release-assets/norman/) |
+| `Opal-Norman` (`opal.norman`) | population-mean log2 expression change for a CRISPRa gene pair | Balanced full-126, [`release-assets/norman/`](release-assets/norman/) |
 | `Opal-EmeraldBay` (`opal.emeraldbay`) | population-mean expression change for a two-compound combination | yes, [`release-assets/emeraldbay/`](release-assets/emeraldbay/) |
 | `Opal-Chem` (`opal.chem`) | percent growth for a two-drug dose-matrix row | yes, [`release-assets/chem/`](release-assets/chem/) |
-| `Opal-Growth` (`opal.growth`) | pair fitness on the original assay scale for a digenic yeast SGA pair | no, code only: the Kuzmin screen is not redistributed, so fit it yourself |
+| `Opal-Growth` (`opal.growth`) | pair fitness on the original assay scale for a digenic yeast SGA pair | Full, Compact-r64 and Tiny-r32, [`release-assets/growth/`](release-assets/growth/) |
+
+ColdStart-PPI fits on a local copy of the yeast screen and STRING networks. Its prediction state includes a residual for each observed strain pair, so it is built locally.
 
 
 | Research track | Promoted | Honest negatives, published in full |
@@ -171,7 +173,7 @@ The [model card](docs/model_card.md) records four errata and the model’s evalu
 | `examples/` | The quickstart and its example screen |
 | `tests/` | Inference, integrity, symmetry and preregistration-lock tests for every track |
 | `tools/` | The default trainer, cache and feature builders, release and end-to-end checks, footprint and task b checks, and one folder per track holding its locked preregistration |
-| `release-assets/` | Separately distributed expression checkpoints, kept outside the wheel and source distribution |
+| `release-assets/` | Separately distributed Norman, EmeraldBay, Growth and Chem checkpoints |
 | `docs/` | [Usage](docs/usage.md), [model card](docs/model_card.md), [preprint](docs/preprint.md) and [replication](docs/replication/REPLICATION.md); one folder per research track in [`docs/norman/`](docs/norman/MODEL_CARD.md), [`docs/growth/`](docs/growth/MODEL_CARD.md), [`docs/emeraldbay/`](docs/emeraldbay/MODEL_CARD.md) and [`docs/chem/`](docs/chem/MODEL_CARD.md), each holding a model card, a research record and its sealed receipts |
 
 The [model card](docs/model_card.md) records known losses, errata and footprint. The [replication record](docs/replication/REPLICATION.md) covers local checks. See the [release notes](RELEASE_NOTES.md) and [changelog](CHANGELOG.md).
