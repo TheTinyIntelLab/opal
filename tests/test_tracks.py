@@ -346,17 +346,87 @@ def test_release_check_covers_every_locked_preregistration(tmp_path):
     spec = importlib.util.spec_from_file_location("check_release", ROOT / "tools" / "check_release.py")
     audit = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(audit)
-    locked = {path for path in audit.PREREGISTRATIONS}
-    found = {path.relative_to(ROOT).as_posix() for path in (ROOT / "tools").glob("*/PREREGISTRATION_*.md")}
+    locked = set(audit.PREREGISTRATIONS)
+    # Preregistrations live at any depth under tools/, are named .md or .json, and are not
+    # themselves lock files. An earlier glob missed three of them, so it is deliberately wide.
+    found = {
+        path.relative_to(ROOT).as_posix()
+        for path in (ROOT / "tools").rglob("PREREGISTRATION*")
+        if path.suffix in {".md", ".json"} and not path.name.endswith((".sha256.json", ".sha256"))
+    }
     assert locked == found, "a track's preregistration is not covered by the release check"
-    assert audit.check_preregistrations() == len(locked)
+    # Every document, plus the two extra files the Norman bench lock pins beside its own.
+    assert audit.check_preregistrations() == len(locked) + 2
 
-    for name in locked:
+    covered = dict(audit.preregistration_digests())
+    assert set(covered) > locked
+    for name in covered:
         copy = tmp_path / name
         copy.parent.mkdir(parents=True, exist_ok=True)
-        copy.write_bytes((ROOT / name).read_bytes() + b"\n")
-        lock = f'{name.removesuffix(".md")}.sha256.json'
-        (tmp_path / lock).write_bytes((ROOT / lock).read_bytes())
+        # Drift only the preregistrations themselves; the files locked beside them stay intact.
+        extra = b"\n" if name in locked else b""
+        copy.write_bytes((ROOT / name).read_bytes() + extra)
+    for _, lock, *_ in audit.PREREGISTRATIONS.values():
+        copy = tmp_path / lock
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_bytes((ROOT / lock).read_bytes())
     audit.ROOT = tmp_path
     with pytest.raises(ValueError, match="does not match its SHA-256 lock"):
+        audit.check_preregistrations()
+
+
+def test_release_check_rejects_a_missing_locked_preregistration(tmp_path):
+    spec = importlib.util.spec_from_file_location("check_release", ROOT / "tools" / "check_release.py")
+    audit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(audit)
+    for _, lock, *_ in audit.PREREGISTRATIONS.values():
+        copy = tmp_path / lock
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_bytes((ROOT / lock).read_bytes())
+    audit.ROOT = tmp_path
+    with pytest.raises(ValueError, match="Locked preregistration file is missing"):
+        audit.check_preregistrations()
+
+
+def test_sealed_ledger_digests_match_the_files_they_name():
+    """The EmeraldBay ledger and the files it pins are independent records of the same run."""
+    spec = importlib.util.spec_from_file_location("check_release", ROOT / "tools" / "check_release.py")
+    audit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(audit)
+    assert audit.check_sealed_ledger() == len(audit.SEALED_LEDGER_FILES)
+    ledger = json.loads((ROOT / audit.SEALED_LEDGER).read_text(encoding="utf-8"))
+    for key, name in audit.SEALED_LEDGER_FILES.items():
+        assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == ledger[key]
+
+
+def test_sealed_ledger_check_catches_drift(tmp_path):
+    spec = importlib.util.spec_from_file_location("check_release", ROOT / "tools" / "check_release.py")
+    audit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(audit)
+    for name in (audit.SEALED_LEDGER, *audit.SEALED_LEDGER_FILES.values()):
+        copy = tmp_path / name
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        extra = b"" if name == audit.SEALED_LEDGER else b"\n"
+        copy.write_bytes((ROOT / name).read_bytes() + extra)
+    audit.ROOT = tmp_path
+    with pytest.raises(ValueError, match="does not match the sealed ledger digest"):
+        audit.check_sealed_ledger()
+
+
+def test_release_check_rejects_redistributed_upstream_data(tmp_path):
+    """The Norman lock pins norman_log2.npz, which the repository must never carry."""
+    spec = importlib.util.spec_from_file_location("check_release", ROOT / "tools" / "check_release.py")
+    audit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(audit)
+    for name in audit.preregistration_digests():
+        copy = tmp_path / name[0]
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_bytes((ROOT / name[0]).read_bytes())
+    for _, lock, *_ in audit.PREREGISTRATIONS.values():
+        copy = tmp_path / lock
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_bytes((ROOT / lock).read_bytes())
+    (tmp_path / "tools" / "norman" / "bench" / "norman_log2.npz").write_bytes(b"upstream")
+    audit.ROOT = tmp_path
+    with pytest.raises(ValueError, match="must stay out of the repository"):
         audit.check_preregistrations()

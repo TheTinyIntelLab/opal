@@ -34,11 +34,33 @@ RELEASE_CHECKPOINTS = {
     'release-assets/growth/opal-growth-tiny-r32.npz': 'e3f68fda7a49a91f583ddc1899b4634e1ca8e9901988ffbedf9856d43c3a5ecc',
 }
 # Each research track locks its preregistration with a digest recorded beside it.
-# The key differs because each lock file is kept exactly as the research run wrote it.
+# Three lock shapes are in use, one per research run, and each is read in the form the
+# run wrote it rather than rewritten into a common format:
+#   'key'   a JSON lock holding one digest under the named field
+#   'sum'   a sha256sum line, '<digest>  <file name>'
+#   'files' a JSON lock holding a digest per file name, covering more than the document
 PREREGISTRATIONS = {
-    'tools/norman/PREREGISTRATION_NORMAN_V3_DEEP.md': 'preregistration_sha256',
-    'tools/growth/PREREGISTRATION_GROWTH_V3_FRONTIER.md': 'sha256',
-    'tools/chem/PREREGISTRATION_CHEM_V5_SURFACE.md': 'sha256',
+    'tools/norman/PREREGISTRATION_NORMAN_V3_DEEP.md': (
+        'key', 'tools/norman/PREREGISTRATION_NORMAN_V3_DEEP.sha256.json', 'preregistration_sha256'),
+    'tools/growth/PREREGISTRATION_GROWTH_V3_FRONTIER.md': (
+        'key', 'tools/growth/PREREGISTRATION_GROWTH_V3_FRONTIER.sha256.json', 'sha256'),
+    'tools/chem/PREREGISTRATION_CHEM_V5_SURFACE.md': (
+        'key', 'tools/chem/PREREGISTRATION_CHEM_V5_SURFACE.sha256.json', 'sha256'),
+    'tools/emeraldbay/PREREGISTRATION.json': (
+        'key', 'tools/emeraldbay/PREREGISTRATION.sha256.json', 'sha256'),
+    'tools/emeraldbay/PREREGISTRATION_BENCH.json': (
+        'sum', 'tools/emeraldbay/PREREGISTRATION_BENCH.sha256'),
+    'tools/norman/bench/PREREGISTRATION.md': (
+        'files', 'tools/norman/bench/PREREGISTRATION.sha256.json'),
+}
+# Upstream data a lock pins by digest but the repository must never carry.
+EXTERNAL_LOCK_INPUTS = {'norman_log2.npz'}
+# The EmeraldBay spent-holdout ledger records the digests the sealed run observed, so the
+# ledger and the files it names cross-check each other independently of the locks above.
+SEALED_LEDGER = 'docs/emeraldbay/SPENT_HOLDOUT_LEDGER.json'
+SEALED_LEDGER_FILES = {
+    'bench_preregistration_sha256': 'tools/emeraldbay/PREREGISTRATION_BENCH.json',
+    'splits_sha256': 'tools/emeraldbay/splits_locked.json',
 }
 FORBIDDEN_SUFFIXES = {'.npz', '.npy', '.pkl', '.pt', '.pth', '.h5', '.h5ad', '.parquet', '.xlsx'}
 # Local planning and correspondence files that must never leave the owner's machine.
@@ -140,15 +162,53 @@ def check_release_checkpoints():
     return len(found)
 
 
+def preregistration_digests():
+    """Every file the preregistration locks pin, paired with the digest its lock records."""
+    for name, (kind, lock, *field) in PREREGISTRATIONS.items():
+        text = (ROOT / lock).read_text(encoding='utf-8')
+        if kind == 'key':
+            yield name, json.loads(text)[field[0]]
+        elif kind == 'sum':
+            digest, recorded = text.split()
+            if recorded != name.rsplit('/', 1)[-1]:
+                raise ValueError(f'{lock} locks {recorded}, not {name}')
+            yield name, digest
+        else:
+            directory = name.rsplit('/', 1)[0]
+            for entry, digest in json.loads(text)['files'].items():
+                if entry in EXTERNAL_LOCK_INPUTS:
+                    if (ROOT / directory / entry).exists():
+                        raise ValueError(
+                            f'{directory}/{entry} is upstream data and must stay out of the repository')
+                    continue
+                yield f'{directory}/{entry}', digest
+
+
 def check_preregistrations():
-    """No locked preregistration may drift from the digest recorded beside it."""
-    for name, key in PREREGISTRATIONS.items():
-        document = ROOT / name
-        lock = json.loads((ROOT / f'{name.removesuffix(".md")}.sha256.json').read_text(encoding='utf-8'))
-        actual = hashlib.sha256(document.read_bytes()).hexdigest()
-        if actual != lock[key]:
-            raise ValueError(f'{name} does not match its SHA-256 lock: {actual} != {lock[key]}')
-    return len(PREREGISTRATIONS)
+    """No locked preregistration, nor any file locked beside one, may drift from its digest."""
+    checked = 0
+    for name, expected in preregistration_digests():
+        path = ROOT / name
+        if not path.is_file() or path.is_symlink():
+            raise ValueError(f'Locked preregistration file is missing: {name}')
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual != expected:
+            raise ValueError(f'{name} does not match its SHA-256 lock: {actual} != {expected}')
+        checked += 1
+    return checked
+
+
+def check_sealed_ledger():
+    """The digests the EmeraldBay sealed run recorded must still match the files they name."""
+    ledger = json.loads((ROOT / SEALED_LEDGER).read_text(encoding='utf-8'))
+    for key, name in SEALED_LEDGER_FILES.items():
+        path = ROOT / name
+        if not path.is_file() or path.is_symlink():
+            raise ValueError(f'File recorded in the sealed ledger is missing: {name}')
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual != ledger[key]:
+            raise ValueError(f'{name} does not match the sealed ledger digest: {actual} != {ledger[key]}')
+    return len(SEALED_LEDGER_FILES)
 
 
 def read(name):
@@ -312,10 +372,12 @@ def main():
     weights = check_weights()
     checkpoints = check_release_checkpoints()
     preregistrations = check_preregistrations()
+    sealed_ledger = check_sealed_ledger()
     documents, links = check_links()
     paper = check_paper()
     report = dict(status='passed', version=version, weights_files=weights, release_checkpoints=checkpoints,
-                  preregistrations=preregistrations, documents=documents, relative_links=links, paper=paper)
+                  preregistrations=preregistrations, sealed_ledger=sealed_ledger, documents=documents,
+                  relative_links=links, paper=paper)
     if args.artifacts:
         report['artifacts'] = check_artifacts(args.artifacts, version)
     print(json.dumps(report, indent=2))
