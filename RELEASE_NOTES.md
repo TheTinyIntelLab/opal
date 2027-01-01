@@ -55,6 +55,6 @@ Keep the downloaded bundle layout and manifest. Load a legacy growth bundle with
 - **Weights:** GPL-3.0-only. 10 of the 16 training labs of the default weights come from the SLKB deposit, which is GPL-3.0+.
 - The [feature attribution](src/data/ATTRIBUTION.md) records the research box's source and licence audit for all 84 features. The [third-party notices](THIRD_PARTY_NOTICES.md) cover training and example data.
 
-See the [third-party notices](THIRD_PARTY_NOTICES.md) and [ATTRIBUTION.md](src/data/ATTRIBUTION.md). The full record, including what did not work, is in the [model card](docs/model_card.md) and [build history](docs/build_history.md).
+See the [third-party notices](THIRD_PARTY_NOTICES.md) and [ATTRIBUTION.md](src/data/ATTRIBUTION.md). The full record, including what did not work, is in the [model card](docs/model_card.md) and the [preprint](docs/preprint.md).
 
 Earlier releases (v0.1.x and v1.0.x) are in the git tags.

@@ -34,7 +34,7 @@ Opal v2 makes this repository a few-shot model of double-knockout growth. It pre
 - The training and bench code loads on Windows: it imports the Unix-only `resource` module only where that exists. Peak memory is then reported as `n/a` or `null`.
 - Files keep their exact bytes on every OS (`.gitattributes`), without Git LFS.
 - The checkout contains the Opal v2 package and the inference and verification artifacts for this release.
-- The model's tests are in `tests/test_fewshot.py`, with fixtures in `tests/fixtures/`. Documentation is consolidated in `docs/` (usage, model card, build history, replication).
+- The model's tests are in `tests/test_fewshot.py`, with fixtures in `tests/fixtures/`. Documentation is consolidated in `docs/` (usage, model card, preprint, replication), with one folder per research track.
 
 ### Historical baseline integration
 

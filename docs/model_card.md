@@ -60,6 +60,8 @@ Pass the whole screen to `featurize` so it can centre epistasis scores across al
 
 The file SHA-256 is `3d6655eabdd0eafcc13e81d57987ec9926770a7fd225faf9859086d5850082c7`. The JSON is 582,069 bytes (568.4 KiB raw, 193.9 KiB gzip). The research box recorded 615.6 MB peak RSS, about 1.6 s for the first warm-start featurization and 4.5 ms median CPU for calibration at k = 20. On Windows, the checkout's 1,030-pair development example with 20 measured pairs and intervals used 1,333.3 MiB peak working set and 15.88 s CPU in the built-in-only configuration. See the [local footprint record](replication/recorded_results/footprint.jsonl) for measurements from this checkout.
 
+The 9-feature baseline stores 496 learned parameters and 5 CRISPRi centre values in 18,635 bytes. The recorded baseline workflow used about 285 MiB peak RSS and about 1.5 s CPU. Its trainer uses scikit-learn, and runtime inference uses NumPy and pandas. The [feature-availability ablation](preprint.md#feature-availability-ablation) records how the default model scored with each feature set, and the [feature inventory](../src/data/ATTRIBUTION.md) records the research box’s source and licence audit.
+
 ## Evidence
 
 Recorded by the research box, not re-run here. All results used 84 features.
