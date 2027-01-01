@@ -234,3 +234,43 @@ def test_original_checkpoint_matches_fresh_fit(label, count, release_asset, monk
     verify_checkpoint_parity(original, ctx, pairs, doubles, idx)
     with pytest.raises(ValueError, match="targets order"):
         OpalNormanExpression.from_checkpoint(original, {**ctx, "targets": ctx["targets"][::-1]})
+
+
+def test_shipped_external_splits_match_the_recorded_digest():
+    splits_path = BENCH.parent / "exact_5splits.json"
+    digest = hashlib.sha256(splits_path.read_bytes()).hexdigest()
+    assert digest == "268c221208ace15b32159866454b11b6f7d6068d5a04db62e2a0a43d67f8a694"
+    splits = json.loads(splits_path.read_text(encoding="utf-8"))
+    assert sorted(splits, key=int) == ["1", "2", "3", "4", "5"]
+    held = 0
+    for parts in splits.values():
+        assert sorted(parts) == ["test", "val"]
+        assert len(parts["test"]) == 31 and len(parts["val"]) == 31
+        assert not set(parts["test"]) & set(parts["val"])
+        held += len(parts["test"]) + len(parts["val"])
+    assert held == 310
+
+
+def test_external_comparison_recovery_refuses_inputs_inside_the_checkout():
+    script = BENCH.parent / "recover_external_comparison.py"
+    result = subprocess.run(
+        [sys.executable, str(script), "--source-data", str(BENCH.parent / "exact_5splits.json")],
+        capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "must resolve outside the checkout" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+@pytest.mark.skipif(not os.environ.get("OPAL_AE_SOURCE_DATA"),
+                    reason="requires the external Ahlmann-Eltze perturbation_prediction.xlsx")
+def test_external_comparison_is_recovered_from_the_published_source_data():
+    script = BENCH.parent / "recover_external_comparison.py"
+    command = [sys.executable, str(script), "--source-data", os.environ["OPAL_AE_SOURCE_DATA"]]
+    if os.environ.get("OPAL_NORMAN_TEST_DATA"):
+        command += ["--data", os.environ["OPAL_NORMAN_TEST_DATA"]]
+    result = subprocess.run(command, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "matches the shipped" in result.stdout
+    assert "DIFFERS" not in result.stdout
+    if os.environ.get("OPAL_NORMAN_TEST_DATA"):
+        assert "302 of 310" in result.stdout
