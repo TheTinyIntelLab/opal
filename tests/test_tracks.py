@@ -3,6 +3,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
@@ -345,82 +346,123 @@ def test_preregistration_matches_historical_lock(track, name, key):
     assert hashlib.sha256((directory / f"{name}.md").read_bytes()).hexdigest() == expected
 
 
-def test_release_check_covers_every_locked_preregistration(tmp_path):
-    spec = importlib.util.spec_from_file_location("check_release", ROOT / "tools" / "check_release.py")
-    audit = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(audit)
-    locked = set(audit.PREREGISTRATIONS)
-    # Preregistrations live at any depth under tools/, are named .md or .json, and are not
-    # themselves lock files. An earlier glob missed three of them, so it is deliberately wide.
-    found = {
-        path.relative_to(ROOT).as_posix()
-        for path in (ROOT / "tools").rglob("PREREGISTRATION*")
-        if path.suffix in {".md", ".json"} and not path.name.endswith((".sha256.json", ".sha256"))
-    }
-    assert locked == found, "a track's preregistration is not covered by the release check"
-    # Every document, plus the two extra files the Norman bench lock pins beside its own.
-    assert audit.check_preregistrations() == len(locked) + 2
-
-    covered = dict(audit.preregistration_digests())
-    assert set(covered) > locked
-    for name in covered:
-        copy = tmp_path / name
-        copy.parent.mkdir(parents=True, exist_ok=True)
-        # Drift only the preregistrations themselves; the files locked beside them stay intact.
-        extra = b"\n" if name in locked else b""
-        copy.write_bytes((ROOT / name).read_bytes() + extra)
-    for _, lock, *_ in audit.PREREGISTRATIONS.values():
-        copy = tmp_path / lock
-        copy.parent.mkdir(parents=True, exist_ok=True)
-        copy.write_bytes((ROOT / lock).read_bytes())
-    audit.ROOT = tmp_path
-    with pytest.raises(ValueError, match="does not match its SHA-256 lock"):
-        audit.check_preregistrations()
-
-
-def test_release_check_rejects_a_missing_locked_preregistration(tmp_path):
-    spec = importlib.util.spec_from_file_location("check_release", ROOT / "tools" / "check_release.py")
-    audit = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(audit)
-    for _, lock, *_ in audit.PREREGISTRATIONS.values():
-        copy = tmp_path / lock
-        copy.parent.mkdir(parents=True, exist_ok=True)
-        copy.write_bytes((ROOT / lock).read_bytes())
-    audit.ROOT = tmp_path
-    with pytest.raises(ValueError, match="Locked preregistration file is missing"):
-        audit.check_preregistrations()
-
-
-def test_sealed_ledger_digests_match_the_files_they_name():
-    """The EmeraldBay ledger and the files it pins are independent records of the same run."""
-    spec = importlib.util.spec_from_file_location("check_release", ROOT / "tools" / "check_release.py")
-    audit = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(audit)
-    assert audit.check_sealed_ledger() == len(audit.SEALED_LEDGER_FILES)
-    ledger = json.loads((ROOT / audit.SEALED_LEDGER).read_text(encoding="utf-8"))
-    for key, name in audit.SEALED_LEDGER_FILES.items():
-        assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == ledger[key]
-
-
-def test_sealed_ledger_check_catches_drift(tmp_path):
-    spec = importlib.util.spec_from_file_location("check_release", ROOT / "tools" / "check_release.py")
-    audit = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(audit)
-    for name in (audit.SEALED_LEDGER, *audit.SEALED_LEDGER_FILES.values()):
-        copy = tmp_path / name
-        copy.parent.mkdir(parents=True, exist_ok=True)
-        extra = b"" if name == audit.SEALED_LEDGER else b"\n"
-        copy.write_bytes((ROOT / name).read_bytes() + extra)
-    audit.ROOT = tmp_path
-    with pytest.raises(ValueError, match="does not match the sealed ledger digest"):
-        audit.check_sealed_ledger()
-
-
 def _audit():
     spec = importlib.util.spec_from_file_location("check_release", ROOT / "tools" / "check_release.py")
     audit = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(audit)
     return audit
+
+
+def _copy_files(names, destination):
+    for name in names:
+        source = ROOT / name
+        target = destination / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(source.read_bytes())
+
+
+# Discover the test cases independently of the gate so an omitted check still has a test.
+PREREGISTRATION_PATHS = sorted(
+    path.relative_to(ROOT).as_posix() for path in (ROOT / "tools").rglob("PREREGISTRATION*")
+)
+PREREGISTRATION_DOCUMENTS = [name for name in PREREGISTRATION_PATHS if ".sha256" not in name]
+LOCKED_PREREGISTRATION_FILES = PREREGISTRATION_DOCUMENTS + [
+    "tools/norman/bench/splits.json",
+    "tools/norman/bench/DATA_LICENSES.md",
+]
+
+
+@pytest.fixture
+def prereg_audit(tmp_path):
+    audit = _audit()
+    _copy_files(set(PREREGISTRATION_PATHS) | set(LOCKED_PREREGISTRATION_FILES), tmp_path)
+    audit.ROOT = tmp_path
+    audit.check_preregistrations()
+    return audit
+
+
+def test_release_check_covers_every_locked_preregistration():
+    audit = _audit()
+    assert set(audit.PREREGISTRATIONS) == set(PREREGISTRATION_DOCUMENTS)
+    assert dict(audit.preregistration_digests()).keys() == set(LOCKED_PREREGISTRATION_FILES)
+    assert audit.check_preregistrations() == len(LOCKED_PREREGISTRATION_FILES)
+
+
+@pytest.mark.parametrize("name", LOCKED_PREREGISTRATION_FILES)
+def test_release_check_rejects_a_changed_locked_preregistration(prereg_audit, name):
+    path = prereg_audit.ROOT / name
+    path.write_bytes(path.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match=re.escape(f"{name} does not match its SHA-256 lock")):
+        prereg_audit.check_preregistrations()
+
+
+@pytest.mark.parametrize("name", LOCKED_PREREGISTRATION_FILES)
+def test_release_check_rejects_a_missing_locked_preregistration(prereg_audit, name):
+    (prereg_audit.ROOT / name).unlink()
+    with pytest.raises(ValueError, match=re.escape(f"Locked preregistration file is missing: {name}")):
+        prereg_audit.check_preregistrations()
+
+
+@pytest.mark.parametrize(("change", "entry"), [
+    ("clear", "PREREGISTRATION.md"),
+    ("remove", "PREREGISTRATION.md"),
+    ("remove", "splits.json"),
+    ("remove", "DATA_LICENSES.md"),
+    ("remove", "norman_log2.npz"),
+    ("add", "unexpected.md"),
+])
+def test_norman_bench_lock_has_exact_coverage(prereg_audit, change, entry):
+    name = "tools/norman/bench/PREREGISTRATION.sha256.json"
+    path = prereg_audit.ROOT / name
+    lock = json.loads(path.read_bytes())
+    if change == "clear":
+        lock["files"].clear()
+    elif change == "remove":
+        del lock["files"][entry]
+    else:
+        lock["files"][entry] = "0" * 64
+    path.write_text(json.dumps(lock), encoding="utf-8", newline="")
+    with pytest.raises(ValueError, match=rf"{re.escape(name)} has missing files .*{re.escape(entry)}"):
+        prereg_audit.check_preregistrations()
+
+
+SEALED_RECEIPTS = [
+    "docs/emeraldbay/receipts/OPAL_V2_EMERALDBAY__sealed.json",
+    *sorted(path.relative_to(ROOT).as_posix()
+            for path in (ROOT / "tools/norman/bench/receipts").glob("*_holdout.json")),
+]
+SEALED_FILES = [
+    "tools/emeraldbay/PREREGISTRATION_BENCH.json",
+    "tools/emeraldbay/splits_locked.json",
+    "release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz",
+    *SEALED_RECEIPTS,
+]
+
+
+def test_sealed_ledger_digests_match_the_files_they_name():
+    audit = _audit()
+    assert set(dict(audit.sealed_ledger_digests())) == set(SEALED_FILES)
+    assert audit.check_sealed_ledger() == 2 + 3 + len(SEALED_RECEIPTS)
+    ledger = json.loads((ROOT / audit.SEALED_LEDGER).read_bytes())
+    for key, name in audit.SEALED_LEDGER_FILES.items():
+        assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == ledger[key]
+
+
+@pytest.mark.parametrize("name", SEALED_FILES)
+def test_sealed_ledger_check_catches_drift(tmp_path, release_asset, name):
+    audit = _audit()
+    if name == "release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz":
+        release_asset(ROOT / name)
+    names = [audit.SEALED_LEDGER, audit.NORMAN_SEALED_LEDGER, *SEALED_FILES]
+    if (ROOT / "PKG-INFO").is_file():
+        names = [file for file in names if (ROOT / file).is_file()] + ["PKG-INFO"]
+    _copy_files(names, tmp_path)
+    audit.ROOT = tmp_path
+    audit.check_sealed_ledger()
+    path = tmp_path / name
+    path.write_bytes(path.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match=re.escape(f"{name} does not match the sealed ledger digest")):
+        audit.check_sealed_ledger()
 
 
 def test_replication_manifest_matches_the_tree():
@@ -441,39 +483,61 @@ def test_replication_manifest_covers_every_shipped_module():
     assert shipped <= listed, f"not in the manifest: {sorted(shipped - listed)}"
 
 
-def test_manifest_check_catches_drift(tmp_path):
-    audit = _audit()
-    listed = [line.split(None, 1)[1].strip().removeprefix("./")
-              for line in (ROOT / audit.MANIFEST).read_text(encoding="utf-8").splitlines() if line.strip()]
-    (tmp_path / audit.MANIFEST).parent.mkdir(parents=True, exist_ok=True)
-    (tmp_path / audit.MANIFEST).write_bytes((ROOT / audit.MANIFEST).read_bytes())
-    for name in listed:
-        source = ROOT / name
-        if not source.is_file():
-            continue
-        copy = tmp_path / name
-        copy.parent.mkdir(parents=True, exist_ok=True)
-        copy.write_bytes(source.read_bytes() + (b"\n" if name.endswith(".py") else b""))
-    audit.ROOT = tmp_path
-    with pytest.raises(ValueError, match="does not match"):
-        audit.check_manifest()
+MANIFEST_FILES = [
+    line.split(None, 1)[1].strip().removeprefix("./")
+    for line in (ROOT / "docs/replication/MANIFEST.sha256").read_text(encoding="utf-8").splitlines()
+    if line.strip()
+]
 
 
-def test_manifest_check_catches_an_uncovered_module(tmp_path):
+@pytest.fixture
+def manifest_audit(tmp_path):
     audit = _audit()
-    (tmp_path / audit.MANIFEST).parent.mkdir(parents=True, exist_ok=True)
-    (tmp_path / audit.MANIFEST).write_bytes((ROOT / audit.MANIFEST).read_bytes())
-    for line in (ROOT / audit.MANIFEST).read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        name = line.split(None, 1)[1].strip().removeprefix("./")
-        if (ROOT / name).is_file():
-            copy = tmp_path / name
-            copy.parent.mkdir(parents=True, exist_ok=True)
-            copy.write_bytes((ROOT / name).read_bytes())
-    (tmp_path / "src" / "newtrack.py").write_text("# a module added without refreshing the manifest\n")
+    cache = f"src/data/{audit.CACHE_NAME}"
+    names = [name for name in MANIFEST_FILES if name != cache]
+    _copy_files(names, tmp_path)
+    # The live-tree check above verifies the published manifest. These mutation tests use
+    # the fixture's own starting digests so a single file causes each failure.
+    entries = {name: hashlib.sha256((tmp_path / name).read_bytes()).hexdigest() for name in names}
+    entries[cache] = audit.CACHE_SHA256
+    manifest = tmp_path / audit.MANIFEST
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text("".join(f"{digest}  ./{name}\n" for name, digest in entries.items()),
+                        encoding="utf-8", newline="")
     audit.ROOT = tmp_path
-    with pytest.raises(ValueError, match="does not cover shipped modules"):
+    audit.check_manifest()
+    return audit
+
+
+@pytest.mark.parametrize("name", [name for name in MANIFEST_FILES if name.endswith(".py")])
+def test_manifest_check_catches_drift(manifest_audit, name):
+    path = manifest_audit.ROOT / name
+    path.write_bytes(path.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match=re.escape(f"{name} does not match {manifest_audit.MANIFEST}")):
+        manifest_audit.check_manifest()
+
+
+def test_manifest_check_catches_an_uncovered_module(manifest_audit):
+    (manifest_audit.ROOT / "src/newtrack.py").write_text("# a module added without refreshing the manifest\n",
+                                                        encoding="utf-8", newline="")
+    with pytest.raises(ValueError, match="does not cover shipped modules: src/newtrack[.]py"):
+        manifest_audit.check_manifest()
+
+
+def test_manifest_checks_the_cache_only_when_it_is_installed(manifest_audit):
+    audit = manifest_audit
+    manifest = audit.ROOT / audit.MANIFEST
+    content = b"fixture cache"
+    expected = hashlib.sha256(content).hexdigest()
+    manifest.write_bytes(manifest.read_bytes().replace(audit.CACHE_SHA256.encode(), expected.encode()))
+    audit.CACHE_SHA256 = expected
+    assert audit.check_manifest() > 0
+    name = f"src/data/{audit.CACHE_NAME}"
+    cache = audit.ROOT / name
+    cache.write_bytes(content)
+    assert audit.check_manifest() > 0
+    cache.write_bytes(content + b"\n")
+    with pytest.raises(ValueError, match=re.escape(f"{name} does not match {audit.MANIFEST}")):
         audit.check_manifest()
 
 
@@ -496,43 +560,108 @@ def test_published_checksums_use_lf_line_endings():
         assert b"\r\n" not in sums.read_bytes(), f"{sums.name} has CRLF line endings"
 
 
-def test_asset_checksum_check_catches_drift(tmp_path):
-    audit = _audit()
-    for sums in sorted((ROOT / "release-assets").glob("*/SHA256SUMS*.txt")):
-        relative = sums.relative_to(ROOT)
-        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / relative).write_bytes(sums.read_bytes())
-        for line in sums.read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            name = line.split()[1]
-            source = sums.parent / name
-            if source.is_file() and source.suffix != ".npz":
-                (tmp_path / relative.parent / name).write_bytes(source.read_bytes() + b"\n")
-    audit.ROOT = tmp_path
-    with pytest.raises(ValueError, match="does not match SHA256SUMS"):
-        audit.check_asset_checksums()
+CHECKSUM_FILES = sorted((ROOT / "release-assets").glob("*/SHA256SUMS*.txt"))
+CHECKSUM_METADATA = sorted(
+    (sums.parent / line.split()[1]).relative_to(ROOT).as_posix()
+    for sums in CHECKSUM_FILES
+    for line in sums.read_text(encoding="utf-8").splitlines()
+    if line.strip() and not line.split()[1].lower().endswith(".npz")
+)
 
 
-def test_asset_checksum_check_catches_an_unlisted_checkpoint(tmp_path):
-    """A new checkpoint must not ship without checksums published beside it."""
+@pytest.fixture
+def asset_audit(tmp_path):
     audit = _audit()
-    for sums in sorted((ROOT / "release-assets").glob("*/SHA256SUMS*.txt")):
-        relative = sums.relative_to(ROOT)
-        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / relative).write_bytes(sums.read_bytes())
-        for line in sums.read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            name = line.split()[1]
-            source = sums.parent / name
-            if source.is_file() and source.suffix != ".npz":
-                (tmp_path / relative.parent / name).write_bytes(source.read_bytes())
+    _copy_files([*(path.relative_to(ROOT).as_posix() for path in CHECKSUM_FILES), *CHECKSUM_METADATA], tmp_path)
     audit.ROOT = tmp_path
-    audit.RELEASE_CHECKPOINTS = dict(audit.RELEASE_CHECKPOINTS)
-    audit.RELEASE_CHECKPOINTS["release-assets/growth/opal-growth-huge-r256.npz"] = "0" * 64
-    with pytest.raises(ValueError, match="no checksum file names"):
-        audit.check_asset_checksums()
+    # Match the extracted sdist, which has the published sums and omits the checkpoints.
+    audit.check_asset_checksums()
+    return audit
+
+
+@pytest.mark.parametrize("name", CHECKSUM_METADATA)
+def test_asset_checksum_check_catches_drift(asset_audit, name):
+    path = asset_audit.ROOT / name
+    path.write_bytes(path.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match=re.escape(f"{name} does not match SHA256SUMS")):
+        asset_audit.check_asset_checksums()
+
+
+def test_asset_checksum_check_catches_an_unlisted_checkpoint(asset_audit):
+    name = "release-assets/growth/opal-growth-huge-r256.npz"
+    asset_audit.RELEASE_CHECKPOINTS[name] = "0" * 64
+    with pytest.raises(ValueError, match=re.escape(f"no checksum file names: {name}")):
+        asset_audit.check_asset_checksums()
+
+
+def test_asset_checksums_reject_an_unknown_checkpoint(asset_audit):
+    name = "release-assets/emeraldbay/nonexistent.npz"
+    sums = asset_audit.ROOT / "release-assets/emeraldbay/SHA256SUMS.txt"
+    sums.write_bytes(sums.read_bytes() + f"{'0' * 64}  nonexistent.npz\n".encode())
+    with pytest.raises(ValueError, match=re.escape(f"names an unknown release checkpoint: {name}")):
+        asset_audit.check_asset_checksums()
+
+
+def test_asset_checksums_reject_a_wrong_digest_for_an_absent_checkpoint(asset_audit):
+    name = "release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz"
+    sums_name = "release-assets/emeraldbay/SHA256SUMS.txt"
+    sums = asset_audit.ROOT / sums_name
+    expected = asset_audit.RELEASE_CHECKPOINTS[name].encode()
+    sums.write_bytes(sums.read_bytes().replace(expected, b"0" * 64))
+    with pytest.raises(ValueError, match=re.escape(f"{name} has the wrong published digest in {sums_name}")):
+        asset_audit.check_asset_checksums()
+
+
+@pytest.fixture
+def inventory_audit(tmp_path, release_asset):
+    audit = _audit()
+    for name in audit.RELEASE_CHECKPOINTS:
+        release_asset(ROOT / name)
+    _copy_files([audit.PROTECTED_INVENTORY, *audit.protected_inventory_digests()], tmp_path)
+    audit.ROOT = tmp_path
+    audit.check_protected_inventory()
+    return audit
+
+
+def test_protected_inventory_matches_the_release_tree(inventory_audit):
+    # The fixture verifies the copy; this also catches unlisted files in the live tree.
+    audit = _audit()
+    assert audit.check_protected_inventory() == len(inventory_audit.protected_inventory_digests())
+
+
+@pytest.mark.parametrize(("action", "name"), [
+    ("add", "docs/chem/receipts/nested/EXTRA.json"),
+    ("add", "tools/growth/PREREGISTRATION_EXTRA.sha256"),
+    ("remove", "docs/chem/receipts/bitexact_seed0.json"),
+    ("remove", "tools/growth/PREREGISTRATION_GROWTH_V3_FRONTIER.sha256.json"),
+])
+def test_protected_inventory_requires_exact_membership(inventory_audit, action, name):
+    path = inventory_audit.ROOT / name
+    if action == "add":
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"{}\n")
+        match = f"unlisted evidence ['{name}']"
+    else:
+        path.unlink()
+        match = f"unexpected entries ['{name}']"
+    with pytest.raises(ValueError, match=re.escape(match)):
+        inventory_audit.check_protected_inventory()
+
+
+def test_protected_inventory_catches_a_preregistration_and_lock_that_drift_together(inventory_audit):
+    audit = inventory_audit
+    name = "tools/chem/PREREGISTRATION_CHEM_V5_SURFACE.md"
+    path = audit.ROOT / name
+    lock = path.with_suffix(".sha256.json")
+    original = hashlib.sha256(path.read_bytes()).hexdigest()
+    path.write_bytes(path.read_bytes() + b"\n")
+    changed = hashlib.sha256(path.read_bytes()).hexdigest()
+    lock.write_bytes(lock.read_bytes().replace(original.encode(), changed.encode()))
+    # The Norman preregistration check also opens the split beside its lock.
+    _copy_files(["tools/norman/bench/splits.json"], audit.ROOT)
+    assert audit.check_preregistrations() == len(LOCKED_PREREGISTRATION_FILES)
+    with pytest.raises(ValueError, match=re.escape(f"{name} does not match {audit.PROTECTED_INVENTORY}")):
+        audit.check_protected_inventory()
 
 
 def test_the_source_distribution_carries_everything_the_release_check_reads(tmp_path):
@@ -547,8 +676,9 @@ def test_the_source_distribution_carries_everything_the_release_check_reads(tmp_
     if (ROOT / "PKG-INFO").is_file():
         pytest.skip("already built from a source distribution")
     audit = _audit()
-    required = {audit.MANIFEST, audit.SEALED_LEDGER}
-    required |= set(audit.SEALED_LEDGER_FILES.values())
+    required = {audit.MANIFEST, audit.PROTECTED_INVENTORY, audit.SEALED_LEDGER, audit.NORMAN_SEALED_LEDGER}
+    required |= set(audit.protected_inventory_digests()) - audit.RELEASE_CHECKPOINTS.keys()
+    required |= {name for name, _ in audit.sealed_ledger_digests()} - audit.RELEASE_CHECKPOINTS.keys()
     required |= {path.relative_to(ROOT).as_posix()
                  for path in (ROOT / "release-assets").glob("*/SHA256SUMS*.txt")}
     for document, (_, lock, *_rest) in audit.PREREGISTRATIONS.items():
@@ -556,11 +686,7 @@ def test_the_source_distribution_carries_everything_the_release_check_reads(tmp_
     for name, _digest in audit.preregistration_digests():
         required.add(name)
     # Everything the manifest pins, except the separately published DepMap cache.
-    for line in (ROOT / audit.MANIFEST).read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            name = line.split(None, 1)[1].strip().removeprefix("./")
-            if (ROOT / name).is_file():
-                required.add(name)
+    required |= set(MANIFEST_FILES) - {f"src/data/{audit.CACHE_NAME}"}
 
     # setuptools caches the sdist file list in *.egg-info/SOURCES.txt and reuses it, which
     # would hide a file missing from MANIFEST.in. egg-info is a build artifact and ignored.
@@ -578,20 +704,14 @@ def test_the_source_distribution_carries_everything_the_release_check_reads(tmp_
     assert not missing, "missing from the source distribution: " + ", ".join(missing)
 
 
-def test_release_check_rejects_redistributed_upstream_data(tmp_path):
-    """The Norman lock pins norman_log2.npz, which the repository must never carry."""
-    spec = importlib.util.spec_from_file_location("check_release", ROOT / "tools" / "check_release.py")
-    audit = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(audit)
-    for name in audit.preregistration_digests():
-        copy = tmp_path / name[0]
-        copy.parent.mkdir(parents=True, exist_ok=True)
-        copy.write_bytes((ROOT / name[0]).read_bytes())
-    for _, lock, *_ in audit.PREREGISTRATIONS.values():
-        copy = tmp_path / lock
-        copy.parent.mkdir(parents=True, exist_ok=True)
-        copy.write_bytes((ROOT / lock).read_bytes())
-    (tmp_path / "tools" / "norman" / "bench" / "norman_log2.npz").write_bytes(b"upstream")
-    audit.ROOT = tmp_path
-    with pytest.raises(ValueError, match="must stay out of the repository"):
-        audit.check_preregistrations()
+@pytest.mark.parametrize("name", [
+    "tools/norman/bench/norman_log2.npz",
+    "data/norman_log2.npz",
+    "tools/chem/nci_almanac_top50_617.npz",
+])
+def test_release_check_rejects_redistributed_upstream_data(prereg_audit, name):
+    path = prereg_audit.ROOT / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"upstream")
+    with pytest.raises(ValueError, match=re.escape(f"{name} is upstream data and must stay out of the repository")):
+        prereg_audit.check_preregistrations()

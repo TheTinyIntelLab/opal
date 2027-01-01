@@ -53,19 +53,28 @@ PREREGISTRATIONS = {
     'tools/norman/bench/PREREGISTRATION.md': (
         'files', 'tools/norman/bench/PREREGISTRATION.sha256.json'),
 }
-# Upstream data a lock pins by digest but the repository must never carry.
-EXTERNAL_LOCK_INPUTS = {'norman_log2.npz'}
-# The EmeraldBay spent-holdout ledger records the digests the sealed run observed, so the
-# ledger and the files it names cross-check each other independently of the locks above.
+# Match the inputs in tools/norman/reproduce.py:verify_preregistration without importing
+# its research dependencies into the standard-library release check.
+NORMAN_BENCH_INPUTS = {'PREREGISTRATION.md', 'splits.json', 'DATA_LICENSES.md', 'norman_log2.npz'}
+UPSTREAM_DATA_NAMES = {'norman_log2.npz', 'nci_almanac_top50_617.npz'}
 SEALED_LEDGER = 'docs/emeraldbay/SPENT_HOLDOUT_LEDGER.json'
+NORMAN_SEALED_LEDGER = 'tools/norman/bench/SPENT_HOLDOUT_LEDGER.json'
 SEALED_LEDGER_FILES = {
     'bench_preregistration_sha256': 'tools/emeraldbay/PREREGISTRATION_BENCH.json',
     'splits_sha256': 'tools/emeraldbay/splits_locked.json',
+}
+SEALED_LEDGER_WEIGHTS = 'release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz'
+# The superseded 09:59:58 run and the 10:12:46 stable recheck have no original receipt
+# bytes in this release. Their weights are available and still checked.
+UNAVAILABLE_EMERALDBAY_RECEIPTS = {
+    ('2026-12-31T09:59:58+05:30', 'superseded'),
+    ('2026-12-31T10:12:46+05:30', 'stable_recheck'),
 }
 # The replication manifest lists the shipped files at their release paths. It is refreshed
 # with the tree, unlike MANIFEST_box_build.sha256, which records the research box's own
 # historical layout and is never regenerated.
 MANIFEST = 'docs/replication/MANIFEST.sha256'
+PROTECTED_INVENTORY = 'docs/replication/PROTECTED_INVENTORY.sha256'
 FORBIDDEN_SUFFIXES = {'.npz', '.npy', '.pkl', '.pt', '.pth', '.h5', '.h5ad', '.parquet', '.xlsx'}
 # Local planning and correspondence files that must never leave the owner's machine.
 PRIVATE_NAMES = {'plan.md', 'outreach.md', 'outreach_register.json', 'context.md', 'roadmap.md', 'build_evidence_demo.py'}
@@ -179,17 +188,24 @@ def preregistration_digests():
             yield name, digest
         else:
             directory = name.rsplit('/', 1)[0]
-            for entry, digest in json.loads(text)['files'].items():
-                if entry in EXTERNAL_LOCK_INPUTS:
-                    if (ROOT / directory / entry).exists():
-                        raise ValueError(
-                            f'{directory}/{entry} is upstream data and must stay out of the repository')
-                    continue
-                yield f'{directory}/{entry}', digest
+            files = json.loads(text).get('files')
+            if not isinstance(files, dict):
+                raise ValueError(f'{lock} must record its file digests in a files mapping')
+            missing = sorted(NORMAN_BENCH_INPUTS - files.keys())
+            unexpected = sorted(files.keys() - NORMAN_BENCH_INPUTS)
+            if missing or unexpected:
+                raise ValueError(f'{lock} has missing files {missing} and unexpected files {unexpected}')
+            for entry, digest in files.items():
+                if entry not in UPSTREAM_DATA_NAMES:
+                    yield f'{directory}/{entry}', digest
 
 
 def check_preregistrations():
     """No locked preregistration, nor any file locked beside one, may drift from its digest."""
+    for path in ROOT.rglob('*.[nN][pP][zZ]'):
+        if path.name.casefold() in UPSTREAM_DATA_NAMES:
+            name = path.relative_to(ROOT).as_posix()
+            raise ValueError(f'{name} is upstream data and must stay out of the repository')
     checked = 0
     for name, expected in preregistration_digests():
         path = ROOT / name
@@ -223,10 +239,17 @@ def check_asset_checksums():
             digest, name = line.split()
             path = sums.parent / name
             relative = path.relative_to(ROOT).as_posix()
+            checkpoint = path.suffix.lower() == '.npz'
+            if checkpoint and relative not in RELEASE_CHECKPOINTS:
+                raise ValueError(f'{sums.relative_to(ROOT).as_posix()} names an unknown release checkpoint: {relative}')
             named.add(relative)
-            if not path.exists():
+            if not path.exists() and not path.is_symlink():
                 # Checkpoints are published separately and a source distribution omits them.
-                if path.suffix == '.npz':
+                if checkpoint:
+                    expected = RELEASE_CHECKPOINTS[relative]
+                    if digest != expected:
+                        raise ValueError(f'{relative} has the wrong published digest in '
+                                         f'{sums.relative_to(ROOT).as_posix()}: {digest} != {expected}')
                     continue
                 raise ValueError(f'{sums.name} names a file that is not here: {name}')
             if not path.is_file() or path.is_symlink():
@@ -253,17 +276,17 @@ def check_manifest():
             raise ValueError(f'{MANIFEST} lists {name} twice')
         listed[name] = digest
     # The DepMap cache ships as a separate asset, so the manifest carries its published digest.
-    if listed.get(f'src/data/{CACHE_NAME}') != CACHE_SHA256:
+    cache = f'src/data/{CACHE_NAME}'
+    if listed.get(cache) != CACHE_SHA256:
         raise ValueError(f'{MANIFEST} does not carry the published digest for {CACHE_NAME}')
-    absent = sorted(name for name in listed if not (ROOT / name).is_file())
-    if absent != [f'src/data/{CACHE_NAME}']:
-        raise ValueError(f'{MANIFEST} lists files this checkout does not carry: {absent}')
     for name, expected in listed.items():
         path = ROOT / name
-        if not path.is_file():
-            continue
         if path.is_symlink():
             raise ValueError(f'{MANIFEST} lists a symlink: {name}')
+        if name == cache and not path.exists():
+            continue
+        if not path.is_file():
+            raise ValueError(f'{MANIFEST} lists a missing or non-regular file: {name}')
         actual = hashlib.sha256(path.read_bytes()).hexdigest()
         if actual != expected:
             raise ValueError(f'{name} does not match {MANIFEST}: {actual} != {expected}')
@@ -276,17 +299,88 @@ def check_manifest():
     return len(listed)
 
 
-def check_sealed_ledger():
-    """The digests the EmeraldBay sealed run recorded must still match the files they name."""
-    ledger = json.loads((ROOT / SEALED_LEDGER).read_text(encoding='utf-8'))
+def sealed_ledger_digests():
+    """Yield the release paths and digests recorded by the two spent-holdout ledgers."""
+    ledger = json.loads(read(SEALED_LEDGER))
     for key, name in SEALED_LEDGER_FILES.items():
+        yield name, ledger[key]
+    directory = Path(SEALED_LEDGER).parent
+    for event in ledger['sealed_evaluations']:
+        yield SEALED_LEDGER_WEIGHTS, event['weights_sha256']
+        identity = event['timestamp_ist'], event['status']
+        if (identity in UNAVAILABLE_EMERALDBAY_RECEIPTS
+                and event.get('receipt_status') == 'Earlier receipt bytes are unavailable in this release.'
+                and 'receipt_path' not in event):
+            continue
+        yield (directory / event['receipt_path']).as_posix(), event['receipt_sha256']
+    directory = Path(NORMAN_SEALED_LEDGER).parent
+    for event in json.loads(read(NORMAN_SEALED_LEDGER)):
+        yield (directory / event['receipt_path']).as_posix(), event['receipt_sha256']
+
+
+def check_sealed_ledger():
+    """The released receipts and weights must match the digests recorded by the sealed runs."""
+    checked = 0
+    actual_digests = {}
+    for name, expected in sealed_ledger_digests():
+        path = ROOT / name
+        if name not in actual_digests:
+            if path.is_file() and not path.is_symlink():
+                actual_digests[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+            elif (name == SEALED_LEDGER_WEIGHTS and not path.exists() and not path.is_symlink()
+                  and (ROOT / 'PKG-INFO').is_file()):
+                # The sdist omits the separately published weights.
+                actual_digests[name] = RELEASE_CHECKPOINTS[name]
+            else:
+                raise ValueError(f'File recorded in the sealed ledger is missing: {name}')
+        actual = actual_digests[name]
+        if actual != expected:
+            raise ValueError(f'{name} does not match the sealed ledger digest: {actual} != {expected}')
+        checked += 1
+    return checked
+
+
+def protected_inventory_digests():
+    """Read the frozen evidence inventory in sha256sum format."""
+    listed = {}
+    for number, line in enumerate(read(PROTECTED_INVENTORY).splitlines(), start=1):
+        if not line.strip() or line.startswith('#'):
+            continue
+        entry = re.fullmatch(r'([0-9a-f]{64})  \./(.+)', line)
+        if entry is None:
+            raise ValueError(f'{PROTECTED_INVENTORY} has an invalid checksum on line {number}')
+        digest, name = entry.groups()
+        if name in listed:
+            raise ValueError(f'{PROTECTED_INVENTORY} lists {name} twice')
+        listed[name] = digest
+    return listed
+
+
+def check_protected_inventory():
+    """Check the membership and exact bytes of the frozen evidence."""
+    listed = protected_inventory_digests()
+    expected = {
+        SEALED_LEDGER,
+        NORMAN_SEALED_LEDGER,
+        'tests/fixtures/reference_robust_calibration.py',
+        'tools/norman/bench/DATA_LICENSES.md',
+    }
+    for pattern in ('docs/*/receipts/**/*', '**/PREREGISTRATION*', 'release-assets/**/*.[nN][pP][zZ]'):
+        expected.update(path.relative_to(ROOT).as_posix() for path in ROOT.glob(pattern)
+                        if path.is_file() or path.is_symlink())
+    unlisted = sorted(expected - listed.keys())
+    unexpected = sorted(listed.keys() - expected)
+    if unlisted or unexpected:
+        raise ValueError(f'{PROTECTED_INVENTORY} has unlisted evidence {unlisted} '
+                         f'and unexpected entries {unexpected}')
+    for name, digest in listed.items():
         path = ROOT / name
         if not path.is_file() or path.is_symlink():
-            raise ValueError(f'File recorded in the sealed ledger is missing: {name}')
+            raise ValueError(f'{PROTECTED_INVENTORY} lists a missing or non-regular file: {name}')
         actual = hashlib.sha256(path.read_bytes()).hexdigest()
-        if actual != ledger[key]:
-            raise ValueError(f'{name} does not match the sealed ledger digest: {actual} != {ledger[key]}')
-    return len(SEALED_LEDGER_FILES)
+        if actual != digest:
+            raise ValueError(f'{name} does not match {PROTECTED_INVENTORY}: {actual} != {digest}')
+    return len(listed)
 
 
 def read(name):
@@ -453,11 +547,13 @@ def main():
     sealed_ledger = check_sealed_ledger()
     manifest = check_manifest()
     asset_checksums = check_asset_checksums()
+    protected_inventory = check_protected_inventory()
     documents, links = check_links()
     paper = check_paper()
     report = dict(status='passed', version=version, weights_files=weights, release_checkpoints=checkpoints,
                   preregistrations=preregistrations, sealed_ledger=sealed_ledger, manifest=manifest,
-                  asset_checksums=asset_checksums, documents=documents, relative_links=links, paper=paper)
+                  asset_checksums=asset_checksums, protected_inventory=protected_inventory,
+                  documents=documents, relative_links=links, paper=paper)
     if args.artifacts:
         report['artifacts'] = check_artifacts(args.artifacts, version)
     print(json.dumps(report, indent=2))
