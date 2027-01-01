@@ -24,6 +24,8 @@ Cold-Start PPI scored **0.05949 RMSE** against the prior ceiling of **0.06236**.
 
 G1 transfer reached **0.06321 ± 0.00046 RMSE** at `k = 20`, from **0.06934 ± 0.00931**, and **0.06291** at `k = 500`, beating the **0.06292** multiplicative baseline. In the [research record](GROWTH_V3_FRONTIER_REPORT.md), zero-shot MID scored **0.06562** versus **0.06292** for multiplicative, and the human prior scored **0.07049**. Removing collinear GBM features brought RMSE to **0.06718 ± 0.00675** at `k = 20`. Strain-level under-shrinkage added **0.00063** RMSE at `k = 100` and **0.00126** at `k = 500`.
 
+**Locked H-G1 verdict is REJECT.** At `k = 0`, transfer matches the multiplicative null at `0.06292385749939415` RMSE, above the literal `0.06292` gate before rounding.
+
 ## Package API and records
 
 Use `from opal.growth_v3 import OpalV3GrowthCoComplex` with `variant="full"`, `"compact-r64"`, or `"tiny-r32"`. Construct it with the query and array vocabulary sizes, then call `fit(pairs, singles, outcomes)` and `predict(pairs, singles)`. `pairs` has fixed zero-based query and array columns. `singles` has two fitness values in either order and `outcomes` is the measured pair fitness vector. Use the original assay fitness scale. The reported symmetry swaps the single-fitness inputs while preserving the query/array assay roles.

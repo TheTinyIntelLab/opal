@@ -17,7 +17,7 @@
 | **H-A2** | `OpalV3-Growth-Compact-r64` (G2-A, zero external data, int8 distilled) | RMSE < 0.05260 (5/5 folds), GI_r >= 0.5500, AUC >= 0.8600, AUPR >= 0.3750, < 93.7 KB | RMSE **0.05102** (5/5), Idx **152.11**, GI_r **0.5826**, AUC **0.8782**, AUPR **0.4102**, **85.0 KB**, **1.20 s**, sym `0.0e+00` | **PROMOTE** |
 | **H-A3** | `OpalV3-Growth-Tiny-r32` (G2-A, zero external data, int8 distilled) | RMSE < 0.05350, < 48.7 KB, sym <= 1e-12 | RMSE **0.05250** (5/5), Idx **143.61**, GI_r **0.5501**, AUC **0.8622**, AUPR **0.3786**, **44.0 KB**, **1.19 s**, sym `0.0e+00` | **PROMOTE** |
 | **H-B1** | `OpalV3-Growth-ColdStart-PPI` (G2-B, external MIT DANGO STRING v9.1 PPI) | RMSE < 0.06000 (5/5 folds), GI_r >= 0.3000, AUC >= 0.7800, AUPR >= 0.1800, fit < 5s | RMSE **0.05949** (5/5), Idx **111.58**, GI_r **0.3129**, AUC **0.8026**, AUPR **0.2073**, **0.01 s** head fit | **PROMOTE** |
-| **H-G1** | `OpalV3-Transfer` (G1 human-to-yeast transfer) | k=0 <= 0.06292; k=20 < 0.06400 (std < 0.001); k=100 < 0.06360; k=500 <= 0.06292 | k=0 **0.06292**, k=20 **0.06321 ± 0.00046**, k=100 **0.06331 ± 0.00077**, k=500 **0.06291 ± 0.00024** | **PROMOTE** |
+| **H-G1** | `OpalV3-Transfer` (G1 human-to-yeast transfer) | k=0 <= 0.06292; k=20 < 0.06400 (std < 0.001); k=100 < 0.06360; k=500 <= 0.06292 | k=0 **0.06292** rounded (`0.06292385749939415` unrounded), k=20 **0.06321 ± 0.00046**, k=100 **0.06331 ± 0.00077**, k=500 **0.06291 ± 0.00024** | **REJECT** on the unrounded k=0 gate |
 
 ---
 
@@ -53,7 +53,7 @@
 
 - **G2-B-Strict ORF-Overlap Audit:** Of 356 unique query ORFs, 219 have ZERO presence in the array library and 137 overlap with array ORFs. On the **219 strictly non-overlapping query ORFs**, `OpalV3-Growth-ColdStart-PPI` achieves **RMSE 0.05300, GI_r 0.2366, AUROC 0.7814, AUPR 0.1331** (vs old ceiling 0.0906 / 0.6931 / 0.0531); on the 137 overlapping ORFs (higher-degree hub genes with larger variance), **RMSE 0.06807, GI_r 0.3734, AUROC 0.8143, AUPR 0.2711**.
 - **Temporal Leakage Audit:** STRING v9.1 was released in 2013 — five years before Kuzmin et al. (2018) *Science*. Zero temporal leakage.
-- **Footprint Transparency:** Parametric head (`w_p, ba, w_dir`) is `1,209` params (**2.4 KB gz**); full inference including the quantized training residual bank for PPR Nadaraya-Watson propagation is **229.8 KB gz**.
+- The [G2-B receipt](receipts/results_growth_v3_frontier.json) records **1,209 parameters and 2,667 gzip bytes (2.6 KiB)** for the Cold-Start PPI head (`opal_v3_coldstart_ppi_head_only_fp`). The full inference fit (`opal_v3_coldstart_ppi`), including the quantized training residual bank, has **427,550 parameters and 219,312 gzip bytes (214.2 KiB)**. The no-PPI baseline (`aniso_r32_no_ppi_prior`) has **1,201 parameters and 2,400 gzip bytes**.
 
 ---
 
@@ -67,7 +67,7 @@
 
 ### Analytical Bias-Variance Floor & `OpalV3-Transfer` Result
 On all 407,046 yeast pairs, the global 5-parameter OLS oracle over `[1, lo, hi, lo*hi, gbm]` achieves `RMSE = 0.06260` vs Multiplicative `0.06292` — a total global signal of only `0.000040` MSE. Any 4-parameter unshrunk fit at `k=20` pays estimation variance `(4/20)*0.0629^2 = 0.000792` (**20x larger than the true signal**). `OpalV3-Transfer` (assay-unit physical anchor at `k=0`; exact 4x4 Woodbury Bayesian Model Averaging over `{Mult, Add, MID}` with tight `prior_sd = 0.05` and no harmful `kappa=3.0`) fixes all four mechanisms:
-- `k=0`: **0.06292** (old: `0.06562`)
+- `k=0`: **0.06292** rounded (old: `0.06562`). The [unrounded result](receipts/results_growth_v3_frontier.json) matches the multiplicative null at `0.06292385749939415` and exceeds the locked `0.06292` limit. The other budgets met their thresholds, but the locked rule requires all four, so H-G1 is **REJECT**.
 - `k=20`: **0.06321 ± 0.00046** (old: `0.06934 ± 0.00931`, variance cut 400x)
 - `k=100`: **0.06331 ± 0.00077** (old: `0.06507 ± 0.00159`)
 - `k=500`: **0.06291 ± 0.00024** (beats Multiplicative; old: `0.06512`)
