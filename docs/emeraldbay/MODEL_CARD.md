@@ -70,8 +70,58 @@ The `OPAL_V1_EMERALDBAY` score of **231.14** is the blind benchmark's v1-style b
 - Requires measured single-drug profiles (at the target dose or another dose in the same cell line) and matched `DMSO_TF` vehicle controls. The 15 EmeraldBay pair conditions lacking one or both single-drug measurements (e.g., `Dabrafenib+Trametinib`, `Tipiracil+Trifluridine`, `Trastuzumab+Tucatinib`, `PF-06952229`) are outside this single-anchored scope.
 - Tracks B and C cover eight matched families and ten matched drugs, respectively. Opal v2 EmeraldBay led the registered baselines on all-gene MSE in both tracks. Assessing extrapolation to arbitrary novel scaffolds requires broader multi-study combination screens.
 
-## 5. Source licence
-Trained on aggregate statistics derived from Tahoe Bio / Tahoe Therapeutics' `tahoebio/EmeraldBay` dataset at pinned revision `f2a0be6b02f731553657f0115c345b20bb020ede`.
-The pinned dataset card YAML declares `license: cc-by-4.0` and the pinned `LICENSE.md` identifies `CC0 1.0 Universal`. We attribute Tahoe Therapeutics / Tahoe Bio under the stricter CC BY 4.0 terms. [Provenance and licences](PROVENANCE_AND_LICENSES.md)
+## 5. Provenance and licences
 
-See [Usage and replay](README.md) for the dataset interface, verified weights export and reproduction limits.
+The model uses population-mean expression effects derived from Tahoe Therapeutics / Tahoe Bio's `tahoebio/EmeraldBay` dataset, pinned to revision `f2a0be6b02f731553657f0115c345b20bb020ede`. The benchmark used all 116 shards, totalling 1,831,648 cells. The pinned dataset card YAML declares `license: cc-by-4.0` and the same revision's `LICENSE.md` reads `CC0 1.0 Universal`; we attribute Tahoe Therapeutics / Tahoe Bio under the stricter CC BY 4.0 terms. [Pinned dataset card](https://huggingface.co/datasets/tahoebio/EmeraldBay/blob/f2a0be6b02f731553657f0115c345b20bb020ede/README.md) · [Pinned licence](https://huggingface.co/datasets/tahoebio/EmeraldBay/blob/f2a0be6b02f731553657f0115c345b20bb020ede/LICENSE.md)
+
+The code and weights are GPL-3.0-only. The release carries the historical weights export, benchmark checksums and evaluation records. The aggregate expression NPZ, group-count index, upstream metadata, embeddings and raw upstream data are excluded. [GPL-3.0-only licence](../../LICENSE) · [Historical weights export](../../release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz)
+
+### External replay inputs
+
+The research handoff included the two aggregate files. Its raw drug and cell-line metadata Parquets were missing and were recovered separately from the pinned revision. The replay verifies all four digests before loading the data.
+
+| File | SHA-256 |
+|---|---|
+| `emeraldbay_full_2048.npz` | `24bece9cf7de2dd70f9743c033f3e1607fbbd03c34531072e5ae5ed3c6191df4` |
+| `group_counts.parquet` | `54a3deaee2a45363a94594d69d64e0cdac1044e6bc87def534528d032c6796b7` |
+| `metadata/drug_metadata.parquet` | `0c2dde239e719e418db765f391cc64bc940bfee64cda128a26a5b2a64f34864d` |
+| `metadata/cell_line_metadata.parquet` | `8cd0e9198b2ea94c2e11cc6a5fbe1e6fb9681905bf489566c18ee29373f40cd2` |
+
+[Pinned drug metadata](https://huggingface.co/datasets/tahoebio/EmeraldBay/resolve/f2a0be6b02f731553657f0115c345b20bb020ede/metadata/drug_metadata.parquet) · [Pinned cell-line metadata](https://huggingface.co/datasets/tahoebio/EmeraldBay/resolve/f2a0be6b02f731553657f0115c345b20bb020ede/metadata/cell_line_metadata.parquet)
+
+## 6. Package API
+
+```python
+from opal.emeraldbay import OpalEmeraldBay
+
+model = OpalEmeraldBay(dataset).fit(training_records)
+zero_shot = model.predict(query_records)
+few_shot = model.adapt(support_records).predict(query_records)
+model.reset_adapt()
+```
+
+Use the same ordered gene panel for all vectors. Pass a dataset object with these attributes and method.
+
+| Field | Contract |
+|---|---|
+| `n_genes` | Number of genes in the panel. |
+| `controls[context]` | Basal matched vehicle expression, shape `(n_genes,)`. |
+| `singles[context][(drug, dose)]` | Measured single-drug effect relative to the vehicle, shape `(n_genes,)`. |
+| `drug_feats[drug]` | A finite feature vector of fixed width for every queried or fitted drug. |
+| `estimate_single(context, drug, dose, *, mode, hill_n)` | Returns the single-drug effect vector if a record omits measured profiles. The model requests `mode="hill"` and defaults to `hill_n=0.75`. |
+
+Each record supplies `context`, `drug_a`, `dose_a`, `drug_b`, and `dose_b`. Include both `y_a` and `y_b` for measured single-drug profiles, or omit both to use the dataset estimator. Fitting and adaptation also require the observed pair effect vector `y`. Keep support records specific to the target context and reset adaptation before switching contexts. A successful refit resets adaptation as well. Swap the drug, dose and single-drug vector together when reversing a pair. Predictions are exactly equal under this reversal, including when the training or support records are reversed.
+
+## 7. Verify the weights export
+
+```python
+from opal.emeraldbay import load_weights_export
+
+arrays = load_weights_export("release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz")
+```
+
+The loader verifies SHA-256 `469f6cc13e48296cb382b1b756652e66533ee472184318881cb054bf1ee8ed2b` before opening the archive with pickle disabled. It returns the historical FP16 arrays for inspection. The archive omits fitted normalization statistics, lookup keys, the gating reference context, and adaptation state, so inference requires fitting from a dataset.
+
+## 8. Records
+
+The [research record](RESEARCH_RECORD.md) carries the named DEV cycles, the published negatives and the post-confirmation reproducibility fix, and it holds the replay instructions. The [track specification](../../tools/emeraldbay/TRACK_SPEC.md), the [spent-holdout ledger](SPENT_HOLDOUT_LEDGER.json) and the [sealed receipts](receipts/OPAL_V2_EMERALDBAY__sealed.json) stay frozen.

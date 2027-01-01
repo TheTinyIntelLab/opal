@@ -53,7 +53,7 @@ Extract the built source archive into a separate directory and run `python -m py
 | --- | --- |
 | v2 growth | The tagged release verifies frozen predictions and the public baseline. The original growth training run needs the research cohort, cache and `epi_std` target definition. The [replication record](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer) gives the public rebuild and its differences. |
 | v2 Norman | The [replay instructions](norman/MODEL_CARD.md) require the historical prepared expression NPZ with the recorded SHA-256. Promotion remains withheld pending a comparable v1 speed measurement. |
-| v2 EmeraldBay | The [replay instructions](emeraldbay/README.md#replay-the-historical-benchmark) list the four hash-checked inputs. The historical FP16 export supports inspection and omits fitted state needed for inference. |
+| v2 EmeraldBay | The [replay instructions](emeraldbay/RESEARCH_RECORD.md#replay-the-historical-benchmark) list the four hash-checked inputs. The historical FP16 export supports inspection and omits fitted state needed for inference. |
 | v3 research models | The [Norman](norman/RESEARCH_RECORD.md#v3-confirmation-record) and [Growth](growth/MODEL_CARD.md#package-api-and-records) records identify the preregistrations and historical confirmations. The package tests fit and predict on synthetic data; the recorded external benchmarks need their original inputs and numerical environment. |
 
 ## Get the DepMap cache

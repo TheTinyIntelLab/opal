@@ -35,3 +35,19 @@ The original few-shot draw used Python's process-dependent `hash(context)`, so c
 The corrected harness derives the context seed from the first eight bytes of its UTF-8 SHA-256 digest. It keeps the preregistered contexts, gates, model and archived weights. Single-thread environment settings are applied before importing NumPy. The registered baselines and both confirmatory panels were rerun for the corrected receipts.
 
 Opal v2 EmeraldBay scored **458.64**, with **ZERO 208.31** and **CPA_STYLE 361.88**. ADD is a weak anchor. All four gates passed with a **PROMOTE** verdict. Corrected DEV cross-validation scored **430.63** and the secondary sealed 2,048-gene check scored **411.38**. The full leaderboard and all corrected primary and secondary metrics are available in the model card and receipts. [Model card](MODEL_CARD.md) · [Primary sealed receipt](receipts/OPAL_V2_EMERALDBAY__sealed.json) · [Secondary receipt](secondary_2048_check.json)
+
+## Replay the historical benchmark
+
+The handoff included the aggregate NPZ and group-count index but lacked both raw metadata Parquets. Obtain the metadata from the pinned public dataset and keep all four inputs outside this checkout. The aggregate pair of files must come from the historical benchmark handoff or an independent reconstruction that matches their recorded hashes. The command verifies all input digests before loading the data. [Provenance and input hashes](MODEL_CARD.md#external-replay-inputs)
+
+The replay tools use NumPy, pandas, PyArrow, RDKit (historical version 2026.09.3) and psutil. Install the dependencies with `pip install ".[reproduce]"` and pass the four paths from a checkout. Each evaluation runs in a single-threaded worker. The supervisor stops the worker at 600 seconds or when its sampled memory exceeds 8 GiB. It also checks the operating system's reported peak for completed workers. Memory sampling can lag short allocations.
+
+```text
+python tools/emeraldbay/REPRODUCE.py --data-npz /path/to/emeraldbay_full_2048.npz --group-counts /path/to/group_counts.parquet --drug-metadata /path/to/drug_metadata.parquet --cell-line-metadata /path/to/cell_line_metadata.parquet
+```
+
+The replay uses the original arithmetic order and SHA-256-seeded few-shot draws. It checks the sealed score to absolute tolerance `1e-10` and each track metric to `1e-6`, then reports the local prediction hashes and whether they match the historical receipt. On Windows, seeds 41 and 97 generated identical local prediction hashes. The historical Linux hashes differed on all seven arrays, and the largest absolute track metric difference was `9.15e-08`. Use `--strict-hashes` to require bit-for-bit historical prediction hashes. Exact replay requires matching the historical numerical environment, including its linear algebra stack.
+
+To rerun DEV and SEALED on 1,024 genes, check the original promotion gates against the frozen baseline receipts, and rerun the secondary 2,048-gene panel, pass the same four arguments to `tools/emeraldbay/confirm_sealed.py` and add `--output-dir /path/to/new-directory`. It writes local receipts, refitted weights and a confirmation report there. The local footprint gates use the replay machine's measurements. The historical receipts, weights and spent-holdout ledger stay frozen.
+
+The historical model source SHA-256 is `87b74bad4059f31c1d70cd9370967b8083f3a4129e18e55c617aa70c3dd54d3a`. Replay calculates the adapted source hash directly from `src/emeraldbay.py`. The frozen primary sealed receipt SHA-256 is `5bd8370479f744734d1f0ebcd8af4def555047a7f6647a51e387c950ab76ea1f`. The benchmark preregistration and split files retain their original bytes. The separate research preregistration is a portable transcription of the original, with a relative split path, and its historical digest is recorded in the ledger. [Track specification](../../tools/emeraldbay/TRACK_SPEC.md) · [Spent-holdout ledger](SPENT_HOLDOUT_LEDGER.json)
