@@ -1,5 +1,10 @@
 # Changelog
 
+## V3 research models
+
+- `opal.norman_v3` exposes the canonical, exact-symmetry [Norman BALANCED model](docs/norman/MODEL_CARD.md) with its confirmation and audit records.
+- `opal.growth_v3` exposes [Growth CoComplex-Full, Compact-r64, Tiny-r32, Cold-Start PPI and G1 transfer](docs/growth/MODEL_CARD.md) with the locked growth confirmation records.
+
 ## Opal v2 (2026-12-27)
 
 Opal v2 makes this repository a few-shot model of double-knockout growth. It predicts a new cell line from single-gene scores and about 20 measured pairs. Known losses, four errata and the spent-holdout status are in the [model card](docs/model_card.md). Code and weights are under the repository's GPL-3.0-only [LICENSE](LICENSE). Data-source terms are in the [third-party notices](THIRD_PARTY_NOTICES.md).

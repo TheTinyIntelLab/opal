@@ -23,6 +23,8 @@
 
 Opal v2 has three independently scored tracks. Each uses its own assay context, metric and checkpoints.
 
+The package also includes two v3 research models with separate confirmation records. [Norman BALANCED](docs/norman/MODEL_CARD.md) led the Norman and Ahlmann-Eltze confirmations and was rejected on PerturBench. [Growth CoComplex](docs/growth/MODEL_CARD.md) led the sealed Kuzmin SGA comparison and includes two compressed variants, a PPI cold-start model, and G1 transfer calibration. The table below records the historical v2 track results.
+
 | Track | Locked result | Inputs and endpoint |
 | --- | --- | --- |
 | `growth` | **157.446**, default weights 193.9 KiB gzip | Single-gene growth scores and about 20 measured pairs, used to predict growth, nominal 90% intervals and a rank score for strong negative pairs. [Growth model card](docs/model_card.md) |
