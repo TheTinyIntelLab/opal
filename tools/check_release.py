@@ -199,7 +199,6 @@ def check_links():
     documents = [
         *ROOT.glob('*.md'),
         *(ROOT / 'docs').rglob('*.md'),
-        *(ROOT / 'paper').glob('*.md'),
         *(ROOT / 'src').rglob('*.md'),
     ]
     broken, count = [], 0
@@ -219,6 +218,31 @@ def check_links():
     if broken:
         raise ValueError('Broken links:\n  ' + '\n  '.join(broken))
     return len(documents), count
+
+
+def check_paper():
+    """The manuscript builds from its own sources and cites only keys the bibliography defines."""
+    paper = ROOT / 'paper'
+    missing = [name for name in ('main.tex', 'references.bib', 'arxiv.sty', 'main.pdf')
+               if not (paper / name).exists()]
+    if missing:
+        raise ValueError('Missing manuscript files: ' + ', '.join(missing))
+    source = (paper / 'main.tex').read_text(encoding='utf-8')
+    defined = set(re.findall(r'^@\w+\{([^,]+),', (paper / 'references.bib').read_text(encoding='utf-8'), re.M))
+    cited = {key.strip() for run in re.findall(r'\\cite[tp]?\{([^}]*)\}', source) for key in run.split(',')}
+    unknown = sorted(cited - defined)
+    if unknown:
+        raise ValueError('Manuscript cites undefined references: ' + ', '.join(unknown))
+    uncited = sorted(defined - cited)
+    if uncited:
+        raise ValueError('Bibliography entries no citation reaches: ' + ', '.join(uncited))
+    labels = set(re.findall(r'\\label\{(tab:[^}]*)\}', source))
+    dangling = sorted({ref for ref in re.findall(r'\\ref\{(tab:[^}]*)\}', source)} - labels)
+    if dangling:
+        raise ValueError('Manuscript references undefined tables: ' + ', '.join(dangling))
+    if (paper / 'main.pdf').stat().st_size < 100_000:
+        raise ValueError('paper/main.pdf looks truncated')
+    return dict(citations=len(cited), tables=len(labels), pdf_bytes=(paper / 'main.pdf').stat().st_size)
 
 
 def inspect(name, payload):
@@ -289,8 +313,9 @@ def main():
     checkpoints = check_release_checkpoints()
     preregistrations = check_preregistrations()
     documents, links = check_links()
+    paper = check_paper()
     report = dict(status='passed', version=version, weights_files=weights, release_checkpoints=checkpoints,
-                  preregistrations=preregistrations, documents=documents, relative_links=links)
+                  preregistrations=preregistrations, documents=documents, relative_links=links, paper=paper)
     if args.artifacts:
         report['artifacts'] = check_artifacts(args.artifacts, version)
     print(json.dumps(report, indent=2))

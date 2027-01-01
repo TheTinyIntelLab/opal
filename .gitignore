@@ -35,3 +35,14 @@ replication_inputs*
 /RELEASE_CLEANUP_PLAN.md
 /RELEASE_DELETIONS.json
 /OPAL_REPOSITORY_AUDIT.md
+
+# LaTeX build products. paper/main.pdf is the released document and stays tracked.
+/paper/*.aux
+/paper/*.bbl
+/paper/*.blg
+/paper/*.fdb_latexmk
+/paper/*.fls
+/paper/*.log
+/paper/*.out
+/paper/*.synctex.gz
+/paper/*.toc

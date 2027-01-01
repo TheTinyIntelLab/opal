@@ -18,7 +18,7 @@ include release-assets/norman/opal-norman-balanced-full126.json release-assets/n
 include release-assets/chem/manifest.json release-assets/chem/SHA256SUMS.txt
 include release-assets/growth/manifest.json
 recursive-include docs *
-include paper/preprint.md paper/figures_and_tables.md
+include paper/main.tex paper/references.bib paper/arxiv.sty paper/main.pdf
 recursive-include images *.png *.svg
 global-exclude __pycache__ *.py[cod] *.npz
 # Private local files must never enter the sdist, even when they are present in the working tree.
