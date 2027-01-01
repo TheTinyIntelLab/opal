@@ -202,6 +202,41 @@ def check_preregistrations():
     return checked
 
 
+def check_asset_checksums():
+    """Each released asset directory publishes checksums that agree with its files.
+
+    A downloader verifies a checkpoint against the SHA256SUMS file beside it, without this
+    checkout, so every checkpoint must be named by one and every line must still be true.
+    """
+    named, verified = set(), 0
+    files = sorted((ROOT / 'release-assets').glob('*/SHA256SUMS*.txt'))
+    if not files:
+        raise ValueError('No release-asset checksum files found')
+    for sums in files:
+        for line in sums.read_text(encoding='utf-8').splitlines():
+            if not line.strip():
+                continue
+            digest, name = line.split()
+            path = sums.parent / name
+            relative = path.relative_to(ROOT).as_posix()
+            named.add(relative)
+            if not path.exists():
+                # Checkpoints are published separately and a source distribution omits them.
+                if path.suffix == '.npz':
+                    continue
+                raise ValueError(f'{sums.name} names a file that is not here: {name}')
+            if not path.is_file() or path.is_symlink():
+                raise ValueError(f'{sums.name} names something that is not a regular file: {name}')
+            actual = hashlib.sha256(path.read_bytes()).hexdigest()
+            if actual != digest:
+                raise ValueError(f'{relative} does not match {sums.name}: {actual} != {digest}')
+            verified += 1
+    unlisted = sorted(set(RELEASE_CHECKPOINTS) - named)
+    if unlisted:
+        raise ValueError('Release checkpoints no checksum file names: ' + ', '.join(unlisted))
+    return verified
+
+
 def check_manifest():
     """The replication manifest must match the tree and cover every shipped module."""
     listed = {}
@@ -413,11 +448,12 @@ def main():
     preregistrations = check_preregistrations()
     sealed_ledger = check_sealed_ledger()
     manifest = check_manifest()
+    asset_checksums = check_asset_checksums()
     documents, links = check_links()
     paper = check_paper()
     report = dict(status='passed', version=version, weights_files=weights, release_checkpoints=checkpoints,
                   preregistrations=preregistrations, sealed_ledger=sealed_ledger, manifest=manifest,
-                  documents=documents, relative_links=links, paper=paper)
+                  asset_checksums=asset_checksums, documents=documents, relative_links=links, paper=paper)
     if args.artifacts:
         report['artifacts'] = check_artifacts(args.artifacts, version)
     print(json.dumps(report, indent=2))

@@ -477,6 +477,58 @@ def test_manifest_check_catches_an_uncovered_module(tmp_path):
         audit.check_manifest()
 
 
+def test_every_release_checkpoint_has_published_checksums():
+    """A downloader must be able to verify any checkpoint from the file beside it."""
+    audit = _audit()
+    assert audit.check_asset_checksums() > 0
+    named = set()
+    for sums in sorted((ROOT / "release-assets").glob("*/SHA256SUMS*.txt")):
+        for line in sums.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                named.add((sums.parent / line.split()[1]).relative_to(ROOT).as_posix())
+    assert set(audit.RELEASE_CHECKPOINTS) <= named, (
+        f"no checksum file names: {sorted(set(audit.RELEASE_CHECKPOINTS) - named)}")
+
+
+def test_asset_checksum_check_catches_drift(tmp_path):
+    audit = _audit()
+    for sums in sorted((ROOT / "release-assets").glob("*/SHA256SUMS*.txt")):
+        relative = sums.relative_to(ROOT)
+        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / relative).write_bytes(sums.read_bytes())
+        for line in sums.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            name = line.split()[1]
+            source = sums.parent / name
+            if source.is_file() and source.suffix != ".npz":
+                (tmp_path / relative.parent / name).write_bytes(source.read_bytes() + b"\n")
+    audit.ROOT = tmp_path
+    with pytest.raises(ValueError, match="does not match SHA256SUMS"):
+        audit.check_asset_checksums()
+
+
+def test_asset_checksum_check_catches_an_unlisted_checkpoint(tmp_path):
+    """A new checkpoint must not ship without checksums published beside it."""
+    audit = _audit()
+    for sums in sorted((ROOT / "release-assets").glob("*/SHA256SUMS*.txt")):
+        relative = sums.relative_to(ROOT)
+        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / relative).write_bytes(sums.read_bytes())
+        for line in sums.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            name = line.split()[1]
+            source = sums.parent / name
+            if source.is_file() and source.suffix != ".npz":
+                (tmp_path / relative.parent / name).write_bytes(source.read_bytes())
+    audit.ROOT = tmp_path
+    audit.RELEASE_CHECKPOINTS = dict(audit.RELEASE_CHECKPOINTS)
+    audit.RELEASE_CHECKPOINTS["release-assets/growth/opal-growth-huge-r256.npz"] = "0" * 64
+    with pytest.raises(ValueError, match="no checksum file names"):
+        audit.check_asset_checksums()
+
+
 def test_the_source_distribution_carries_everything_the_release_check_reads(tmp_path):
     """The sdist must carry every file the release check opens, or the check cannot run from it.
 
@@ -491,6 +543,8 @@ def test_the_source_distribution_carries_everything_the_release_check_reads(tmp_
     audit = _audit()
     required = {audit.MANIFEST, audit.SEALED_LEDGER}
     required |= set(audit.SEALED_LEDGER_FILES.values())
+    required |= {path.relative_to(ROOT).as_posix()
+                 for path in (ROOT / "release-assets").glob("*/SHA256SUMS*.txt")}
     for document, (_, lock, *_rest) in audit.PREREGISTRATIONS.items():
         required |= {document, lock}
     for name, _digest in audit.preregistration_digests():
