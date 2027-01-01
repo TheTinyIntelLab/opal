@@ -49,6 +49,14 @@ python tools/check_release.py --artifacts release-dist
 
 Extract the built source archive into a separate directory and run `python -m pytest tests -q -rs` in its root to verify the packaged source. It skips only the release-asset tests whose separate files are absent, along with tests whose explicit environment requirements are unmet. These checks verify the package, frozen file hashes, and synthetic behavior. Benchmark replay has separate input requirements.
 
+Every released checkpoint has its digest published next to it, so a download can be checked without this checkout. Each directory under [`release-assets/`](../release-assets/) carries a `SHA256SUMS.txt`, and the Balanced Norman checkpoint adds `SHA256SUMS_balanced.txt`.
+
+```bash
+cd release-assets/growth && sha256sum --check SHA256SUMS.txt
+```
+
+On Windows, `certutil -hashfile <file> SHA256` prints the same digest for one file. `python tools/check_release.py` verifies every one of these lines from a checkout, and fails if a checkpoint has no published checksum.
+
 | Track | What is needed to reproduce the result |
 | --- | --- |
 | v2 growth | The tagged release verifies frozen predictions and the public baseline. The original growth training run needs the research cohort, cache and `epi_std` target definition. The [replication record](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer) gives the public rebuild and its differences. |

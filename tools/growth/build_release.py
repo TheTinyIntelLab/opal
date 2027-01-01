@@ -159,7 +159,8 @@ def main():
     # Checksums beside the assets, so a download can be verified without this checkout.
     names = sorted(["manifest.json"] + [entry["file"] for entry in variants.values()])
     sums = [f"{hashlib.sha256((args.out_dir / name).read_bytes()).hexdigest()}  {name}" for name in names]
-    (args.out_dir / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n", encoding="utf-8")
+    (args.out_dir / "SHA256SUMS.txt").write_text(
+        "\n".join(sums) + "\n", encoding="utf-8", newline="\n")
 
     print(json.dumps(variants, indent=2))
 

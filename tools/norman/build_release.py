@@ -128,7 +128,8 @@ def build_checkpoints(data_path: Path, out_dir: Path):
     sums = []
     for p in (p_man, p_dev, p_full):
         sums.append(f"{sha256_file(p)}  {p.name}")
-    (out_dir / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n")
+    (out_dir / "SHA256SUMS.txt").write_text(
+        "\n".join(sums) + "\n", encoding="utf-8", newline="\n")
     print("Wrote release checkpoints & manifest:")
     print(json.dumps(manifest["checkpoints"], indent=2))
 

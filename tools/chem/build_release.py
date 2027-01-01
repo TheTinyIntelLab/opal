@@ -104,7 +104,8 @@ def main() -> int:
 
     sums = args.out_dir / "SHA256SUMS.txt"
     lines = [f"{sha256_file(args.out_dir / name)}  {name}" for name in sorted(("manifest.json", WEIGHTS_NAME))]
-    sums.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # newline="\n" keeps the file readable by sha256sum --check when built on Windows.
+    sums.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
     print(json.dumps({"weights": WEIGHTS_NAME, "sha256": sha256_file(weights),
                       "file_bytes": int(weights.stat().st_size),

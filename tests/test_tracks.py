@@ -490,6 +490,12 @@ def test_every_release_checkpoint_has_published_checksums():
         f"no checksum file names: {sorted(set(audit.RELEASE_CHECKPOINTS) - named)}")
 
 
+def test_published_checksums_use_lf_line_endings():
+    """sha256sum --check reads a trailing CR as part of the file name and then fails."""
+    for sums in sorted((ROOT / "release-assets").glob("*/SHA256SUMS*.txt")):
+        assert b"\r\n" not in sums.read_bytes(), f"{sums.name} has CRLF line endings"
+
+
 def test_asset_checksum_check_catches_drift(tmp_path):
     audit = _audit()
     for sums in sorted((ROOT / "release-assets").glob("*/SHA256SUMS*.txt")):

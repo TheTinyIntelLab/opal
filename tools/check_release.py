@@ -213,6 +213,10 @@ def check_asset_checksums():
     if not files:
         raise ValueError('No release-asset checksum files found')
     for sums in files:
+        # sha256sum --check treats a trailing CR as part of the file name, so CRLF here makes
+        # the file unusable with the very tool it is published for.
+        if b'\r\n' in sums.read_bytes():
+            raise ValueError(f'{sums.relative_to(ROOT).as_posix()} must use LF line endings')
         for line in sums.read_text(encoding='utf-8').splitlines():
             if not line.strip():
                 continue
