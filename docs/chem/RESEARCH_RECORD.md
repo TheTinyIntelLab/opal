@@ -4,7 +4,7 @@
 - **Date (IST):** 2027-01-01
 - **Benchmark & licence:** NCI-ALMANAC (`ComboDrugGrowth_Nov2017.csv`, Holbeck et al. 2017, **US Government Public Domain**), 362,754 unique `(CELLNAME, NSC1, CONC1, NSC2, CONC2)` rows, 50 FDA-approved drugs, 617 drug pairs, 60 NCI-60 cell lines, 36,632 dose matrices, on the comboFM preprocessing scale (Julkunen et al., *Nature Communications*, 2020).
 - **Preregistration lock:** [`PREREGISTRATION_CHEM_V5_SURFACE.md`](../../tools/chem/PREREGISTRATION_CHEM_V5_SURFACE.md), SHA-256 `26f3ae944687bd267661aed8a2e9669f93f940aa475be3c9e8b0dd5f7d240cc6`, locked `2027-01-01T13:33:31+0530` IST — before any sealed scoring. The [lock file](../../tools/chem/PREREGISTRATION_CHEM_V5_SURFACE.sha256.json) records the original workspace path.
-- **Governance:** All code GPL-3.0-only. No upstream data redistributed. No restricted-licence lab used. This is an external benchmark, not an Opal-Bench track; no frozen Opal-Bench score, receipt, split or preregistration was touched.
+- **Governance:** All code GPL-3.0-only. No upstream data redistributed. No restricted-licence lab used. This run used only the external NCI-ALMANAC / comboFM benchmark. The frozen records and splits for the other tracks remained intact.
 
 ## 1. Verdicts
 
@@ -65,7 +65,7 @@ At `σ = 5`, the promoted model degraded worse than HistGradientBoosting (9.064 
 ## 5. Deliberately left undone
 
 - **A sealed confirmation of the lean-cell-block remedy.** It is validated on inner-development data only. Pre-registering and sealing a second pass while the Windows machine is offline would have rushed it.
-- **The internal `emeraldbay-chem` Opal-Bench track.** Untouched; this work is entirely on the external NCI-ALMANAC / comboFM benchmark.
+- **An `emeraldbay-chem` evaluation.** The study was scoped to the external NCI-ALMANAC / comboFM benchmark.
 
 ## 6. Artefacts
 

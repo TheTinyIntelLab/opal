@@ -16,10 +16,10 @@ The [preregistration](../../tools/norman/PREREGISTRATION_NORMAN_V3_DEEP.md) and 
 
 ### Executive Summary & Blunt Verdicts
 
-We audited the incumbent champion (`OPAL_V2_PLUS_NORMAN_SMALL`), surveyed 2025–2026 frontier literature (Ahlmann-Eltze *Nature Methods* 2025, PerturBench *NeurIPS* 2025, Systema *Nature Biotech* 2025, Norman *Science* 2019 GI manifolds, TxPert *Nature Biotech* 2026, scLAMBDA), performed DEV-only noise-floor and error dissections, tested **13 distinct scientific hypotheses** across **102 DEV configurations** on DESKTOP-117COCF (strictly on Opal-Bench DEV + PerturBench Seed-42 38-pair inner CV), locked our pre-registration, and ran single-touch confirm-only scoring across all three benchmarks.
+We audited the incumbent model (`OPAL_V2_PLUS_NORMAN_SMALL`), surveyed 2025–2026 frontier literature (Ahlmann-Eltze *Nature Methods* 2025, PerturBench *NeurIPS* 2025, Systema *Nature Biotech* 2025, Norman *Science* 2019 GI manifolds, TxPert *Nature Biotech* 2026, scLAMBDA), performed DEV-only noise-floor and error dissections, tested **13 distinct scientific hypotheses** across **102 DEV configurations** on DESKTOP-117COCF (strictly on `norman-expression` DEV and PerturBench Seed-42 38-pair inner CV), locked our pre-registration, and ran single-touch confirm-only scoring across all three benchmarks.
 
-#### Headline Winner: `Opal-Norman`
-- **Opal-Bench Sealed (40 pairs, `k in {0,5,10,20,50}`):** **149.392** vs incumbent **147.649** (**+1.743 pts**; DE20 **163.331** vs 159.490 [+3.841]; beats incumbent at **every** `k`: `k=0: 124.53, k=5: 141.53, k=10: 148.02, k=20: 157.06, k=50: 181.60`) — while **shrinking** footprint from 20,816p / 39.0 KB gz to **20,072p / 37.8 KB gz**. → **PROMOTE** *(subject to 1-line unordered-pair canonicalization for exact `0.0e+00` symmetry; see Section 5)*.
+#### `Opal-Norman` confirmation summary
+- **Sealed `norman-expression` (40 pairs, `k in {0,5,10,20,50}`):** **149.392** vs incumbent **147.649** (**+1.743 pts**; DE20 **163.331** vs 159.490 [+3.841]; beats incumbent at **every** `k`: `k=0: 124.53, k=5: 141.53, k=10: 148.02, k=20: 157.06, k=50: 181.60`) — while **shrinking** footprint from 20,816p / 39.0 KB gz to **20,072p / 37.8 KB gz**. → **PROMOTE** *(subject to 1-line unordered-pair canonicalization for exact `0.0e+00` symmetry; see Section 5)*.
 - **Ahlmann-Eltze (*Nature Methods* 2025, 302 pairs, 1,000 Panel-B genes, `ln` scale):** **L2 = 2.2399** vs incumbent **2.2635** (**-22.1%** below additive 2.8759; 7 published FMs at 3.48–12.20), winning **57.9%** of pairs with **paired Wilcoxon `p = 2.46e-4`** (`<< 0.01`), `rΔ = 0.9026`, **GI residual r = 0.6264** (+0.0126), **Top-1% GI ROC-AUC = 0.8801** (+0.0082) — at **17,332 params / 32.8 KB gz** (smaller than incumbent's 18,396p / 34.5 KB gz). → **PROMOTE**.
 - **PerturBench (*NeurIPS* 2025) + Systema (*Nature Biotech* 2025, HVG-5000, exact `default_rng` 5 seeds):** Beats incumbent on **RMSE (0.06395 vs 0.06419)**, **RMSERank (0.0189 vs 0.0196)**, **Systema PearsonΔ all (0.7974 vs 0.7954)**, **Systema PearsonΔ 20DE (0.9393 vs 0.9390)**, **Systema CentAcc (0.9811 vs 0.9804)**, and **NormRatio (0.944 vs 0.938)** — **but** dips `-0.00037` on Cosine logFC (**0.8608** vs 0.8611; on `RandomState` splits it wins both 0.8628 vs 0.8626 and 0.0630 vs 0.0632) and **regresses on CosRank (0.0136 vs 0.0117 vs additive 0.0058)**. → **REJECT PROMOTION on PerturBench HVG-5000 Cosine gate (bluntly reported as mixed/tie)**.
 - **`Opal-Norman-Small`** exceeded the Bench A score threshold of `148.65` with a sealed score of **148.714** (+1.065). The [locked confirmation](receipts/confirm_results_seed0.json) recorded a symmetry residual of `2.950537592028013e-10`, above the strict `< 1e-12` gate, so `Opal-Norman-Small` **failed Bench A**. Its Ahlmann-Eltze **L2 = 2.2512** also missed the Bench B significance gate (`p = 0.191`, required `p < 0.01`). The separate exact-symmetry audit in Section 5 covers `Opal-Norman`.
@@ -65,7 +65,7 @@ We audited the incumbent champion (`OPAL_V2_PLUS_NORMAN_SMALL`), surveyed 2025�
 
 ### Confirmed Benchmark Results (Single-Touch, Bit-Exact `PYTHONHASHSEED=0` vs `999`)
 
-#### Opal-Bench Sealed (`norman-expression`, 40 sealed pairs, `log2` scale)
+#### Sealed `norman-expression` (40 pairs, `log2` scale)
 | Model | SEALED | All | DE20 | k=0 | k=5 | k=10 | k=20 | k=50 | rAll | rDE20 | Params | Gzip KB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **`Opal-Norman`** | **149.392** | 136.642 | **163.331** | **124.53** | **141.53** | **148.02** | **157.06** | **181.60** | 0.8450 | 0.9458 | **20,072** | **37.8** |
@@ -99,7 +99,7 @@ We audited the incumbent champion (`OPAL_V2_PLUS_NORMAN_SMALL`), surveyed 2025�
 
 - **Cross-Process Bit-Exactness:** Verified **0.0 difference** across every metric between independent processes with `PYTHONHASHSEED=0` and `PYTHONHASHSEED=999`; peak RSS `1,838.5 MB`.
 - **Symmetry Root-Cause Finding & Fix:** Locked `opal_v3_norman.py` exhibited `symmetry_max_diff = 5.3e-10` (failing the strict `< 1e-12` gate) because `sqrt(d2_lr + 1e-12)` in the pair-state Laplacian kernel amplifies `1e-15` float-addition-order differences in `dot_lr` when `d2_lr == 0`. Canonicalizing unordered pairs via `np.sort(pairs, axis=1)` in `opal_v3_norman_canon.py` achieves **exact `0.0e+00` symmetry** with `0.0` change on sorted pairs.
-- **Corruption & Robustness Stress Tests (Opal-Bench DEV `k=20`):**
+- **Corruption & Robustness Stress Tests (`norman-expression` DEV `k=20`):**
   - Gaussian noise on `singles`: at `sigma = 0.05 / 0.10 / 0.20`, `Opal-Norman` widens its lead over `OPAL_V2_PLUS_NORMAN_SMALL` from **+3.84 → +4.94 → +10.96 → +22.89 score points** (at `sigma=0.20`: MSE `0.03707` vs `0.04341` vs additive `0.08817`).
   - Random gene dropout on `singles`: at `10% / 25%` dropout, `V3_BALANCED` leads incumbent by **+9.02 / +11.28 score points** (at 25% dropout: MSE `0.00757` vs `0.00784` vs additive `0.01044`).
 - **Permutation Leakage Audit:** Shuffling training double labels collapses `V3_BALANCED` to **63.85** (worse than additive `100.0`, MSE `0.00991` vs `0.00828`), confirming zero label leakage.
@@ -109,7 +109,7 @@ We audited the incumbent champion (`OPAL_V2_PLUS_NORMAN_SMALL`), surveyed 2025�
 ---
 
 ### What Was Deliberately Left Undone
-- **No git modifications** in `opal`, `opal-bench`, or `web`, and no blog edits (per hard limits; Arjun decides what ships).
+- **Research scope.** The run made no version-control changes in the Opal, benchmark, or web repositories and made no blog edits. Release decisions remain with Arjun.
 - **No external knowledge-graph / LLM-embedding priors** (e.g., TxPert / BioLord-style external KG or Geneformer embeddings): kept the model 100% self-contained, analytic, and < 38 KB without external pretraining dependencies.
 - **PerturBench `CosRank` remains an open fundamental trade-off:** neither Systema mean subtraction nor spike-and-slab resolved `CosRank` vs raw additive (`0.0058`) without sacrificing MSE/L2; a dedicated metric-learning / angular-margin post-processor would be a separate research direction.
 
@@ -126,11 +126,11 @@ We audited the incumbent champion (`OPAL_V2_PLUS_NORMAN_SMALL`), surveyed 2025�
 
 ## Historical v2 research record
 
-All development, diagnostics, ablations, and model selection were performed strictly on **DEV** (86 pairs). The single frozen DEV champion (`OPAL_V2_NORMAN`) was evaluated once for promotion on the **40-pair sealed holdout** (8 `0-seen`, 20 `1-seen`, 12 `2-seen`) and logged in the [spent holdout ledger](../../tools/norman/bench/SPENT_HOLDOUT_LEDGER.json).
+All development, diagnostics, ablations, and model selection were performed strictly on **DEV** (86 pairs). The single model selected on DEV and then frozen (`OPAL_V2_NORMAN`) was evaluated once for promotion on the **40-pair sealed holdout** (8 `0-seen`, 20 `1-seen`, 12 `2-seen`) and logged in the [spent holdout ledger](../../tools/norman/bench/SPENT_HOLDOUT_LEDGER.json).
 
 ### Part 1 — Audit of Opal v1 & Sealing the `norman-expression` Track
 - **Opal v1 audit (`TheTinyIntelLab/opal-norman`):** `manifest.json` has `test_double_expression_included: false`, `evaluator_access: false`, `new_fits: 0`, `new_biological_scores: 0`; HF packaging ran only an inference smoke test (`AHR + KLF1`). Its original v1 development report (`docs/model_development_20261020.md`) marked its expression-composition hypothesis **FAILED HYPOTHESIS**. Its internal 38-pair `benchmark_pairs` contained **0** `0-seen`, **4** `1-seen`, and **34** `2-seen` pairs, and 27/40 of our sealed holdout pairs overlap v1's 88 training pairs.
-- **Blind refit of `OPAL_V1_KERNEL` on our sealed track:** Scored **116.434** (`All = 103.501`, `DE20 = 130.984`) at **924,287 params** and **6,920.4 KB gzipped** — establishing a strong #1 baseline to beat, ahead of `SINGLES_RIDGE` (`112.943`), `GEARS_LITE_CPU` (`108.338`), `CPA_BIOLORD_CPU` (`105.415`), and `ADD` (`100.000`).
+- **Blind refit of `OPAL_V1_KERNEL` on our sealed track:** Scored **116.434** (`All = 103.501`, `DE20 = 130.984`) at **924,287 params** and **6,920.4 KB gzipped** — setting the highest baseline score in this comparison, ahead of `SINGLES_RIDGE` (`112.943`), `GEARS_LITE_CPU` (`108.338`), `CPA_BIOLORD_CPU` (`105.415`), and `ADD` (`100.000`).
 - **Pre-registration:** [PREREGISTRATION.md](../../tools/norman/bench/PREREGISTRATION.md) (SHA-256 `eacb15da...`) and [splits.json](../../tools/norman/bench/splits.json) (SHA-256 `b710cd23...`) were hashed and frozen at `2026-12-31 09:05 IST` before any scoring.
 
 ### Part 2 — Named Research Cycles (DEV-Only)
@@ -162,7 +162,7 @@ All development, diagnostics, ablations, and model selection were performed stri
 
 #### Cycle 6 & 7 — Residual-Selected Emergent Head, `I * C` Kernel, `k`-Adaptive `alpha`, & `float16` (`cycles/cycle6_emergent_and_ic_kernel.py`, `cycle7_final_dev_selection.py`)
 - Selecting top-600 orthogonal genes by **training residual energy** (`sum(res_orth^2)`), using full Singles-SVD rank `105`, adding the **shared-partner × similar-partner kernel `I * C`** + dual-scale RBF + `k`-adaptive `alpha(k) = 0.25 + 1.5 / sqrt(k)`, and quantizing to `float16` achieved:
-  - **DEV Champion (`C7_Sharp` / `OPAL_V2_NORMAN`):** **DEV = 127.582** (`All = 124.190`, `DE20 = 131.065`), **23,560 params**, **44.0 KB gzipped**.
+  - **Selected on DEV (`C7_Sharp` / `OPAL_V2_NORMAN`):** **DEV = 127.582** (`All = 124.190`, `DE20 = 131.065`), **23,560 params**, **44.0 KB gzipped**.
   - Ablating Epistasis dropped DEV from `127.467` to `125.864` (-1.603 pts for 210 params).
   - `float16` quantization had zero accuracy loss (`127.468` vs `127.467`).
 
@@ -180,9 +180,9 @@ These values come from a single-threaded replay of `OPAL_V2_NORMAN` on the SHA-2
 
 ### Sealed Holdout Confirmation (Single Confirm-Only Run)
 
-**`OPAL_V2_NORMAN` sealed holdout** scored **138.564** (`All = 123.885`, `DE20 = 154.983`, `r_all = 0.8310`, `r_de20 = 0.9435`), first of 12 entrants. It also placed first at each `k` budget (`117.99`, `130.58`, `136.81`, `146.30`, `165.65` for `k = 0, 5, 10, 20, 50`) and in each sealed generalization regime (`0-seen: 149.07`, `1-seen: 174.23`, `2-seen: 201.48`).
+**`OPAL_V2_NORMAN` sealed holdout** scored **138.564** (`All = 123.885`, `DE20 = 154.983`, `r_all = 0.8310`, `r_de20 = 0.9435`), leading the 12-model comparison set. It also led the comparison at each `k` budget (`117.99`, `130.58`, `136.81`, `146.30`, `165.65` for `k = 0, 5, 10, 20, 50`) and in each sealed generalization regime (`0-seen: 149.07`, `1-seen: 174.23`, `2-seen: 201.48`).
 
-In the separate full 126-fold LOCO evaluation, v2 placed second at **172.589**. `OPAL_V1_KERNEL` placed first at **172.755**.
+In the separate full 126-fold LOCO evaluation, v2 scored **172.589** and `OPAL_V1_KERNEL` scored **172.755**.
 
 Promotion is **withheld** because Gate 6's speed requirement is **UNVERIFIED**. The frozen receipts recorded `20.79 s` CPU for v2 and `14.50 s` for v1 about 45 minutes apart. A same-hardware, same-workload run requires the registered `OPAL_V1_KERNEL` baseline implementation, which is absent from this checkout.
 

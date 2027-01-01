@@ -42,7 +42,11 @@ few hundred kilobytes.
 Opal-Norman Balanced reached mean L2 2.2399 on Panel B of the Ahlmann-Eltze protocol from
 17,332 parameters in a 33,572-byte archive. On the same panel that study quotes 3.4785 for
 Geneformer, 4.0956 for GEARS, 4.2793 for scBERT, 4.2794 for UCE, 4.6159 for scGPT, 4.7216 for
-scFoundation, and 12.2047 for CPA. The few-shot human growth model passed all three registered
+scFoundation, and 12.2047 for CPA. Those seven figures are quoted from that study rather than
+re-measured here, and they describe pretrained models asked to transfer, while Opal is fitted
+for the assay it is scored on from measured single perturbations. The comparison therefore sets
+task-specific fitting against cold transfer, not small models against large ones.
+The few-shot human growth model passed all three registered
 criteria on the one-shot GSE154112 holdout. Yeast CoComplex reached 0.05005 RMSE on held-out
 strain pairs at 245.4 KB. The chemical spline reached 8.912, 8.531, and 9.612 RMSE on three
 NCI-ALMANAC splits from 12,527 parameters, scoring 72,500 rows in 30.5 to 39.9 ms. EmeraldBay
@@ -94,7 +98,7 @@ gate it registered.
 
 What they do badly is in here at the same resolution, because most of the useful information in
 this work is in the rejections. Development configurations that won outright still failed to
-ship. One nine-block ensemble ranked first of thirteen models on primary human CAR-T pairs from
+ship. One nine-block ensemble led its comparison set on primary human CAR-T pairs from
 three donors and was not promoted, because the same configuration scored 1.5632 pooled on the
 zero-shot safety criterion against a threshold of 1.020. Two chemical surfaces that improved the
 Balanced and unseen-pair splits failed the grouped Primary split and are published as rejects.
@@ -105,8 +109,8 @@ Section~\ref{sec:design} sets out the shared design. Section~\ref{sec:ship} list
 in the release and what its weights cover. Section~\ref{sec:results} gives the results assay by
 assay, Section~\ref{sec:negative} gives the failures, and Section~\ref{sec:registration}
 describes how each result was registered before it was measured and how to reproduce it.
-Benchmark leaderboards and their entrant rosters are not in this manuscript. They belong to
-Opal-Bench, which is governed separately.
+Benchmark leaderboards and their entrant rosters are not in this manuscript. They are governed
+separately from the models reported here.
 
 \section{Related work}
 \label{sec:2}
@@ -117,7 +121,7 @@ NCI-ALMANAC provides the chemical combination measurements \citep{holbeck2017}. 
 
 Ahlmann-Eltze, Huber, and Anders compared learned perturbation predictors with strong linear baselines and exposed the importance of the information available in each test regime \citep{ahlmanneltze2025}. PerturBench makes fitted error and retrieval or ranking performance separately visible \citep{wu2025}. Systema focuses evaluation on perturbation-specific effects and shows how shared response structure can inflate apparent agreement \citep{vinastorne2025}. Those ideas matter in Norman: lower RMSE and better differential-expression agreement coexist with worse cosine ranking.
 
-GEARS uses graph information for multigene prediction \citep{roohani2024}. The compositional perturbation autoencoder, CPA, models combinations of perturbations and covariates \citep{lotfollahi2023}. Other published comparators include the pretrained models scGPT, Geneformer, UCE, and scFoundation \citep{cui2024,theodoris2023,rosen2023,hao2024}. The Ahlmann-Eltze results cited here are quoted measurements under that study's protocol. Opal-Bench labels such as GEARS Lite and CPA Style denote local adaptations. They do not identify full implementations of the source papers.
+GEARS uses graph information for multigene prediction \citep{roohani2024}. The compositional perturbation autoencoder, CPA, models combinations of perturbations and covariates \citep{lotfollahi2023}. Other published comparators include the pretrained models scGPT, Geneformer, UCE, and scFoundation \citep{cui2024,theodoris2023,rosen2023,hao2024}. The Ahlmann-Eltze results cited here are quoted measurements under that study's protocol. Labels such as GEARS Lite and CPA Style denote local adaptations. They do not identify full implementations of the source papers.
 
 \section{One design across five assays}
 \label{sec:design}
@@ -388,7 +392,7 @@ exact marginal-likelihood BMA: three full five-parameter blocks, three two-param
 over \texttt{ADD}, \texttt{MID} and \texttt{MIN}, and three three-parameter canonical-plus-epistasis
 blocks. It passed 6 of 6 internal gates, 0.4378 on \texttt{clean16} at
 $p_{\text{Holm}}(m = 12) = 0.00696$, 0.4936 under corruption, and ran 29\% faster than the baseline.
-On primary human CAR-T pairs from three donors it ranked first of 13 models on clean error at 0.4974
+On primary human CAR-T pairs from three donors it led its comparison set on clean error at 0.4974
 and first of 13 under corruption at 0.5473, winning on all three donors and 195 of 240 draws. Then the
 zero-shot safety criterion returned 1.5632 pooled against a threshold of 1.020. One line caused it:
 \texttt{predict\_c6c} anchored $k = 0$ on $Z_4 \mu_{\text{reg},:4}$, a slope and intercept fitted on
@@ -399,7 +403,7 @@ $\overline{s}_a$ runs from $+0.64$ to $+1.03$.
 grid back to $8 \times 11$. The gate worked: 0.9995 pooled zero-shot on \texttt{GSE215347} \citep{najm2023}, and near-MID
 error on all 11 external human screens, every one inside $[0.9953, 1.0041]$. The wider grid did not.
 Its clean score of 0.8485 beat the baseline's 0.9005 and lost to the frontier baselines at 0.8318 to
-0.8374, while the earlier compact-grid ensemble ranked first of 14 in the same evaluation at 0.8243.
+0.8374, while the earlier compact-grid ensemble led the same evaluation at 0.8243.
 The wider grid also missed internal gate G4 in the sign-flip stress test, 1.00155 against a 1.000
 threshold, because it adopts a less constrained fit on noisy small-$k$ draws.
 
@@ -602,11 +606,11 @@ The research-box ledger lists 10 spent holdouts. The table shows the public reco
 \endhead
 \bottomrule
 \endlastfoot
-2 & \texttt{SHEN26} & Human combinatorial screen & Prior & SPENT (Opal-Bench prospective \texttt{fresh}) \\
+2 & \texttt{SHEN26} & Human combinatorial screen & Prior & SPENT (prospective \texttt{fresh} screen) \\
 5 & \texttt{GSE290153} & Cohort identity unresolved & Cycle 3 & SPENT (C3 mixed; C8 \texttt{0.9805x} clean /\allowbreak{} \texttt{0.9443x} cor10) \\
 6 & \texttt{GSE343308} & Human MCF10A + RPE1 DDR & Cycle 4 & SPENT (C4 FAILED \texttt{1.061x}, exposed covariance collapse) \\
 7 & \texttt{FORD23} & Human 3$\times$ TNBC CDK/\allowbreak{}AR & Cycle 5 & SPENT (C5 passed cor10 \texttt{0.9645x}, tied clean \texttt{1.0049x}) \\
-8 & \texttt{GSE272884} & Primary human CAR-T (3 donors) & Cycle 6 & SPENT (C6 \#1/\allowbreak{}13 clean \texttt{0.9532x} \& cor10 \texttt{0.9160x}, FAILED \texttt{k=0 = 1.5632}) \\
+8 & \texttt{GSE272884} & Primary human CAR-T (3 donors) & Cycle 6 & SPENT (C6 clean \texttt{0.9532x} \& cor10 \texttt{0.9160x}, FAILED \texttt{k=0 = 1.5632}) \\
 9 & \texttt{GSE215347} & Human AML/\allowbreak{}B-ALL (36,046 pairs) & Cycle 7 & SPENT (C7 recorded \texttt{k=0 = 0.9995}, exposed $5\times 5$ vs $8\times 11$ grid) \\
 10 & \texttt{GSE154112} & Human OVCAR8 (+LFC) + 3$\times$ SH-SY5Y ($-$LFC) & \textbf{Cycle 8} & \textbf{SPENT --- C8 PASSED ALL 3/\allowbreak{}3 ONE-SHOT CRITERIA $\to$ PROMOTE} \\
 \end{longtable}
@@ -616,7 +620,7 @@ The research-box ledger lists 10 spent holdouts. The table shows the public reco
 
 \begin{enumerate}
 \item \textbf{\texttt{GSE343308} clean gap (\texttt{1.0397x}):} The 9-feature baseline had lower clean error on this retrospective holdout. Opal v2 had lower error under 10\% corruption (\texttt{0.9731x}).
-\item \textbf{Public-only test loss on \texttt{BURGOLD25}.} The 9-feature baseline had lower pooled error. Opal v2 ranked first against the registered methods at k = 10, 20 and 50, a ranking that excludes the separately added 9-feature baseline.
+\item \textbf{Public-only test loss on \texttt{BURGOLD25}.} The 9-feature baseline had lower pooled error. Opal v2 led the registered methods at k = 10, 20 and 50, a comparison that excludes the separately added 9-feature baseline.
 \item \textbf{\texttt{SLC25} worst dev lab (\texttt{1.0121x}):} Solute-carrier transporter screens remain modestly harder than paralog/cancer-essentiality screens for general biological priors.
 \item \textbf{Feature provenance and runtime.} The feature inventory records the research box's provenance audit for all 84 features. The research-box footprint of the frozen artifact and the benchmark-worker footprint measure different workloads.
 \end{enumerate}
@@ -724,7 +728,7 @@ CPA (quoted) & 12.2047 & --- & --- & --- & --- & --- & --- & --- \\
 
 Sources: confirmation, Bench B; dossier Part 4 \S2A for quoted models and the earlier frontier replay.
 
-Panel B evaluated 302 pairs and 1,000 genes on the natural-log scale. Balanced won 57.9\% of pairs against the incumbent with paired Wilcoxon \texttt{p = 2.46e-4}, GI residual correlation 0.6264, and top-1\% GI AUC 0.8801. Its fit took 0.291 s with 17,332 parameters and a 32.8 KB gzip footprint. The 20,072 parameters and 37.8 KB in Table~\ref{tab:2} describe the separate Opal-Bench fit. The individual L2 results for the seven external learned comparators come from the published comparison transcribed in dossier Part 4 \S2A. Its range is 3.4785--12.2047. The reported 32--70 GB GPU-memory range covers the group, and individual memory measurements are unavailable in this record.
+Panel B evaluated 302 pairs and 1,000 genes on the natural-log scale. Balanced won 57.9\% of pairs against the incumbent with paired Wilcoxon \texttt{p = 2.46e-4}, GI residual correlation 0.6264, and top-1\% GI AUC 0.8801. Its fit took 0.291 s with 17,332 parameters and a 32.8 KB gzip footprint. The 20,072 parameters and 37.8 KB in Table~\ref{tab:2} describe a separate fit on the sealed benchmark split. The individual L2 results for the seven external learned comparators come from the published comparison transcribed in dossier Part 4 \S2A. Its range is 3.4785--12.2047. The reported 32--70 GB GPU-memory range covers the group, and individual memory measurements are unavailable in this record.
 
 \begingroup\footnotesize
 \setlength{\tabcolsep}{4.0pt}
@@ -862,7 +866,7 @@ The earlier implementation kept the last residual for a repeated strain pair. Ca
 \subsection{Chemical combinations}
 \label{sec:4.4}
 
-The NCI-ALMANAC / comboFM analysis predicts percent growth for two drugs at measured concentrations in a specified cell line. The pinned preprocessed panel contains 362,754 entries, 50 drugs, 617 drug pairs, and 60 cell lines. The assay's expected growth provides the offset. Primary holds out grouped dose matrices using \texttt{GroupKFold} on matrix ID, Balanced uses a separate deterministic matrix split, and C groups by unordered drug pair. There is no chemical viability component in the Opal-Bench geometric mean.
+The NCI-ALMANAC / comboFM analysis predicts percent growth for two drugs at measured concentrations in a specified cell line. The pinned preprocessed panel contains 362,754 entries, 50 drugs, 617 drug pairs, and 60 cell lines. The assay's expected growth provides the offset. Primary holds out grouped dose matrices using \texttt{GroupKFold} on matrix ID, Balanced uses a separate deterministic matrix split, and C groups by unordered drug pair. This analysis is an external benchmark and is never averaged into a combined score across assays.
 
 The Frontier sequence started with a raw drug--cell residual table. Its cold-pair score was encouraging, but the grouped known-pair task failed the null. Damping the Jacobi update reduced instability without solving confounding between drug--cell and drug-pair effects. The low-rank drug interaction head compressed Stage 2 while still missing the incumbent on key splits. A shrinkage spline learned dose dependence per observed pair and displaced those residual blocks. The final model combines a shared ridge over growth and log-dose spline features with mono-therapy latent features and shrinkage terms, a regularized low-rank drug-pair correction, and a small per-observed-pair spline. In C, an unseen pair has no learned pair-specific spline. See Appendix~\ref{app:record} for the earlier split-specific rows and their baselines.
 

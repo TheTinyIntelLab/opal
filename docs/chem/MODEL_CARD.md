@@ -2,13 +2,13 @@
 
 - **Model name:** `Opal-Chem` (`opal.chem.OpalChemSpline`).
 - **Endpoint:** Percent growth for a two-drug dose-matrix row — `(drug A, drug B, cell line, log10 conc A, log10 conc B)` — predicted as a correction to the assay's own `EXPECTEDGROWTH` reference.
-- **Benchmark:** NCI-ALMANAC / comboFM, an external benchmark. This is **not** an Opal-Bench track and is never averaged with `growth`, `norman-expression` or `emeraldbay-chem`.
+- **Benchmark:** NCI-ALMANAC / comboFM, an external benchmark scored independently of `growth`, `norman-expression` and `emeraldbay-chem`.
 - **Code and weights licence:** `GPL-3.0-only`. The fitted weights ship separately. The upstream data and preprocessed cache stay external.
 - **Verdict:** **PROMOTE**. The model met every pre-registered gate on all three splits. Two larger variants were **REJECTED** and are published below as honest negatives.
 
 ### Recorded identifiers
 
-The plain name is what this repository calls the model. The sealed preregistration, the frozen receipts and the Opal-Bench leaderboard record the identifier in the right-hand column, and those bytes are hash-locked, so they keep it. Both names mean the same model.
+The names in the left column are used in this repository. Their identifiers in the right column come from hash-locked preregistrations and receipts. Match those identifiers by exact string when looking up recorded results.
 
 | model | identifier in the sealed records |
 | --- | --- |

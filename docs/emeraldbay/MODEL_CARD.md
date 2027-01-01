@@ -2,19 +2,19 @@
 
 - **Model name:** `Opal-EmeraldBay` (`opal.emeraldbay.OpalEmeraldBay`)
 - **Endpoint:** Contextual population-mean expression-effect prediction for two-drug chemical combinations (`log2(1 + 10000 * x / libsize)`, combination minus matched `DMSO_TF` vehicle control) over 1,024 Ensembl genes (also verified on 2,048 genes).
-- **Benchmark track:** `emeraldbay-chem` (standalone Opal-Bench track; never averaged with `growth` or `norman-expression`).
+- **Benchmark track:** `emeraldbay-chem` (scored independently of `growth` and `norman-expression`).
 - **Code & weights licence:** `GPL-3.0-only`. No upstream dataset or raw single-cell data is redistributed.
 - **Verdict:** **PROMOTE**. All four preregistered gates passed on the 12 sealed cell lines. The corrected sealed score is **458.64**, with **ZERO 208.31** and **CPA_STYLE 361.88** against the weak ADD anchor. DEV cross-validation scored **430.63**, and the secondary 2,048-gene sealed check scored **411.38**.
 
 ### Recorded identifiers
 
-The plain name is what this repository calls the model. The sealed preregistration, the frozen receipts and the Opal-Bench leaderboard record the identifier in the right-hand column, and those bytes are hash-locked, so they keep it. Both names mean the same model.
+The names in the left column are used in this repository. Their identifiers in the right column come from hash-locked preregistrations and receipts. Match those identifiers by exact string when looking up recorded results.
 
 | model | identifier in the sealed records |
 | --- | --- |
 | `Opal-EmeraldBay` | `OPAL_V2_EMERALDBAY` |
 
-`OPAL_V1_EMERALDBAY` is the earlier entrant on this track, kept as a published row. Both identifiers are also the filenames of the sealed receipts in [`receipts/`](receipts/), which `tools/emeraldbay/` reads directly.
+`OPAL_V1_EMERALDBAY` identifies the earlier model on this track. Both identifiers are used in the sealed receipt filenames in [`receipts/`](receipts/), which `tools/emeraldbay/` reads directly.
 
 ## 1. Architecture (Problem-First Inductive Biases)
 
@@ -31,26 +31,26 @@ The installed API canonicalizes both complete drug inputs before fitting, adapta
 3. **Stage 3 — Principled Few-Shot Target-Context Adaptation (`k in {2, 5, 10}`):**
    - Fits a shrunk context amplitude gain `gamma_c` (`tau = 16.0`), an Empirical-Bayes residual shift in `Ur` weighted by latent residual variance (`tau = 8.0`), and a shrunk shift orthogonal to `Ur`. Sealed Track A MSE improved at each measured budget from zero to ten supports.
 
-## 2. Sealed `emeraldbay-chem` Leaderboard (12 Unseen Cell Lines, 1,024 Genes)
+## 2. Sealed `emeraldbay-chem` Results (12 Unseen Cell Lines, 1,024 Genes)
 
-The weak anchor `ADD` scores 100.00. ZERO scores 208.31 and CPA_STYLE scores 361.88. The standalone score is `100.0 / geom_mean(Track A MSE_ratio_vs_ADD at k=0, 2, 5, 10)`.
+The comparison includes 13 models and baselines. The weak anchor `ADD` scores 100.00. ZERO scores 208.31 and CPA_STYLE scores 361.88. The standalone score is `100.0 / geom_mean(Track A MSE_ratio_vs_ADD at k=0, 2, 5, 10)`.
 Note: `k = 20` and `k = 50` are `N/A` on exact-matched Track A because each EmeraldBay cell line has 15–17 exact-matched pairs (and <=41 total pairs).
 
-| Rank | Entrant | Score | A(k=0) | A(k=2) | A(k=5) | A(k=10) | B (combo) | C (drug) | D (dose) | Top-50 DE MSE | Pearson r | Params | Gzipped |
-|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **1** | **Opal v2 EmeraldBay** | **458.64** | **0.2278** | **0.2242** | **0.2160** | **0.2049** | **0.4202** | **0.4300** | **0.4096** | **0.0807** | **0.7267** | **70,140** | **125.2 KB** |
-| 2 | `CPA_STYLE` | 361.88 | 0.2979 | 0.2847 | 0.2677 | 0.2568 | 0.5743 | 0.6470 | 0.4911 | 0.1375 | 0.5984 | 51,744 | 188.2 KB |
-| 3 | `SINGLES_RIDGE` | 251.04 | 0.3942 | 0.4058 | 0.3988 | 0.3947 | 0.4531 | 0.4750 | 0.4116 | 0.1978 | 0.4025 | 3,072 | 11.2 KB |
-| 4 | `DEEPCE_MULTIDCP_STYLE` | 247.08 | 0.4243 | 0.4124 | 0.3983 | 0.3849 | 0.8350 | 0.8969 | 0.7079 | 0.0808 | 0.5929 | 61,528 | 221.8 KB |
-| 5 | `CHEMCPA_STYLE` | 244.09 | 0.4281 | 0.4173 | 0.4040 | 0.3904 | 0.7126 | 0.7347 | 0.6330 | 0.0904 | 0.5657 | 39,192 | 140.6 KB |
-| 6 | `COMBOSC_STYLE` | 236.58 | 0.4428 | 0.4304 | 0.4165 | 0.4022 | 0.7112 | 0.7502 | 0.5811 | 0.1014 | 0.5372 | 35,872 | 130.3 KB |
-| 7 | `LOEWE_EXPR` | 232.98 | 0.4328 | 0.4352 | 0.4280 | 0.4209 | 0.4355 | 0.4364 | 0.4314 | 0.2720 | 0.2620 | 2 | 0.0 KB |
-| 8 | `OPAL_V1_EMERALDBAY` | 231.14 | 0.4339 | 0.4367 | 0.4343 | 0.4257 | 0.7328 | 0.7981 | 0.7227 | 0.1092 | 0.5404 | 1,864,704 | 6756.0 KB |
-| 9 | `ZERO` | 208.31 | 0.4836 | 0.4886 | 0.4781 | 0.4702 | 0.4836 | 0.4836 | 0.4956 | 0.3141 | 0.0000 | 0 | 0.0 KB |
-| 10 | `MID` | 200.14 | 0.5031 | 0.5033 | 0.4994 | 0.4929 | 0.5031 | 0.5031 | 0.5038 | 0.2671 | 0.2665 | 0 | 0.0 KB |
-| 11 | `MAX_ABS` | 124.40 | 0.8055 | 0.8066 | 0.8024 | 0.8010 | 0.8055 | 0.8055 | 0.8003 | 0.3554 | 0.2405 | 0 | 0.0 KB |
-| 12 | `BLISS_EXPR` | 101.13 | 0.9911 | 0.9887 | 0.9894 | 0.9860 | 1.0128 | 1.0144 | 0.9489 | 0.4319 | 0.2593 | 1 | 0.0 KB |
-| 13 | `ADD` | 100.00 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.4092 | 0.2665 | 0 | 0.0 KB |
+| Model | Score | A(k=0) | A(k=2) | A(k=5) | A(k=10) | B (combo) | C (drug) | D (dose) | Top-50 DE MSE | Pearson r | Params | Gzipped |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Opal v2 EmeraldBay** | **458.64** | **0.2278** | **0.2242** | **0.2160** | **0.2049** | **0.4202** | **0.4300** | **0.4096** | **0.0807** | **0.7267** | **70,140** | **125.2 KB** |
+| `ADD` | 100.00 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.4092 | 0.2665 | 0 | 0.0 KB |
+| `BLISS_EXPR` | 101.13 | 0.9911 | 0.9887 | 0.9894 | 0.9860 | 1.0128 | 1.0144 | 0.9489 | 0.4319 | 0.2593 | 1 | 0.0 KB |
+| `CHEMCPA_STYLE` | 244.09 | 0.4281 | 0.4173 | 0.4040 | 0.3904 | 0.7126 | 0.7347 | 0.6330 | 0.0904 | 0.5657 | 39,192 | 140.6 KB |
+| `COMBOSC_STYLE` | 236.58 | 0.4428 | 0.4304 | 0.4165 | 0.4022 | 0.7112 | 0.7502 | 0.5811 | 0.1014 | 0.5372 | 35,872 | 130.3 KB |
+| `CPA_STYLE` | 361.88 | 0.2979 | 0.2847 | 0.2677 | 0.2568 | 0.5743 | 0.6470 | 0.4911 | 0.1375 | 0.5984 | 51,744 | 188.2 KB |
+| `DEEPCE_MULTIDCP_STYLE` | 247.08 | 0.4243 | 0.4124 | 0.3983 | 0.3849 | 0.8350 | 0.8969 | 0.7079 | 0.0808 | 0.5929 | 61,528 | 221.8 KB |
+| `LOEWE_EXPR` | 232.98 | 0.4328 | 0.4352 | 0.4280 | 0.4209 | 0.4355 | 0.4364 | 0.4314 | 0.2720 | 0.2620 | 2 | 0.0 KB |
+| `MAX_ABS` | 124.40 | 0.8055 | 0.8066 | 0.8024 | 0.8010 | 0.8055 | 0.8055 | 0.8003 | 0.3554 | 0.2405 | 0 | 0.0 KB |
+| `MID` | 200.14 | 0.5031 | 0.5033 | 0.4994 | 0.4929 | 0.5031 | 0.5031 | 0.5038 | 0.2671 | 0.2665 | 0 | 0.0 KB |
+| `OPAL_V1_EMERALDBAY` | 231.14 | 0.4339 | 0.4367 | 0.4343 | 0.4257 | 0.7328 | 0.7981 | 0.7227 | 0.1092 | 0.5404 | 1,864,704 | 6756.0 KB |
+| `SINGLES_RIDGE` | 251.04 | 0.3942 | 0.4058 | 0.3988 | 0.3947 | 0.4531 | 0.4750 | 0.4116 | 0.1978 | 0.4025 | 3,072 | 11.2 KB |
+| `ZERO` | 208.31 | 0.4836 | 0.4886 | 0.4781 | 0.4702 | 0.4836 | 0.4836 | 0.4956 | 0.3141 | 0.0000 | 0 | 0.0 KB |
 
 ### Comparison with ZERO and CPA_STYLE
 

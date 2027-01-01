@@ -52,7 +52,7 @@ Errors are MSE relative to MID. Baseline ratios, lab wins and worst-lab ratios u
 
 At k = 0, sign flips and a +1.5 shift gave GM and maximum MSE ratios of 1.0000 at the displayed precision for all tiers. With 3× scaling, GM / max was 0.9991 / 1.0016, 0.9985 / 1.0006 and 0.9877 / 1.0000, respectively.
 
-The research box reports that its trainer, [`tools/train_c8.py`](../tools/train_c8.py), reproduces `src/weights/default.json` bit-for-bit on the 16 clean16 labs with `python tools/train_c8.py --cache clean16_cache_84.pkl --out src/weights/default.json`. Training requires NumPy, pandas, scikit-learn and LightGBM. The training cache is not included. A rebuild here ran the trainer end to end on the public Opal-Bench table and the rebuilt features, but did not reproduce the shipped file: the cache's `epi_std` training target is not defined in the repository, and the research box's cohort table differs from the public one (see the [replication report](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer)). See the [usage guide](usage.md#retrain-the-weights) for the cache layout.
+The research box reports that its trainer, [`tools/train_c8.py`](../tools/train_c8.py), reproduces `src/weights/default.json` bit-for-bit on the 16 clean16 labs with `python tools/train_c8.py --cache clean16_cache_84.pkl --out src/weights/default.json`. Training requires NumPy, pandas, scikit-learn and LightGBM. The training cache is not included. A rebuild here ran the trainer end to end on the public pair table and the rebuilt features, but did not reproduce the shipped file: the cache's `epi_std` training target is not defined in the repository, and the research box's cohort table differs from the public one (see the [replication report](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer)). See the [usage guide](usage.md#retrain-the-weights) for the cache layout.
 
 With no measured pairs, Opal v2 returns MID (`lo + 0.5 * hi`) except on left-skewed depletion screens, where it adds a bounded epistasis correction. `technology="CRISPRi"` selects the CRISPRi prior centre.
 
@@ -72,13 +72,13 @@ The lab with the largest relative loss was SLC25 (1.0121×). The held-out paralo
 
 On the one-shot human holdout GSE154112, Opal v2 passed all 3 pre-registered criteria. Clean error was 0.9968× the 9-feature baseline and error under 10% corruption was 0.9570×. GSE154112 is now spent. Across it and 5 already-spent holdouts scored retrospectively, Opal v2 had lower error on 5 of 6 clean and 6 of 6 with 10% corruption. It lost on clean GSE343308 (1.0397×) and reached 0.9805× the baseline on the retrospective GSE290153 comparison.
 
-On GSE154112, the k = 0 score was 0.99859× MID pooled, with a maximum of 1.00000 across screens. The clean pooled result ranked fourth of 15 models. Two of the four screens had higher mean clean MSE than the baseline despite the pooled win.
+On GSE154112, the k = 0 score was 0.99859× MID pooled, with a maximum of 1.00000 across screens. The clean evaluation compared 15 models. Opal v2 had lower pooled clean MSE than the baseline, with higher mean clean MSE on two of the four screens.
 
-See the [preprint](preprint.md) for the benchmark tables, registration results and study history.
+See the [preprint](preprint.md) for the registration results and study history.
 
 ## Known losses
 
-- The default weights lost to the 9-feature baseline on clean GSE343308 (1.0397×) in a retrospective diagnostic. On the public-only Opal-Bench test track, the k = 5 score was 0.3681× MID versus 0.2623× for the baseline.
+- The default weights lost to the 9-feature baseline on clean GSE343308 (1.0397×) in a retrospective diagnostic. On the public-only growth test split, the k = 5 score was 0.3681× MID versus 0.2623× for the baseline.
 - With no external feature tables, Opal uses 17 of its 84 inputs. The research box recorded a smaller gain over the 9-feature baseline than with full inputs, and the built-in-only error on HARLE25 was 1.1507× the baseline.
 - The 9-feature baseline lost to frozen ADD on near-additive screens, to ADD + k-shot on a locked-test screen and on NAJM18 at k ≤ 10 (0.047 vs 0.027× MID), and to frozen MIN on a CRISPRi holdout at k = 5. It narrowly lost to MID + k-shot on SHEN26 at k = 5 in an earlier comparison (1.003×), and tied MID + k-shot within noise on HORLBECK18 and IN4MER24.
 - The Opal v1 architecture refit on the same measured pairs beat the earlier build at k = 10 on the locked test (0.493 vs 0.529× MID). The earlier zero-shot candidate failed (1.247× MID).

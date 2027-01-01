@@ -210,10 +210,10 @@ python -m pip install pytest
 python -m pytest tests -q
 ```
 
-**End-to-end check.** It retrains the baseline recipe (the one `opal train` implements, not the default ensemble) without the development lab PARRISH21, then scores that lab with 20 measured pairs. It needs the DepMap cache, scikit-learn (`pip install -e ".[train]"`) and a checkout of Opal-Bench, which is maintained separately, with its data prepared.
+**End-to-end check.** It retrains the same baseline recipe as `opal train`, holding out the development lab PARRISH21, then scores that lab with 20 measured pairs. It needs the DepMap cache, scikit-learn (`pip install -e ".[train]"`) and a prepared checkout of the separate Opal-Bench repository.
 
 ```bash
-python main.py check --bench PATH_TO_OPAL_BENCH
+python main.py check --bench PATH_TO_BENCH_CHECKOUT
 ```
 
 | Options | Expected MSE ratio against MID |
@@ -224,7 +224,7 @@ python main.py check --bench PATH_TO_OPAL_BENCH
 
 It prints `E2E PASS` when every value agrees within a relative tolerance of 1e-6. The command never scores a holdout. If you call `tools/fewshot_e2e_check.py` directly, always add `--dev-only`: its other mode scores SHEN26, a holdout that is already spent.
 
-**Other checks.** `tools/taskb_check.py` tests held-out genes and `tools/footprint.py` measures memory and time. Both take the Opal-Bench path. [`docs/replication/`](replication/) records what has and hasn't been reproduced outside the build machine, and `MANIFEST.sha256` in that folder lists the hashes of the model's files.
+**Other checks.** `tools/taskb_check.py` tests held-out genes and `tools/footprint.py` measures memory and time. Both take the same checkout path. [`docs/replication/`](replication/) records what has and hasn't been reproduced outside the build machine, and `MANIFEST.sha256` in that folder lists the hashes of the model's files.
 
 ## Retrain the weights
 
@@ -241,7 +241,7 @@ The [trainer](../tools/train_c8.py) reads a trusted pickle containing `labs` (th
 
 ### 9-feature baseline
 
-Retraining the baseline needs scikit-learn, the DepMap cache and a prepared Opal-Bench checkout.
+Retraining the baseline needs scikit-learn, the DepMap cache and a prepared Opal-Bench checkout installed in the Python environment.
 
 ```bash
 mkdir weights_local

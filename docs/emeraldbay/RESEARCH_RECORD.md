@@ -24,7 +24,7 @@ All architecture design, featurisation, and hyperparameter selection was perform
 | **C4** `HybridKernel03` | 425.43 | 0.2354 | 0.2330 | 0.4125 | 0.4240 | 0.4128 | 0.0880 | 0.6983 | 134,656 | 445.7 KB | +3.5 Score over FiLM ridge, but doubles params/size. |
 | **C5** `FS_DualU_Affine` (`tau=3`) | 428.44 | 0.2374 | 0.2247 | 0.4123 | 0.4239 | 0.4186 | 0.0875 | 0.6957 | 70,140 | 254.2 KB | Strong `k=10` gain, but `tau=3` caused tiny `+0.0002` bump at `k=2`. |
 | **C6D** `Full_24x24_Tight` | 433.54 | 0.2374 | 0.2238 | 0.4079 | 0.4192 | 0.3900 | 0.0881 | 0.6955 | 70,140 | 254.1 KB | Tight dose gate (`0.25`) + `fs_tau=8, fs_gain_tau=16` gives monotonic few-shot & beats all on B & D. |
-| **C7C** `24x24_lam200_FP16` (**Champion**) | **430.63** | **0.2375** | **0.2258** | **0.4052** | **0.4145** | **0.3896** | **0.0888** | **0.6947** | **70,140** | **125.3 KB** | Selected on DEV. Metrics in this row use the corrected DEV receipt. |
+| **C7C** `24x24_lam200_FP16` | **430.63** | **0.2375** | **0.2258** | **0.4052** | **0.4145** | **0.3896** | **0.0888** | **0.6947** | **70,140** | **125.3 KB** | Selected on DEV. Metrics in this row use the corrected DEV receipt. |
 
 **Footprint erratum.** The historical FP16 export counted `70,140` parameters. The replay counts `82,105` values for the first DEV fold fit and for the primary sealed fit when it includes all fitted arrays. [Model card](MODEL_CARD.md)
 
@@ -34,7 +34,7 @@ The original few-shot draw used Python's process-dependent `hash(context)`, so c
 
 The corrected harness derives the context seed from the first eight bytes of its UTF-8 SHA-256 digest. It keeps the preregistered contexts, gates, model and archived weights. Single-thread environment settings are applied before importing NumPy. The registered baselines and both confirmatory panels were rerun for the corrected receipts.
 
-Opal v2 EmeraldBay scored **458.64**, with **ZERO 208.31** and **CPA_STYLE 361.88**. ADD is a weak anchor. All four gates passed with a **PROMOTE** verdict. Corrected DEV cross-validation scored **430.63** and the secondary sealed 2,048-gene check scored **411.38**. The full leaderboard and all corrected primary and secondary metrics are available in the model card and receipts. [Model card](MODEL_CARD.md) · [Primary sealed receipt](receipts/OPAL_V2_EMERALDBAY__sealed.json) · [Secondary receipt](secondary_2048_check.json)
+Opal v2 EmeraldBay scored **458.64**, with **ZERO 208.31** and **CPA_STYLE 361.88**. ADD is a weak anchor. All four gates passed with a **PROMOTE** verdict. Corrected DEV cross-validation scored **430.63** and the secondary sealed 2,048-gene check scored **411.38**. The model card summarizes the sealed comparisons, and the receipts contain the full corrected metrics for both panels. [Model card](MODEL_CARD.md) · [Primary sealed receipt](receipts/OPAL_V2_EMERALDBAY__sealed.json) · [Secondary receipt](secondary_2048_check.json)
 
 ## Replay the historical benchmark
 

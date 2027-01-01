@@ -1,12 +1,12 @@
 # Model Card — Norman Expression (`Opal-Norman`)
 
 - **Model name:** `Opal-Norman`, with the rejected `Small` and `RankCal` variants (`opal.norman`).
-- **Benchmark track:** `norman-expression` (Opal-Bench; never averaged with `growth` or `emeraldbay-chem`).
+- **Benchmark track:** `norman-expression` (scored independently of `growth` and `emeraldbay-chem`).
 - **Code licence:** `GPL-3.0-only`.
 
 ### Recorded identifiers
 
-The plain name is what this repository calls the model. The sealed preregistration, the frozen receipts and the Opal-Bench leaderboard record the identifier in the right-hand column, and those bytes are hash-locked, so they keep it. Both names mean the same model.
+The names in the left column are used in this repository. Their identifiers in the right column come from hash-locked preregistrations and receipts. Match those identifiers by exact string when looking up recorded results.
 
 | model | identifier in the sealed records |
 | --- | --- |
@@ -14,13 +14,13 @@ The plain name is what this repository calls the model. The sealed preregistrati
 | `Opal-Norman-Small` | `OPAL_V3_NORMAN_SMALL` |
 | `Opal-Norman-RankCal` | `OPAL_V3_NORMAN_RANKCAL` |
 
-The earlier released entrants `OPAL_V2_NORMAN` and `OPAL_V2_PLUS_NORMAN_SMALL` keep their identifiers throughout: they name published leaderboard rows, and `tools/norman/` reads them as receipt filenames.
+The earlier releases `OPAL_V2_NORMAN` and `OPAL_V2_PLUS_NORMAN_SMALL` keep their recorded identifiers because `tools/norman/` uses them to look up receipt filenames.
 
 ## The promoted model — `Opal-Norman`
 
 **PerturBench rejected `Opal-Norman`.** It missed the cosine gate (`0.8608` vs the incumbent's `0.8611`) and regressed on CosRank (`0.0136` vs `0.0117`, additive `0.0058`). It improved RMSE, RMSERank, Systema PearsonDelta over all genes and over 20 DE genes, and CentAcc. `Opal-Norman-RankCal` was also rejected, on the locked `cosine_logfc_rank < 0.0058` gate: it scored `0.0110` on the RandomState confirmation and `0.0112` in the default_rng audit, against `0.0058` for raw additive.
 
-On the sealed Opal-Bench `norman-expression` confirmation, `Opal-Norman` scored **149.392** vs `OPAL_V2_PLUS_NORMAN_SMALL` at **147.649**, with DE20 **163.331** vs **159.490**. It beat that incumbent at every few-shot budget (`k = 0, 5, 10, 20, 50`) and used **20,072 parameters / 37.8 KB gzip** vs **20,816 / 39.0 KB**. This confirmation is recorded separately from the historical v2 score and promotion verdict below.
+On the sealed `norman-expression` confirmation, `Opal-Norman` scored **149.392** vs `OPAL_V2_PLUS_NORMAN_SMALL` at **147.649**, with DE20 **163.331** vs **159.490**. It beat that incumbent at every few-shot budget (`k = 0, 5, 10, 20, 50`) and used **20,072 parameters / 37.8 KB gzip** vs **20,816 / 39.0 KB**. This confirmation is recorded separately from the historical v2 score and promotion verdict below.
 
 On Ahlmann-Eltze (*Nature Methods*, 2025), mean L2 was **2.2399** vs **2.2635** for the incumbent and **2.8759** for additive (**0.7789×** additive). rDelta was **0.9026**, GI residual r **0.6264**, and top-1% GI AUC **0.8801**. The paired Wilcoxon test gave **p = 2.46e-4** and a **57.9%** win rate over **302** pairs. The fitted model used **17,332 parameters / 32.8 KB gzip** and took **0.291 s** to fit. The seven foundation-model results in this comparison had L2 **3.48–12.20** and required **32–70 GB GPU memory**.
 
@@ -58,24 +58,24 @@ Opal v2 models pair effects with a closed-form CPU fit. The historical calculati
 
 ---
 
-## 2. Sealed `norman-expression` Leaderboard & Footprint
+## 2. Sealed `norman-expression` Results and Footprint
 
 Anchor: `ADD` (`s_a + s_b`) = `100.000`. Higher is better. `Norman_Score = 100 / sqrt(Ratio_all * Ratio_de20)` over `k in {0, 5, 10, 20, 50}` (20 MD5-seeded draws per `k > 0`, 1 draw at `k = 0`) in isolated single-thread subprocesses (`CAP_CPU = 600s`, `CAP_RAM = 8 GB`).
 
-| Rank | Entrant | Sealed Norman | Score All | Score DE20 | k=0 | k=5 | k=10 | k=20 | k=50 | r_all | r_de20 | 0-seen (all/de20) | 1-seen (all/de20) | 2-seen (all/de20) | Full LOCO (all/de20) | Params | Gzip (KB) | CPU (s) | RAM (MB) |
-|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---:|---:|---:|---:|
-| 1 | **OPAL_V2_NORMAN** | **138.564** | **123.885** | **154.983** | **117.99** | **130.58** | **136.81** | **146.30** | **165.65** | **0.8310** | **0.9435** | **0.779/0.578** | **0.700/0.470** | **0.686/0.359** | **0.654/0.513** | **23,560** | **44.0** | 20.79 | 292.3 |
-| 2 | OPAL_V1_KERNEL | 116.434 | 103.501 | 130.984 | 100.00 | 107.88 | 112.92 | 122.41 | 143.92 | 0.8087 | 0.9317 | 0.943/0.676 | 0.784/0.519 | 0.746/0.415 | 0.683/0.491 | 924,287 | 6,920.4 | 14.50 | 189.6 |
-| 3 | SINGLES_RIDGE | 112.943 | 103.999 | 122.657 | 100.00 | 110.50 | 113.43 | 118.23 | 123.84 | 0.8077 | 0.9306 | 0.905/0.708 | 0.892/0.705 | 0.878/0.650 | 0.871/0.728 | 21,246 | 76.8 | 3.72 | 157.9 |
-| 4 | GEARS_LITE_CPU | 108.338 | 100.289 | 117.032 | 100.00 | 102.77 | 106.50 | 111.71 | 122.26 | 0.8007 | 0.9288 | 1.002/0.747 | 0.873/0.713 | 0.903/0.541 | 0.839/0.706 | 214,432 | 782.5 | 31.49 | 157.5 |
-| 5 | CPA_BIOLORD_CPU | 105.415 | 101.224 | 109.779 | 100.00 | 100.39 | 103.16 | 108.35 | 116.21 | 0.8037 | 0.9288 | 1.001/0.892 | 0.961/0.903 | 0.917/0.599 | 0.842/0.746 | 214,080 | 780.9 | 29.85 | 154.0 |
-| 6 | ADD (Anchor) | 100.000 | 100.000 | 100.000 | 100.00 | 100.00 | 100.00 | 100.00 | 100.00 | 0.8012 | 0.9261 | 1.000/1.000 | 1.000/1.000 | 1.000/1.000 | 1.000/1.000 | 0 | 0.0 | 0.55 | 146.3 |
-| 7 | MAX_ABS | 98.558 | 103.797 | 93.584 | 98.56 | 98.56 | 98.56 | 98.56 | 98.56 | 0.7995 | 0.9171 | 0.829/0.794 | 0.945/1.025 | 1.114/1.408 | 1.039/1.257 | 0 | 0.0 | 0.77 | 152.2 |
-| 8 | PCA_LINEAR_RIDGE | 98.539 | 88.645 | 109.537 | 100.00 | 91.50 | 94.37 | 99.64 | 108.36 | 0.7850 | 0.9234 | 1.099/0.730 | 1.086/0.923 | 0.894/0.574 | 0.848/0.653 | 350,559 | 1,275.5 | 31.89 | 173.1 |
-| 9 | SCLAMBDA_LATENT_CPU | 88.112 | 85.986 | 90.291 | 100.00 | 76.72 | 80.58 | 88.50 | 97.69 | 0.7667 | 0.9154 | 0.970/0.824 | 0.964/0.949 | 0.871/0.539 | 0.887/0.806 | 256,704 | 936.0 | 29.05 | 154.4 |
-| 10 | MID | 67.039 | 97.902 | 45.905 | 67.04 | 67.04 | 67.04 | 67.04 | 67.04 | 0.8012 | 0.9261 | 0.855/2.630 | 1.050/2.030 | 1.096/2.481 | 1.010/2.301 | 0 | 0.0 | 0.58 | 146.1 |
-| 11 | TRAIN_MEAN | 29.199 | 50.349 | 16.933 | 21.61 | 30.89 | 31.34 | 31.54 | 31.87 | 0.4832 | 0.3712 | 1.487/8.231 | 1.810/4.615 | 1.793/6.600 | 1.658/5.243 | 10,623 | 39.1 | 0.75 | 147.1 |
-| 12 | ZERO | 21.613 | 37.840 | 12.344 | 21.61 | 21.61 | 21.61 | 21.61 | 21.61 | 0.0000 | 0.0000 | 2.209/11.667 | 2.730/6.978 | 2.807/10.304 | 2.452/8.126 | 0 | 0.0 | 0.58 | 146.6 |
+| Model | Sealed Norman | Score All | Score DE20 | k=0 | k=5 | k=10 | k=20 | k=50 | r_all | r_de20 | 0-seen (all/de20) | 1-seen (all/de20) | 2-seen (all/de20) | Full LOCO (all/de20) | Params | Gzip (KB) | CPU (s) | RAM (MB) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|---:|---:|---:|---:|
+| **OPAL_V2_NORMAN** | **138.564** | **123.885** | **154.983** | **117.99** | **130.58** | **136.81** | **146.30** | **165.65** | **0.8310** | **0.9435** | **0.779/0.578** | **0.700/0.470** | **0.686/0.359** | **0.654/0.513** | **23,560** | **44.0** | 20.79 | 292.3 |
+| ADD (Anchor) | 100.000 | 100.000 | 100.000 | 100.00 | 100.00 | 100.00 | 100.00 | 100.00 | 0.8012 | 0.9261 | 1.000/1.000 | 1.000/1.000 | 1.000/1.000 | 1.000/1.000 | 0 | 0.0 | 0.55 | 146.3 |
+| CPA_BIOLORD_CPU | 105.415 | 101.224 | 109.779 | 100.00 | 100.39 | 103.16 | 108.35 | 116.21 | 0.8037 | 0.9288 | 1.001/0.892 | 0.961/0.903 | 0.917/0.599 | 0.842/0.746 | 214,080 | 780.9 | 29.85 | 154.0 |
+| GEARS_LITE_CPU | 108.338 | 100.289 | 117.032 | 100.00 | 102.77 | 106.50 | 111.71 | 122.26 | 0.8007 | 0.9288 | 1.002/0.747 | 0.873/0.713 | 0.903/0.541 | 0.839/0.706 | 214,432 | 782.5 | 31.49 | 157.5 |
+| MAX_ABS | 98.558 | 103.797 | 93.584 | 98.56 | 98.56 | 98.56 | 98.56 | 98.56 | 0.7995 | 0.9171 | 0.829/0.794 | 0.945/1.025 | 1.114/1.408 | 1.039/1.257 | 0 | 0.0 | 0.77 | 152.2 |
+| MID | 67.039 | 97.902 | 45.905 | 67.04 | 67.04 | 67.04 | 67.04 | 67.04 | 0.8012 | 0.9261 | 0.855/2.630 | 1.050/2.030 | 1.096/2.481 | 1.010/2.301 | 0 | 0.0 | 0.58 | 146.1 |
+| OPAL_V1_KERNEL | 116.434 | 103.501 | 130.984 | 100.00 | 107.88 | 112.92 | 122.41 | 143.92 | 0.8087 | 0.9317 | 0.943/0.676 | 0.784/0.519 | 0.746/0.415 | 0.683/0.491 | 924,287 | 6,920.4 | 14.50 | 189.6 |
+| PCA_LINEAR_RIDGE | 98.539 | 88.645 | 109.537 | 100.00 | 91.50 | 94.37 | 99.64 | 108.36 | 0.7850 | 0.9234 | 1.099/0.730 | 1.086/0.923 | 0.894/0.574 | 0.848/0.653 | 350,559 | 1,275.5 | 31.89 | 173.1 |
+| SCLAMBDA_LATENT_CPU | 88.112 | 85.986 | 90.291 | 100.00 | 76.72 | 80.58 | 88.50 | 97.69 | 0.7667 | 0.9154 | 0.970/0.824 | 0.964/0.949 | 0.871/0.539 | 0.887/0.806 | 256,704 | 936.0 | 29.05 | 154.4 |
+| SINGLES_RIDGE | 112.943 | 103.999 | 122.657 | 100.00 | 110.50 | 113.43 | 118.23 | 123.84 | 0.8077 | 0.9306 | 0.905/0.708 | 0.892/0.705 | 0.878/0.650 | 0.871/0.728 | 21,246 | 76.8 | 3.72 | 157.9 |
+| TRAIN_MEAN | 29.199 | 50.349 | 16.933 | 21.61 | 30.89 | 31.34 | 31.54 | 31.87 | 0.4832 | 0.3712 | 1.487/8.231 | 1.810/4.615 | 1.793/6.600 | 1.658/5.243 | 10,623 | 39.1 | 0.75 | 147.1 |
+| ZERO | 21.613 | 37.840 | 12.344 | 21.61 | 21.61 | 21.61 | 21.61 | 21.61 | 0.0000 | 0.0000 | 2.209/11.667 | 2.730/6.978 | 2.807/10.304 | 2.452/8.126 | 0 | 0.0 | 0.58 | 146.6 |
 
 *(Note: `OPAL_V2_NORMAN` uses **39.2x fewer parameters** and **157x smaller gzipped artifact** than `OPAL_V1_KERNEL`, while outperforming it by **+22.13 points** on the sealed holdout!)*
 
@@ -86,7 +86,7 @@ The `116.434` baseline is a blind refit of the v1 kernel on this split. The orig
 ## 3. Pre-Registered Promotion Gate Checklist
 
 1. **Beat `ADD` overall (`Norman > 103.0`, `All > 102.0`, `DE20 > 102.0`):** PASS — `138.564` (`All = 123.885`, `DE20 = 154.983`).
-2. **Beat every registered baseline:** PASS — #1 of 12, +22.130 over #2 `OPAL_V1_KERNEL` (`116.434`) and +25.621 over #3 `SINGLES_RIDGE` (`112.943`).
+2. **Beat every registered baseline:** PASS. The model led the 12-model comparison set, scoring +22.130 over `OPAL_V1_KERNEL` (`116.434`) and +25.621 over `SINGLES_RIDGE` (`112.943`).
 3. **Generalize across all 3 regimes (`0-seen`, `1-seen`, `2-seen` at `k = 86`):** PASS — `0-seen` ratio `0.779/0.578` (Comp `149.07`), `1-seen` `0.700/0.470` (Comp `174.23`), `2-seen` `0.686/0.359` (Comp `201.48`).
 4. **No degradation at `k = 0` (composite ratio `<= 1.00`):** PASS — `k = 0` score `117.988` (ratio `0.848`).
 5. **Exact pair-order symmetry (`<= 1e-10`):** PASS — `4.44e-16`.

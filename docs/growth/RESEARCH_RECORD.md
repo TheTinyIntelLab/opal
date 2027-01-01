@@ -1,13 +1,13 @@
 # Research Record — Growth (Kuzmin SGA digenic yeast)
 
-The sealed research run is recorded here as `GROWTH_V3_FRONTIER`; the entrant names below are the published ones. The [model card](MODEL_CARD.md) carries the package API and the headline results.
+The sealed research run is recorded here as `GROWTH_V3_FRONTIER`; the models below use their published names. The [model card](MODEL_CARD.md) carries the package API and the headline results.
 
 - **Date (IST):** 2027-01-01 13:20 IST
 - **Lab:** The Tiny Intelligence Lab (https://thetinyintelligencelab.vercel.app/)
 - **Licence:** GPL-3.0-only for all shipped code and weights; zero upstream data redistributed.
 - **Pre-Registration Lock:** `/workspace/opal_growth_frontier/PREREGISTRATION_GROWTH_V3_FRONTIER.md` (SHA-256: `9d8134b652676bd90799a63baa86d8f2f36302382c716eb035f56500360cef30`, locked before any sealed scoring).
 - **Reproducibility:** **0 bit-exact metric diffs** across independent subprocesses (`PYTHONHASHSEED=0` vs `999`); exact fitness-swap symmetry error `0.0e+00`; peak RSS `1198.5 MB`.
-- **Repository Hygiene:** Zero commits, pushes, tags, merges, or working-tree edits in `opal`, `opal-bench`, or `web`.
+- **Research scope.** The run made zero commits, pushes, tags, merges, or working-tree edits in the Opal, benchmark, or web repositories.
 
 ---
 
@@ -32,11 +32,11 @@ The sealed research run is recorded here as `GROWTH_V3_FRONTIER`; the entrant na
 | `RandomForest` (100 trees) | Prior Stage 2a | 0.05841 | 116.05 | 0.9252 | 0.4117 | 0.2408 | 0.8241 | 0.2512 | 417,552 nodes, **10.9 MB** | 16.28 s / 136.8 ms |
 | `HistGradientBoosting` (300 iters) | Prior Stage 2a | 0.05719 | 121.06 | 0.9284 | 0.4162 | 0.2530 | 0.7863 | 0.2466 | 18,300 nodes, **533.3 KB** | 4.03 s / 243.5 ms |
 | `Opal-Growth-Aniso-r16` | Prior Stage 2b | 0.05544 ± 0.00047 | 128.82 | 0.9329 | 0.4697 | 0.3085 | 0.8259 | 0.3024 | 26,234p, **48.7 KB** | 1.58 s / 30.0 ms |
-| `Opal-Growth-Aniso-r32` | Prior champion (re-run) | 0.05376 ± 0.00048 | 137.00 | 0.9370 | 0.5145 | 0.3479 | 0.8502 | 0.3440 | 50,906p, **93.7 KB** | 2.07 s / 26.8 ms |
+| `Opal-Growth-Aniso-r32` | Prior reference (rerun) | 0.05376 ± 0.00048 | 137.00 | 0.9370 | 0.5145 | 0.3479 | 0.8502 | 0.3440 | 50,906p, **93.7 KB** | 2.07 s / 26.8 ms |
 | **`Opal-Growth-Tiny-r32`** | **New (H-A3)** | **0.05250 ± 0.00043** | **143.61** | **0.9400** | **0.5501** | **0.3859** | **0.8622** | **0.3786** | 50,970p, **44.0 KB** | **1.19 s** |
 | **`Opal-Growth-Compact-r64`** | **New (H-A2)** | **0.05102 ± 0.00045** | **152.11** | **0.9434** | **0.5826** | **0.4248** | **0.8782** | **0.4102** | 100,378p, **85.0 KB** | **1.20 s** |
 | `Opal-Growth-r128` | New (Pareto) | 0.05027 ± 0.00049 | 156.68 | 0.9451 | 0.5973 | 0.4450 | 0.8848 | 0.4239 | 199,194p, **168.9 KB** | 1.20 s |
-| **`Opal-Growth`** | **New Champion (H-A1)** | **0.05005 ± 0.00051** | **158.08** | **0.9456** | **0.6019** | **0.4513** | **0.8861** | **0.4270** | 427,904p, **245.4 KB** | **1.19 s** |
+| **`Opal-Growth`** | **Full model (H-A1)** | **0.05005 ± 0.00051** | **158.08** | **0.9456** | **0.6019** | **0.4513** | **0.8861** | **0.4270** | 427,904p, **245.4 KB** | **1.19 s** |
 
 **Key Biological & Mathematical Mechanisms Behind the Jump:**
 1. **Full-Spectrum Variance-Balanced Wiener Completion (`lam=1.55, gamma=0.40`):** The Kuzmin digenic residual matrix retains biological signal well past rank 32 (Marchenko-Pastur noise edge sits around rank 70–85; rank 32 discarded >55% of spectral energy). Using exact `eigh(Z @ Z.T)` thin SVD (~15x faster than full SVD), joint EB main-effect updates, partial hub-variance balancing (`gamma=0.40`), and continuous Wiener spectral shrinkage `s^3 / (s^2 + lam^2)` captures all informative functional modules in 1.19 s.

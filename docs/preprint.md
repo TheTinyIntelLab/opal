@@ -13,7 +13,7 @@ latexmk -pdf main.tex
 
 ## Links from the earlier preprint
 
-These anchors are kept so links written against the earlier Markdown manuscript still resolve. Most name a section the PDF still carries, reachable through the bookmark panel of a PDF reader. A few name material the restructured manuscript dropped: the Opal-Bench scopes moved out to the benchmark's own repository, and the per-cycle headings lost their dates when the chronology was folded into the appendix.
+These anchors are kept so links written against the earlier Markdown manuscript still resolve. Most name a section the PDF still carries, reachable through the bookmark panel of a PDF reader. The cycle links refer to entries in the appendix, and the historical evaluation links point to the release's recorded scores.
 
 <a id="abstract"></a>
 
@@ -57,7 +57,7 @@ These anchors are kept so links written against the earlier Markdown manuscript 
 
 <a id="cycle-6-2026-12-26--9-block-heterogeneous-dof-bma-113-on-primary-human-car-t-gse272884--catching-the-1-line-k--0-bug-do-not-promote"></a>
 
-- Cycle 6 (2026-12-26) — 9-Block Heterogeneous-DOF BMA, #1/13 on Primary Human CAR-T `GSE272884`, & Catching the 1-Line `k = 0` Bug (`DO NOT PROMOTE`)
+- Cycle 6 (2026-12-26) — 9-block heterogeneous-DOF BMA, evaluation on primary human CAR-T `GSE272884`, and the 1-line `k = 0` bug (`DO NOT PROMOTE`)
 
 <a id="cycle-7-2026-12-2627--zero-shot-gate-and-grid-sensitivity-on-gse215347-do-not-promote"></a>
 
@@ -88,16 +88,10 @@ These anchors are kept so links written against the earlier Markdown manuscript 
 - Feature availability ablation
 
 <a id="opal-bench-evaluation"></a>
-
-- Opal-Bench evaluation
-
 <a id="standard-scope"></a>
-
-- Standard scope
-
 <a id="public-only-scope"></a>
 
-- Public-only scope
+- [Historical growth evaluation scores](../README.md#results)
 
 <a id="7-spent-holdouts"></a>
 
