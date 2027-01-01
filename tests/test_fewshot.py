@@ -477,7 +477,12 @@ def test_bench_adapter_writes_distinct_sibling_outputs(tmp_path, bench_adapter, 
 def test_bench_adapter_rejects_aliased_outputs_before_writing(tmp_path, bench_adapter):
     output = tmp_path / "preds.csv"
     output.write_bytes(b"original")
-    (tmp_path / "preds_decisions.json").hardlink_to(output)
+    try:
+        (tmp_path / "preds_decisions.json").hardlink_to(output)
+    except OSError as error:
+        if getattr(error, "winerror", None) in (1, 50):  # Invalid function or unsupported operation.
+            pytest.skip("temporary filesystem does not support hard links")
+        raise
     with pytest.raises(SystemExit) as exc:
         bench_adapter.main(["--out", str(output)])
     assert exc.value.code == 2
