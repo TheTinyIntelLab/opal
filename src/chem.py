@@ -104,6 +104,10 @@ class OpalChemSpline:
             raise ValueError("n_drugs and n_cells must be positive integers")
         if not isinstance(rank_svd, Integral) or not isinstance(rank_dd, Integral) or rank_svd < 1 or rank_dd < 1:
             raise ValueError("rank_svd and rank_dd must be positive integers")
+        penalties = {"lam_stage1": lam_stage1, "lam_dd": lam_dd, "tau_pair": tau_pair}
+        for name, value in penalties.items():
+            if not np.isfinite(value) or value < 0.0:
+                raise ValueError(f"{name} must be a finite, non-negative penalty")
         self.n_drugs, self.n_cells = int(n_drugs), int(n_cells)
         self.lam_stage1, self.rank_svd, self.rank_dd, self.lam_dd, self.tau_pair = (
             float(lam_stage1), int(rank_svd), int(rank_dd), float(lam_dd), float(tau_pair)
@@ -233,7 +237,12 @@ class OpalChemSpline:
         shrunk = np.where(weights > 0, sums / (weights + 5.0), 0.0)
         evals, evecs = np.linalg.eigh(shrunk)
         order = np.argsort(-np.abs(evals))[:self.rank_dd]
-        self.dd_evals = evals[order] * (np.abs(evals[order]) / (np.abs(evals[order]) + self.lam_dd / 50.0))
+        magnitude = np.abs(evals[order])
+        # With lam_dd = 0 an exactly zero eigenvalue would divide 0 by 0; it carries
+        # no residual signal, so it shrinks to zero rather than to NaN.
+        denominator = magnitude + self.lam_dd / 50.0
+        shrink = np.divide(magnitude, denominator, out=np.zeros_like(magnitude), where=denominator > 0.0)
+        self.dd_evals = evals[order] * shrink
         self.dd_vecs = evecs[:, order]
         self.dd_mat = (self.dd_vecs * self.dd_evals[None, :]) @ self.dd_vecs.T
         res2 = res1 - self.dd_mat[da, db]

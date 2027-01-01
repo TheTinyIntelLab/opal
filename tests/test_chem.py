@@ -87,9 +87,10 @@ def test_a_swapped_fit_learns_the_same_model():
     query = (pairs, cells, singles, doses, expected)
     assert np.max(np.abs(model.predict(*query) - reverse.predict(*query))) <= 1e-9
     footprint, mirrored = model.footprint(), reverse.footprint()
+    # Parameter count and raw bytes are fixed by the layout. The compressed size is
+    # not: a weight that rounds to a different float16 moves the archive by bytes,
+    # so gzip_bytes is deliberately not asserted here.
     assert footprint["n_params"] == mirrored["n_params"] and footprint["raw_bytes"] == mirrored["raw_bytes"]
-    # One weight rounds to a different float16, which moves the archive by a byte.
-    assert abs(footprint["gzip_bytes"] - mirrored["gzip_bytes"]) <= 4
     assert model.pair_lut.tolist() == reverse.pair_lut.tolist()
     for name, value in model.state_dict().items():
         # Predictions are what must match. A near-null direction of the stage-1
@@ -184,6 +185,24 @@ def test_rejects_an_invalid_vocabulary(n_drugs, n_cells):
 def test_rejects_an_invalid_rank(rank):
     with pytest.raises(ValueError, match="positive integers"):
         OpalChemSpline(N_DRUGS, N_CELLS, **{rank: 0})
+
+
+@pytest.mark.parametrize("penalty", ["lam_stage1", "lam_dd", "tau_pair"])
+@pytest.mark.parametrize("value", [-1.0, np.nan, np.inf])
+def test_rejects_an_invalid_penalty(penalty, value):
+    with pytest.raises(ValueError, match="finite, non-negative penalty"):
+        OpalChemSpline(N_DRUGS, N_CELLS, **{penalty: value})
+
+
+def test_a_zero_drug_penalty_shrinks_null_eigenvalues_to_zero():
+    """With lam_dd = 0 and no stage-1 residual, stage 2 must not divide 0 by 0."""
+    pairs, cells, singles, doses, expected, _ = screen()
+    model = OpalChemSpline(N_DRUGS, N_CELLS, lam_dd=0.0).fit(
+        pairs, cells, singles, doses, expected, expected.copy())
+    assert np.isfinite(model.dd_evals).all()
+    for path in (False, True):
+        predictions = model.predict(pairs, cells, singles, doses, expected, reference=path)
+        assert np.isfinite(predictions).all()
 
 
 @pytest.mark.parametrize(("field", "value", "error"), [

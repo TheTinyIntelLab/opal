@@ -40,7 +40,7 @@ The wheel holds the code, the weights and the gene-pair priors. It has no exampl
 The `2.1.0.dev0` package adds the expression APIs and v3 research models. Use the exact commit you intend to verify. From that checkout, install the test and build dependencies and run the same checks used in CI.
 
 ```bash
-python -m pip install -r requirements.txt pytest build psutil
+python -m pip install -r requirements.txt pytest build psutil 'setuptools>=77.0.3'
 python -m pytest tests -q
 python tools/check_release.py
 python -m build --outdir release-dist
