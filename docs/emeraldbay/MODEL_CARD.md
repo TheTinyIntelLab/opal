@@ -1,10 +1,20 @@
-# Model Card: Opal v2 EmeraldBay
+# Model Card — EmeraldBay (`Opal-EmeraldBay`)
 
-- **Model name:** Opal v2 EmeraldBay (`OpalEmeraldBay`)
+- **Model name:** `Opal-EmeraldBay` (`opal.emeraldbay.OpalEmeraldBay`)
 - **Endpoint:** Contextual population-mean expression-effect prediction for two-drug chemical combinations (`log2(1 + 10000 * x / libsize)`, combination minus matched `DMSO_TF` vehicle control) over 1,024 Ensembl genes (also verified on 2,048 genes).
 - **Benchmark track:** `emeraldbay-chem` (standalone Opal-Bench track; never averaged with `growth` or `norman-expression`).
 - **Code & weights licence:** `GPL-3.0-only`. No upstream dataset or raw single-cell data is redistributed.
 - **Verdict:** **PROMOTE**. All four preregistered gates passed on the 12 sealed cell lines. The corrected sealed score is **458.64**, with **ZERO 208.31** and **CPA_STYLE 361.88** against the weak ADD anchor. DEV cross-validation scored **430.63**, and the secondary 2,048-gene sealed check scored **411.38**.
+
+### Recorded identifiers
+
+The plain name is what this repository calls the model. The sealed preregistration, the frozen receipts and the Opal-Bench leaderboard record the identifier in the right-hand column, and those bytes are hash-locked, so they keep it. Both names mean the same model.
+
+| model | identifier in the sealed records |
+| --- | --- |
+| `Opal-EmeraldBay` | `OPAL_V2_EMERALDBAY` |
+
+`OPAL_V1_EMERALDBAY` is the earlier entrant on this track, kept as a published row. Both identifiers are also the filenames of the sealed receipts in [`receipts/`](receipts/), which `tools/emeraldbay/` reads directly.
 
 ## 1. Architecture (Problem-First Inductive Biases)
 

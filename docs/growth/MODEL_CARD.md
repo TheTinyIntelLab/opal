@@ -1,12 +1,24 @@
-# Model Card — Growth (`OpalV3-Growth-CoComplex`)
+# Model Card — Growth (`Opal-Growth`)
 
-- **Model name:** `OpalV3-Growth-CoComplex-Full`, with the distilled `Compact-r64` and `Tiny-r32` variants, the `ColdStart-PPI` head and the G1 transfer calibrator (`opal.growth`).
+- **Model name:** `Opal-Growth`, with the distilled `Compact-r64` and `Tiny-r32` variants, the `ColdStart-PPI` head and the G1 transfer calibrator (`opal.growth`).
 - **Endpoint:** Pair fitness on the original assay scale for a digenic yeast SGA pair, from the two single-mutant fitness values.
 - **Benchmark:** Sealed five-fold Kuzmin SGA (Kuzmin et al., *Science*, 2018), protocols G2-A (unseen pair, zero external data), G2-B (cold-start unseen query, MIT STRING v9.1 priors) and G1 (human-to-yeast transfer).
 - **Code licence:** `GPL-3.0-only`. No upstream data, PPI networks or fitted checkpoints are redistributed.
 - **Verdict:** **PROMOTE** for G2-A (all three variants) and G2-B. **REJECT** for G1 transfer, on the unrounded `k = 0` gate. Honest negatives are published below and in the [research record](RESEARCH_RECORD.md).
 
-**Honest negative — stress-test loss.** CoComplex-Full overfits at synthetic label noise σ = **0.05** and **0.10**, and with only **10%** of training data. Its RMSE versus Aniso-r32 was **0.05906 vs 0.05687**, **0.08849 vs 0.06969**, and **0.06374 vs 0.06311**, respectively. Adaptive Marchenko–Pastur λ scaling remains future work. The research record lists the four further DEV negatives: heteroscedastic `sd`-EM weighting, full row/column variance normalization, G2-B PSD PPR-KRR and sick-mutant activity scaling.
+### Recorded identifiers
+
+The plain name is what this repository calls the model. The sealed preregistration, the frozen receipts and the Opal-Bench leaderboard record the identifier in the right-hand column, and those bytes are hash-locked, so they keep it. Both names mean the same model.
+
+| model | identifier in the sealed records |
+| --- | --- |
+| `Opal-Growth` | `OpalV3-Growth-CoComplex-Full` |
+| `Opal-Growth-Compact-r64` | `OpalV3-Growth-Compact-r64` |
+| `Opal-Growth-Tiny-r32` | `OpalV3-Growth-Tiny-r32` |
+| `Opal-Growth-ColdStart-PPI` | `OpalV3-Growth-ColdStart-PPI` |
+| `Opal-Growth-Transfer` | `OpalV3-Transfer` |
+
+**Honest negative — stress-test loss.** `Opal-Growth` overfits at synthetic label noise σ = **0.05** and **0.10**, and with only **10%** of training data. Its RMSE versus Aniso-r32 was **0.05906 vs 0.05687**, **0.08849 vs 0.06969**, and **0.06374 vs 0.06311**, respectively. Adaptive Marchenko–Pastur λ scaling remains future work. The research record lists the four further DEV negatives: heteroscedastic `sd`-EM weighting, full row/column variance normalization, G2-B PSD PPR-KRR and sick-mutant activity scaling.
 
 ## Sealed five-fold Kuzmin SGA, G2-A
 
@@ -14,7 +26,7 @@ These fits used zero external data. Sizes are compressed benchmark representatio
 
 | Model | RMSE | Index | GI r | AUROC | AUPR | Gzip | Fit | Symmetry residual |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| OpalV3-Growth-CoComplex-Full | **0.05005 ± 0.00051** | 158.08 | 0.6019 | 0.8861 | 0.4270 | 245.4 KB | 1.19 s | 0.0e+00 |
+| Opal-Growth | **0.05005 ± 0.00051** | 158.08 | 0.6019 | 0.8861 | 0.4270 | 245.4 KB | 1.19 s | 0.0e+00 |
 | Compact-r64 | 0.05102 | 152.11 | 0.5826 | 0.8782 | 0.4102 | 85.0 KB | 1.20 s | 0.0e+00 |
 | Tiny-r32 | 0.05250 | 143.61 | 0.5501 | 0.8622 | 0.3786 | 44.0 KB | 1.19 s | 0.0e+00 |
 | Aniso-r32 | 0.05376 | 137.00 | 0.5145 | | | 93.7 KB | | |
@@ -22,7 +34,7 @@ These fits used zero external data. Sizes are compressed benchmark representatio
 | RandomForest | 0.05841 | | | | | 10.9 MB | | |
 | Multiplicative null | 0.06292 | | | | | | | |
 
-Tiny-r32 beats Aniso-r32 at less than half the compressed size. CoComplex-Full's **GI r = 0.6019** exceeds the experimental reciprocal replicate correlation of **0.5592**, measured on **8,814 unordered ORF pairs** screened in both directions. Pooling interaction profiles averages out single-plate measurement noise, which is consistent with the model exceeding the observed agreement between the two screening directions. The two correlations measure different quantities.
+Tiny-r32 beats Aniso-r32 at less than half the compressed size. `Opal-Growth`'s **GI r = 0.6019** exceeds the experimental reciprocal replicate correlation of **0.5592**, measured on **8,814 unordered ORF pairs** screened in both directions. Pooling interaction profiles averages out single-plate measurement noise, which is consistent with the model exceeding the observed agreement between the two screening directions. The two correlations measure different quantities.
 
 ## Cold-start G2-B and human-to-yeast G1
 

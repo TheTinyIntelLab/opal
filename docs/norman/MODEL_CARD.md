@@ -1,10 +1,26 @@
-# Model Card — Opal v2 (`norman-expression` Track)
+# Model Card — Norman Expression (`Opal-Norman`)
 
-## V3 research model — `OPAL_V3_NORMAN_BALANCED`
+- **Model name:** `Opal-Norman`, with the rejected `Small` and `RankCal` variants (`opal.norman`).
+- **Benchmark track:** `norman-expression` (Opal-Bench; never averaged with `growth` or `emeraldbay-chem`).
+- **Code licence:** `GPL-3.0-only`.
 
-**PerturBench rejected BALANCED.** It missed the cosine gate (`0.8608` vs the incumbent's `0.8611`) and regressed on CosRank (`0.0136` vs `0.0117`, additive `0.0058`). It improved RMSE, RMSERank, Systema PearsonDelta over all genes and over 20 DE genes, and CentAcc. RANKCAL was also rejected, on the locked `cosine_logfc_rank < 0.0058` gate: it scored `0.0110` on the RandomState confirmation and `0.0112` in the default_rng audit, against `0.0058` for raw additive.
+### Recorded identifiers
 
-On the sealed Opal-Bench `norman-expression` confirmation, BALANCED scored **149.392** vs `OPAL_V2_PLUS_NORMAN_SMALL` at **147.649**, with DE20 **163.331** vs **159.490**. It beat that incumbent at every few-shot budget (`k = 0, 5, 10, 20, 50`) and used **20,072 parameters / 37.8 KB gzip** vs **20,816 / 39.0 KB**. This confirmation is recorded separately from the historical v2 score and promotion verdict below.
+The plain name is what this repository calls the model. The sealed preregistration, the frozen receipts and the Opal-Bench leaderboard record the identifier in the right-hand column, and those bytes are hash-locked, so they keep it. Both names mean the same model.
+
+| model | identifier in the sealed records |
+| --- | --- |
+| `Opal-Norman` | `OPAL_V3_NORMAN_BALANCED` |
+| `Opal-Norman-Small` | `OPAL_V3_NORMAN_SMALL` |
+| `Opal-Norman-RankCal` | `OPAL_V3_NORMAN_RANKCAL` |
+
+The earlier released entrants `OPAL_V2_NORMAN` and `OPAL_V2_PLUS_NORMAN_SMALL` keep their identifiers throughout: they name published leaderboard rows, and `tools/norman/` reads them as receipt filenames.
+
+## The promoted model — `Opal-Norman`
+
+**PerturBench rejected `Opal-Norman`.** It missed the cosine gate (`0.8608` vs the incumbent's `0.8611`) and regressed on CosRank (`0.0136` vs `0.0117`, additive `0.0058`). It improved RMSE, RMSERank, Systema PearsonDelta over all genes and over 20 DE genes, and CentAcc. `Opal-Norman-RankCal` was also rejected, on the locked `cosine_logfc_rank < 0.0058` gate: it scored `0.0110` on the RandomState confirmation and `0.0112` in the default_rng audit, against `0.0058` for raw additive.
+
+On the sealed Opal-Bench `norman-expression` confirmation, `Opal-Norman` scored **149.392** vs `OPAL_V2_PLUS_NORMAN_SMALL` at **147.649**, with DE20 **163.331** vs **159.490**. It beat that incumbent at every few-shot budget (`k = 0, 5, 10, 20, 50`) and used **20,072 parameters / 37.8 KB gzip** vs **20,816 / 39.0 KB**. This confirmation is recorded separately from the historical v2 score and promotion verdict below.
 
 On Ahlmann-Eltze (*Nature Methods*, 2025), mean L2 was **2.2399** vs **2.2635** for the incumbent and **2.8759** for additive (**0.7789×** additive). rDelta was **0.9026**, GI residual r **0.6264**, and top-1% GI AUC **0.8801**. The paired Wilcoxon test gave **p = 2.46e-4** and a **57.9%** win rate over **302** pairs. The fitted model used **17,332 parameters / 32.8 KB gzip** and took **0.291 s** to fit. The seven foundation-model results in this comparison had L2 **3.48–12.20** and required **32–70 GB GPU memory**.
 

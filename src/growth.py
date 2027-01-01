@@ -1,5 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Growth models for fitness measured on the original assay scale (GPL-3.0-only)."""
+"""Growth models for fitness measured on the original assay scale (GPL-3.0-only).
+
+Published as Opal-Growth with its Compact-r64, Tiny-r32, ColdStart-PPI and G1
+transfer variants; see docs/growth/MODEL_CARD.md. Each (query, array) cell takes one
+measurement: repeated cells are averaged, so the fit does not depend on row order.
+"""
 
 import gzip
 import io

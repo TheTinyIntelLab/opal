@@ -12,11 +12,11 @@ Against the locked rules, with zero threshold changes after scoring:
 
 | Hypothesis | Model | Footprint (Balanced) | Scen B Primary | Scen B Balanced | Scen C | Verdict |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| H1 | `OpalV2PlusChem-Spline-Fast` | 12,527p, 25.3 KB gz | **8.912 ± 0.467** | **8.531 ± 0.087** | **9.612 ± 0.537** | **PROMOTE** |
-| H2 | `OpalV2PlusChem-Surface-Lite` | 33,834p, 66.8 KB gz | 8.923 ± 0.485 (FAIL `< 8.812`) | 8.214 ± 0.081 (PASS `< 8.381`) | 9.296 ± 0.548 (PASS `< 9.462`) | **REJECT** |
-| H3 | `OpalV2PlusChem-Surface` | 80,546p, 145.6 KB gz | 8.920 ± 0.483 (FAIL `< 8.712`) | 8.132 ± 0.086 (PASS `< 8.281`) | 9.235 ± 0.548 (PASS `< 9.362`) | **REJECT** |
+| H1 | `Opal-Chem` | 12,527p, 25.3 KB gz | **8.912 ± 0.467** | **8.531 ± 0.087** | **9.612 ± 0.537** | **PROMOTE** |
+| H2 | `Opal-Chem-Surface-Lite` | 33,834p, 66.8 KB gz | 8.923 ± 0.485 (FAIL `< 8.812`) | 8.214 ± 0.081 (PASS `< 8.381`) | 9.296 ± 0.548 (PASS `< 9.462`) | **REJECT** |
+| H3 | `Opal-Chem-Surface` | 80,546p, 145.6 KB gz | 8.920 ± 0.483 (FAIL `< 8.712`) | 8.132 ± 0.086 (PASS `< 8.281`) | 9.235 ± 0.548 (PASS `< 9.362`) | **REJECT** |
 
-H1 is promoted as a drop-in replacement for `OpalV2PlusChem-Spline`: bit-equivalent predictions (`1.71e-13`–`1.85e-13` maximum difference over 362,754 rows) at **10.2×–20.3×** faster prediction, and faster than both RandomForest (59.4 ms, 4.16 MB) and HistGradientBoosting (122.3 ms, 351 KB) at 25.3 KB gzipped. It ships as [`opal.chem.OpalChemSpline`](../../src/chem.py); the [model card](MODEL_CARD.md) carries the API and the full results.
+H1 is promoted as a drop-in replacement for the reference path it was distilled from: bit-equivalent predictions (`1.71e-13`–`1.85e-13` maximum difference over 362,754 rows) at **10.2×–20.3×** faster prediction, and faster than both RandomForest (59.4 ms, 4.16 MB) and HistGradientBoosting (122.3 ms, 351 KB) at 25.3 KB gzipped. It ships as [`opal.chem.OpalChemSpline`](../../src/chem.py); the [model card](MODEL_CARD.md) carries the API and the full results.
 
 H2 and H3 are honestly rejected under the strict all-three-splits rule, and published as a **split-dependent breakthrough**:
 
@@ -48,7 +48,7 @@ We surveyed comboFM (Julkunen et al., *Nature Communications*, 2020), comboLTR (
 | Single-agent growth noise `σ = 10` | **9.530** | 10.465 | 9.577 | 9.552 |
 | Concentration jitter `σ = 0.5 log10` (3.16×) | 8.786 | 8.793 | **8.765** | 8.874 |
 
-At `σ = 5`, the promoted model degraded worse than HistGradientBoosting (9.064 against 8.869) while both rejected variants beat it. At `σ = 10` the full `Surface` cut the promoted model's blow-up by -0.91 RMSE. The honest trade-off runs the other way under extreme concentration jitter: `Surface-Lite` (8.765) is the most robust model there and the full `Surface` (8.874) the most sensitive, because of its 14-feature drug-cell dose terms.
+At `σ = 5`, the promoted model degraded worse than HistGradientBoosting (9.064 against 8.869) while both rejected variants beat it. At `σ = 10` the full `Surface` cut the promoted model's blow-up by -0.91 RMSE. The honest trade-off runs the other way under extreme concentration jitter: `Opal-Chem-Surface-Lite` (8.765) is the most robust model there and the full `Surface` (8.874) the most sensitive, because of its 14-feature drug-cell dose terms.
 
 ## 4. Honest negatives and root cause
 

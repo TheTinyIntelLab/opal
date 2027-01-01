@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """EmeraldBay — Hierarchical Denoised Symmetric Physics + Similarity-Gated Synergy.
 
+Published as Opal-EmeraldBay on the emeraldbay-chem Opal-Bench track; see
+docs/emeraldbay/MODEL_CARD.md, which maps that name to the sealed entrant id.
+
 License: GPL-3.0-only
 """
 from __future__ import annotations

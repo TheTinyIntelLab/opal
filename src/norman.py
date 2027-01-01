@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Norman expression model, exact-symmetry canonicalized (GPL-3.0-only).
-Published as the OPAL_V3_NORMAN_SMALL, OPAL_V3_NORMAN_BALANCED and OPAL_V3_NORMAN_RANKCAL
+Published as the Opal-Norman-Small, Opal-Norman and Opal-Norman-RankCal
 research entrants; see docs/norman/MODEL_CARD.md. The earlier released expression model
 is in opal.norman_expression.
 Pairs are canonicalized in fit() and predict() for exact pair-order symmetry.

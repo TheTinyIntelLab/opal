@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Chemical combination growth model for two-drug dose matrices (GPL-3.0-only).
 
-Published as the `OpalV2PlusChem-Spline-Fast` entrant on the NCI-ALMANAC / comboFM
+Published as the `Opal-Chem` entrant on the NCI-ALMANAC / comboFM
 external benchmark; see docs/chem/MODEL_CARD.md. The model predicts percent growth
 for a (drug A, drug B, cell line, dose A, dose B) row as a correction to the assay's
 own expected-growth reference.
