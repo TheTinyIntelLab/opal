@@ -1,6 +1,6 @@
 """Check that this checkout, and the packages built from it, are fit to release.
 
-    python tools/check_release.py                   # versions and documentation links
+    python tools/check_release.py                   # full gate from a complete checkout
     python -m build --outdir release-dist
     python tools/check_release.py --artifacts release-dist   # also the wheel and the sdist
 
@@ -360,26 +360,35 @@ def check_protected_inventory():
     """Check the membership and exact bytes of the frozen evidence."""
     listed = protected_inventory_digests()
     expected = {
+        'LICENSE',
         SEALED_LEDGER,
         NORMAN_SEALED_LEDGER,
         'tests/fixtures/reference_robust_calibration.py',
         'tools/norman/bench/DATA_LICENSES.md',
+        # Sole record of the group-count and metadata digests the EmeraldBay replay reads.
+        'docs/emeraldbay/PROVENANCE_AND_LICENSES.md',
     }
-    for pattern in ('docs/*/receipts/**/*', '**/PREREGISTRATION*', 'release-assets/**/*.[nN][pP][zZ]'):
+    for pattern in ('docs/*/receipts/**/*', '**/PREREGISTRATION*', 'release-assets/**/*',
+                    '**/*.sha256', '**/*.sha256.json', '**/SHA256SUMS*.txt'):
         expected.update(path.relative_to(ROOT).as_posix() for path in ROOT.glob(pattern)
                         if path.is_file() or path.is_symlink())
+    # The replication manifest is refreshed as shipped code changes. The inventory cannot hash itself.
+    expected.difference_update({MANIFEST, PROTECTED_INVENTORY})
     unlisted = sorted(expected - listed.keys())
     unexpected = sorted(listed.keys() - expected)
     if unlisted or unexpected:
         raise ValueError(f'{PROTECTED_INVENTORY} has unlisted evidence {unlisted} '
                          f'and unexpected entries {unexpected}')
+    mismatches = []
     for name, digest in listed.items():
         path = ROOT / name
         if not path.is_file() or path.is_symlink():
             raise ValueError(f'{PROTECTED_INVENTORY} lists a missing or non-regular file: {name}')
         actual = hashlib.sha256(path.read_bytes()).hexdigest()
         if actual != digest:
-            raise ValueError(f'{name} does not match {PROTECTED_INVENTORY}: {actual} != {digest}')
+            mismatches.append(f'{name} does not match {PROTECTED_INVENTORY}: {actual} != {digest}')
+    if mismatches:
+        raise ValueError('\n'.join(mismatches))
     return len(listed)
 
 
@@ -540,6 +549,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--artifacts', type=Path, help='directory with one built wheel and one sdist')
     args = parser.parse_args()
+    if (ROOT / 'PKG-INFO').is_file() and not all((ROOT / name).is_file() for name in RELEASE_CHECKPOINTS):
+        parser.error('The source distribution omits the release checkpoints. The full release gate requires '
+                     'a complete checkout. From that checkout, verify built packages with --artifacts release-dist.')
     version = check_version()
     weights = check_weights()
     checkpoints = check_release_checkpoints()

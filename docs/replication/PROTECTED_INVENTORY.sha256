@@ -1,9 +1,11 @@
 # Frozen evidence at its release paths. The release check requires exactly these files
 # and their digests, so a change to frozen evidence produces a visible, reviewable diff.
 # This cannot stop someone from editing both the evidence and this inventory in the same commit.
+3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986  ./LICENSE
 c5d897360e2367d5c93e690d39b7aacab56b29a6a57e599bb1195d9f511f459d  ./docs/chem/receipts/bitexact_seed0.json
 f3608cb700fbc92ca9780b0009b1f745a3cbe97124af324a722ffce6fd42566f  ./docs/chem/receipts/bitexact_seed999.json
 81562baa1841e365a47fab86ae0997e4e2f008c7de19a3a4578a8edb87a83706  ./docs/chem/receipts/results_chem_v5_surface.json
+3ee665f89c2cc87e114e06a092ea99c5b7486b135ac8fb4350fafe6436078fd1  ./docs/emeraldbay/PROVENANCE_AND_LICENSES.md
 bdeb948ab4a192bdea3995ca24fcddf2cd7f1eb86ac1e4261faa4ec712e83965  ./docs/emeraldbay/SPENT_HOLDOUT_LEDGER.json
 2963479a10f098d6d260aa14b2213535c7c5aa88eb627436811cc063f29f81bc  ./docs/emeraldbay/receipts/ADD__dev.json
 452432d50454d95e5af05f45af73f27f5b7b5e828858862deffd7e20573beb32  ./docs/emeraldbay/receipts/ADD__sealed.json
@@ -36,15 +38,27 @@ c51452313a7361d021cc272196d4a63324be22e7f89a696076d3c22f96a2f881  ./docs/emerald
 a5bcdfefe1033f0aecce41657df644ed7a82ac979af612fb412951289222136e  ./docs/norman/receipts/audit_results.json
 b27228adf5d07c87376c84e91d241969fb95ae91ec7b11ca5b4ed268f100c253  ./docs/norman/receipts/confirm_results_seed0.json
 a1b638bedf6457c021b2b50618c9e9f02dee686833c1f858b783536fbc0706fb  ./docs/norman/receipts/confirm_results_seed999.json
+45fe46dbf04cc89c4d3b4a95dc56372d4c694b061eb11df3ba7bd77edfe95a74  ./docs/replication/MANIFEST_box_build.sha256
+0e7b931819347c1983f375feaee5c5578cf6319350bd57eb2e982369508eb033  ./docs/replication/recorded_results/FROZEN_C8.sha256
+400f5a5b1cbf9dc9335ba5d32d3be14e8eea07ef5460a5e5c70a8ae9f62b02fb  ./release-assets/chem/SHA256SUMS.txt
+0761a8c089d8a4f977ccfc027e1acf61ba4ef16b85715ad7713aa1d2eeeeedd5  ./release-assets/chem/manifest.json
 fd29e9ad7a7816b2651deba98901b2bdf1dae58abfaad560585843ecadb65ca2  ./release-assets/chem/opal_v2_chem_weights.npz
+313ac66e039b75e6277dbb41d1247cd328c9145d37ae16aa88474b7095a7542f  ./release-assets/emeraldbay/SHA256SUMS.txt
 469f6cc13e48296cb382b1b756652e66533ee472184318881cb054bf1ee8ed2b  ./release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz
+2318e5a66aa90d52a6947f291c1c38f9efcbe997c17bf5efd3063e11e0ae1eea  ./release-assets/growth/SHA256SUMS.txt
+7cd6081c5fb036b0cf6975f3207cd56e66697b8aafa77aef3675cbb648f06fa5  ./release-assets/growth/manifest.json
 fc7e353b2af67840ab6e07d5f8788960412f7b8b914a0ac810d7930dd96f7e37  ./release-assets/growth/opal-growth-compact-r64.npz
 5cb215e423ee69e55d84615f1cf9a03adf4f8745ef37fdd3b4cd72d853984eb9  ./release-assets/growth/opal-growth-full.npz
 e3f68fda7a49a91f583ddc1899b4634e1ca8e9901988ffbedf9856d43c3a5ecc  ./release-assets/growth/opal-growth-tiny-r32.npz
+cf7a35ef795779f52c4ab7d9f594c907f2f66b5be1606c4b79aca27740965e0b  ./release-assets/norman/SHA256SUMS.txt
+38fd9f2674807562431846a6750cf20f8e7a9afacec5375b26b784e4d9d746fb  ./release-assets/norman/SHA256SUMS_balanced.txt
+e29cde84a390e6c99ae4f933b24c69349c2c83e84a88a48e5a38a292740e353c  ./release-assets/norman/manifest.json
+b671ee7b269c4d657975655064e2b02c5bd393a7ffe183b28ad097b4a35a64c4  ./release-assets/norman/opal-norman-balanced-full126.json
 b17668d0a0c57189ec14056cf3d6bcd28d79af2d5c66d20cdaf6b0d3ac7af7f7  ./release-assets/norman/opal-norman-balanced-full126.npz
 9254793f29130f44b2f237d8d07d8a20b5697c3d7ed24c5738b7842a627b25c9  ./release-assets/norman/opal_v2_norman_dev86.npz
 04a6f0b8e42ff397390455a519d300b02ed6c1671c8d00a95fda96a33c201762  ./release-assets/norman/opal_v2_norman_full126.npz
 9235b7f62d866700161bac80e48b88f9a20c71671444682a13d284768171390a  ./tests/fixtures/reference_robust_calibration.py
+ff70f5da0de03c9309ff48bcbabb3c5f04338217c0c35c958c971a6e40e11fa7  ./tests/fixtures/reference_robust_calibration.sha256
 26f3ae944687bd267661aed8a2e9669f93f940aa475be3c9e8b0dd5f7d240cc6  ./tools/chem/PREREGISTRATION_CHEM_V5_SURFACE.md
 980228284746f48cd69987def1f8faa818454750b96704761274a89417f1aa30  ./tools/chem/PREREGISTRATION_CHEM_V5_SURFACE.sha256.json
 cf5e455abcf5d21f7149dc91cec356e61747d57dbea0b5ee468ecd7efa0e9d69  ./tools/emeraldbay/PREREGISTRATION.json

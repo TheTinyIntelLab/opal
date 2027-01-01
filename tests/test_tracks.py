@@ -631,6 +631,8 @@ def test_protected_inventory_matches_the_release_tree(inventory_audit):
 
 @pytest.mark.parametrize(("action", "name"), [
     ("add", "docs/chem/receipts/nested/EXTRA.json"),
+    ("add", "docs/replication/recorded_results/EXTRA.sha256.json"),
+    ("add", "release-assets/growth/nested/manifest.json"),
     ("add", "tools/growth/PREREGISTRATION_EXTRA.sha256"),
     ("remove", "docs/chem/receipts/bitexact_seed0.json"),
     ("remove", "tools/growth/PREREGISTRATION_GROWTH_V3_FRONTIER.sha256.json"),
@@ -664,12 +666,28 @@ def test_protected_inventory_catches_a_preregistration_and_lock_that_drift_toget
         audit.check_protected_inventory()
 
 
-def test_the_source_distribution_carries_everything_the_release_check_reads(tmp_path):
-    """The sdist must carry every file the release check opens, or the check cannot run from it.
+def test_protected_inventory_catches_a_release_manifest_and_checksums_that_drift_together(inventory_audit):
+    audit = inventory_audit
+    name = "release-assets/chem/manifest.json"
+    sums_name = "release-assets/chem/SHA256SUMS.txt"
+    path = audit.ROOT / name
+    sums = audit.ROOT / sums_name
+    original = hashlib.sha256(path.read_bytes()).hexdigest()
+    path.write_bytes(path.read_bytes() + b"\n")
+    changed = hashlib.sha256(path.read_bytes()).hexdigest()
+    sums.write_bytes(sums.read_bytes().replace(original.encode(), changed.encode()))
+    assert audit.check_asset_checksums() == len(audit.RELEASE_CHECKPOINTS) + len(CHECKSUM_METADATA)
+    with pytest.raises(ValueError) as error:
+        audit.check_protected_inventory()
+    for changed_name in (name, sums_name):
+        assert f"{changed_name} does not match {audit.PROTECTED_INVENTORY}" in str(error.value)
 
-    CI runs the suite from the extracted sdist, so a file left out of MANIFEST.in fails there
-    and nowhere else. The required set is derived from the release check rather than written
-    out by hand, so a new lock or manifest entry is covered the moment it is added.
+
+def test_the_source_distribution_carries_release_metadata_and_reports_gate_scope(tmp_path):
+    """The sdist carries the release metadata its test suite reads.
+
+    CI also tests the extracted sdist. Derive the required set from the release check so new
+    locks and manifest entries are covered as soon as they are added.
     """
     pytest.importorskip("build")
     pytest.importorskip("setuptools")
@@ -700,8 +718,14 @@ def test_the_source_distribution_carries_everything_the_release_check_reads(tmp_
     with tarfile.open(next(tmp_path.glob("*.tar.gz"))) as archive:
         prefix = archive.getnames()[0].split("/")[0] + "/"
         names = {name.removeprefix(prefix) for name in archive.getnames()}
+        archive.extractall(tmp_path, filter="data")
     missing = sorted(required - names)
     assert not missing, "missing from the source distribution: " + ", ".join(missing)
+    checked = subprocess.run([sys.executable, "tools/check_release.py"], cwd=tmp_path / prefix,
+                             capture_output=True, text=True)
+    assert checked.returncode == 2, checked.stdout + checked.stderr
+    assert "The full release gate requires a complete checkout." in checked.stderr
+    assert "verify built packages with --artifacts release-dist." in checked.stderr
 
 
 @pytest.mark.parametrize("name", [
