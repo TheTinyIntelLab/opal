@@ -1,6 +1,6 @@
 # Opal v2 build history
 
-The [preprint](preprint.md) records the pilots, research cycles, failed promotion criteria, spent holdouts and Opal-Bench results. The public names are Opal v2 and Opal-Bench. The package version is `2.0.0`.
+The [preprint](preprint.md) records the pilots, research cycles, failed promotion criteria, spent holdouts and Opal-Bench results. The published growth package is `2.0.0`. The [development checkout](usage.md#verify-the-development-checkout) builds as `2.1.0.dev0`.
 
 The release includes the research box's [default trainer](../tools/train_c8.py) and [feature builder](../tools/build_c8_features.py). The [feature-availability ablation](preprint.md#feature-availability-ablation) records how the default model scored with different feature sets, and the [feature inventory](../src/data/ATTRIBUTION.md) records the research box's source and licence audit.
 

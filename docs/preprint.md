@@ -4,7 +4,7 @@
 
 27 December 2026
 
-The [Opal v2 release bundle](https://huggingface.co/TheTinyIntelLab/opal-v2/tree/v2.0.0) contains the frozen weights, Python wheel, CPU example and file hashes. The [replication report](replication/REPLICATION.md) records which results were reproduced locally.
+The [Opal v2.0.0 release](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0) provides the Python wheel with frozen weights, the source archive, the DepMap cache and file hashes. The [tagged checkout](https://github.com/TheTinyIntelLab/opal/tree/v2.0.0) contains the CPU example. The [replication report](replication/REPLICATION.md) records which results were reproduced locally.
 
 ## Abstract
 

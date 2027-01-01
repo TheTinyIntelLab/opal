@@ -27,7 +27,7 @@ python -m pip install -e .
 
 You can also skip the last command and use `python main.py` with only numpy and pandas installed.
 
-**From the release wheel,** once the Opal v2 [release](https://github.com/TheTinyIntelLab/opal/releases) is published:
+**From the published [v2.0.0 growth release](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0)**
 
 ```bash
 python -m pip install opal_research-2.0.0-py3-none-any.whl
@@ -35,11 +35,32 @@ python -m pip install opal_research-2.0.0-py3-none-any.whl
 
 The wheel holds the code, the weights and the gene-pair priors. It has no example or checks, so use the [Python API](#predict-your-own-screen).
 
+## Verify the development checkout
+
+The `2.1.0.dev0` package adds the expression APIs and v3 research models. Use the exact commit you intend to verify. From that checkout, install the test and build dependencies and run the same checks used in CI.
+
+```bash
+python -m pip install -r requirements.txt pytest build psutil
+python -m pytest tests -q
+python tools/check_release.py
+python -m build --outdir release-dist
+python tools/check_release.py --artifacts release-dist
+```
+
+Extract the built source archive into a separate directory and run `python -m pytest tests -q -rs` in its root to verify the packaged source. It skips only the release-asset tests whose separate files are absent, along with tests whose explicit environment requirements are unmet. These checks verify the package, frozen file hashes, and synthetic behavior. Benchmark replay has separate input requirements.
+
+| Track | What is needed to reproduce the result |
+| --- | --- |
+| v2 growth | The tagged release verifies frozen predictions and the public baseline. The original growth training run needs the research cohort, cache and `epi_std` target definition. The [replication record](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer) gives the public rebuild and its differences. |
+| v2 Norman | The [replay instructions](norman/MODEL_CARD.md) require the historical prepared expression NPZ with the recorded SHA-256. Promotion remains withheld pending a comparable v1 speed measurement. |
+| v2 EmeraldBay | The [replay instructions](emeraldbay/README.md#replay-the-historical-benchmark) list the four hash-checked inputs. The historical FP16 export supports inspection and omits fitted state needed for inference. |
+| v3 research models | The [Norman](norman/RESEARCH_RECORD.md#v3-confirmation-record) and [Growth](growth/MODEL_CARD.md#package-api-and-records) records identify the preregistrations and historical confirmations. The package tests fit and predict on synthetic data; the recorded external benchmarks need their original inputs and numerical environment. |
+
 ## Get the DepMap cache
 
 The default model needs the `depmap_24q4_features.npz` release asset. It is 78,067,508 bytes and is distributed with the release.
 
-1. **Get the file.** Download it from the Opal v2 [release](https://github.com/TheTinyIntelLab/opal/releases) once it is published. Or rebuild it: download `CRISPRGeneEffect.csv` and `CRISPRInferredCommonEssentials.csv` from DepMap 24Q4 (figshare+ 27993248, CC BY 4.0), then run this from a checkout:
+1. **Get the file.** Download it from the [v2.0.0 release](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0). To rebuild it, download `CRISPRGeneEffect.csv` and `CRISPRInferredCommonEssentials.csv` from DepMap 24Q4 (figshare+ 27993248, CC BY 4.0), then run this from a checkout.
 
    ```bash
    python tools/build_depmap_cache.py DEPMAP_DIR src/data/depmap_24q4_features.npz

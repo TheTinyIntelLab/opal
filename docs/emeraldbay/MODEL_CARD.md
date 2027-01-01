@@ -63,7 +63,7 @@ The `OPAL_V1_EMERALDBAY` score of **231.14** is the blind benchmark's v1-style b
 - **Single-thread CPU fit time:** `0.27 s`
 - **Single-thread CPU inference:** `0.12 ms / pair`
 - **Historical pair-order symmetry max abs diff:** `1.1e-16`
-- **Relative gzipped size:** 54× smaller than the blind v1-style baseline.
+- **Historical export size comparison:** The archived FP16 export is 54× smaller than the blind v1-style baseline archive. The full inference footprint comparison has not been established.
 
 ## 4. Limitations & Scope
 - Predicts **population-mean** expression effects at the 5-day MOSAIC culture endpoint; does not model single-cell distributional variance, cell-cycle heterogeneity, or causal mechanisms.

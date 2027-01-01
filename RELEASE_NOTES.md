@@ -34,7 +34,7 @@ python -m pip install -e .           # or only numpy and pandas, to run the mode
 python main.py quickstart            # illustrative SHEN26 example, not a benchmark score
 ```
 
-Download the separate 78 MB `depmap_24q4_features.npz` from the [Opal v2 Hugging Face release](https://huggingface.co/TheTinyIntelLab/opal-v2/tree/v2.0.0). Put it in `src/data/` or set `OPAL_DEPMAP_CACHE` to its path.
+Download the separate 78 MB `depmap_24q4_features.npz` from the [Opal v2.0.0 GitHub release](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0). Put it in `src/data/` or set `OPAL_DEPMAP_CACHE` to its path.
 
 - **Expected sha256:** `c9a66d8ce7af29823a9b4b142e6273c3138683c6ddd6b42cfa3815c67c7fb463`. This is a rebuild from DepMap 24Q4 that reproduces the recorded development-only end-to-end values to about 1e-15.
 - **The original build** had `d0dc217b4a6996c216f0ef1244a8a248ab819dbaeb5eb4a8c95d5ee2d3c80071`. All four arrays (`Zs`, `mu`, `genes` and `ce`) are byte-for-byte identical; only the zlib compression of the container differs.

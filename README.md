@@ -16,18 +16,18 @@
   <a href="#known-losses">Known losses</a> &middot;
   <a href="docs/model_card.md">Model card</a> &middot;
   <a href="docs/preprint.md">Preprint</a> &middot;
-  <a href="https://huggingface.co/TheTinyIntelLab/opal-v2/tree/v2.0.0">Hugging Face</a> &middot;
+  <a href="https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0">Growth release</a> &middot;
   <a href="#license">License</a> &middot;
   <a href="#citation">Citation</a>
 </p>
 
-Opal v2 has three independently scored tracks. Each uses its own assay context, metric and checkpoints.
+The published [2.0.0 release](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0) contains the growth model. This `2.1.0.dev0` checkout adds Norman and EmeraldBay expression APIs alongside growth. Each track uses its own assay context, metric and checkpoints. See the [reproduction guide](docs/usage.md#verify-the-development-checkout) for the inputs needed to check each result.
 
 The package also includes two v3 research models with separate confirmation records. [Norman BALANCED](docs/norman/MODEL_CARD.md) led the Norman and Ahlmann-Eltze confirmations and was rejected on PerturBench. [Growth CoComplex](docs/growth/MODEL_CARD.md) led the sealed Kuzmin SGA comparison and includes two compressed variants, a PPI cold-start model, and G1 transfer calibration. The table below records the historical v2 track results.
 
 | Track | Locked result | Inputs and endpoint |
 | --- | --- | --- |
-| `growth` | **157.446**, default weights 193.9 KiB gzip | Single-gene growth scores and about 20 measured pairs, used to predict growth, nominal 90% intervals and a rank score for strong negative pairs. [Growth model card](docs/model_card.md) |
+| `growth` | **157.446** reported by the historical research run, default weights 193.9 KiB gzip | Single-gene growth scores and about 20 measured pairs, used to predict growth, nominal 90% intervals and a rank score for strong negative pairs. [Growth model card](docs/model_card.md) |
 | `norman-expression` | **138.564** (#1/12). Promotion withheld pending the v1 speed comparison. 23,560 parameters and 44.0 KB gzip | Measured singles and optional measured pairs in K562 CRISPRa, used to predict population-mean log2 expression changes. [Norman model card](docs/norman/MODEL_CARD.md) |
 | `emeraldbay-chem` | **458.637** (#1/13), with ZERO **208.31** and CPA_STYLE **361.88** against the weak ADD anchor. All four gates passed, **PROMOTE**. The historical export contains 70,140 parameters and the complete fitted footprint counts 82,105. | Assay-matched single-compound expression and compound features, used to predict population-mean expression changes for chemical pairs. [EmeraldBay model card](docs/emeraldbay/MODEL_CARD.md) |
 
@@ -49,7 +49,7 @@ At k = 0, sign flips and a +1.5 shift gave GM and maximum MSE ratios of 1.0000 a
 
 The research box reports that its trainer, [`tools/train_c8.py`](tools/train_c8.py), reproduces `src/weights/default.json` bit-for-bit on the 16 clean16 labs with `python tools/train_c8.py --cache clean16_cache_84.pkl --out src/weights/default.json`. Training requires NumPy, pandas, scikit-learn and LightGBM. The training cache is not included. A rebuild here ran the trainer end to end on the public Opal-Bench table and the rebuilt features, but did not reproduce the shipped file: the cache's `epi_std` training target is not defined in the repository, and the research box's cohort table differs from the public one (see the [replication report](docs/replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer)). See the [usage guide](docs/usage.md#retrain-the-weights) for the cache layout.
 
-Opal v2 is a research tool. It is not for clinical use, and predicted hits need experimental validation. **It has not been published yet.** Code and weights are under the [GPL-3.0-only licence](LICENSE) (see [License](#license)).
+Opal v2 is a research tool. It is not for clinical use, and predicted hits need experimental validation. Code and weights are under the [GPL-3.0-only licence](LICENSE) (see [License](#license)).
 
 ## How it works
 
@@ -75,7 +75,7 @@ Retraining the baseline recipe and the end-to-end check also need scikit-learn (
 
 The default model needs `depmap_24q4_features.npz` (78 MB). It is not stored in git, the wheel or the sdist. Get it in one of two ways:
 
-- **Download** the cache, Python wheel and CPU example from the [Opal v2 Hugging Face release](https://huggingface.co/TheTinyIntelLab/opal-v2/tree/v2.0.0). The cache is 78,067,508 bytes and its SHA-256 is `c9a66d8ce7af29823a9b4b142e6273c3138683c6ddd6b42cfa3815c67c7fb463`.
+- **Download** the cache from the [Opal v2.0.0 GitHub release](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0). The cache is 78,067,508 bytes and its SHA-256 is `c9a66d8ce7af29823a9b4b142e6273c3138683c6ddd6b42cfa3815c67c7fb463`. The [CPU example](examples/quickstart.py) runs from a checkout.
 - **Rebuild** it: download `CRISPRGeneEffect.csv` and `CRISPRInferredCommonEssentials.csv` from DepMap 24Q4 (figshare+ 27993248, CC BY 4.0), then run
 
   ```bash

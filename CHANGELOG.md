@@ -1,5 +1,10 @@
 # Changelog
 
+## Development package 2.1.0.dev0
+
+- The development package includes the expression APIs and builds under a separate version from the published 2.0.0 growth wheel.
+- Norman v3 uses a direct SVD to stabilize rank selection when gene columns are reordered. EmeraldBay checks expression vector shape and finiteness before applying adaptation.
+
 ## V3 research models
 
 - `opal.norman_v3` exposes the canonical, exact-symmetry [Norman BALANCED model](docs/norman/MODEL_CARD.md) with its confirmation and audit records.
