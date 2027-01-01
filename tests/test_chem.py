@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import runpy
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -311,9 +312,16 @@ def test_the_packages_carry_the_chemical_track(tmp_path, kind):
     pytest.importorskip("setuptools")
     if (ROOT / "PKG-INFO").is_file():
         pytest.skip("already built from a source distribution")
+    # A clean source tree keeps setuptools from reusing stale sdist or wheel metadata.
+    source = tmp_path / "source"
+    shutil.copytree(
+        ROOT, source,
+        ignore=shutil.ignore_patterns(".git", "*.egg-info", "build", "dist",
+                                      ".venv", ".pytest_cache", "__pycache__"),
+    )
     built = subprocess.run(
         [sys.executable, "-m", "build", f"--{kind}", "--no-isolation", "--outdir", str(tmp_path)],
-        cwd=ROOT, capture_output=True, text=True)
+        cwd=source, capture_output=True, text=True)
     if built.returncode:
         pytest.fail(f"building the {kind} failed:\n{built.stdout[-2000:]}\n{built.stderr[-2000:]}")
     if kind == "wheel":
