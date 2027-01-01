@@ -171,6 +171,6 @@ def test_growth_transfer_calibrates_a_known_intercept():
     ("growth", "PREREGISTRATION_GROWTH_V3_FRONTIER", "sha256"),
 ])
 def test_preregistration_matches_historical_lock(track, name, key):
-    directory = ROOT / "tools" / track / "v3"
+    directory = ROOT / "tools" / track
     expected = json.loads((directory / f"{name}.sha256.json").read_text(encoding="utf-8"))[key]
     assert hashlib.sha256((directory / f"{name}.md").read_bytes()).hexdigest() == expected
