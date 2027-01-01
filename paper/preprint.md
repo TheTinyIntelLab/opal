@@ -879,13 +879,13 @@ The evidence record mixes full run logs, rank-limited summaries, fixed confirmat
 11. Lotfollahi M, Klimovskaia Susmelj A, De Donno C, et al. Predicting cellular responses to complex perturbations in high-throughput screens. *Molecular Systems Biology* (2023). [doi:10.15252/msb.202211517](https://doi.org/10.15252/msb.202211517)
 12. Cui H, Wang C, Maan H, et al. scGPT: toward building a foundation model for single-cell multi-omics using generative AI. *Nature Methods* (2024). [doi:10.1038/s41592-024-02201-0](https://doi.org/10.1038/s41592-024-02201-0)
 13. Theodoris CV, Xiao L, Chopra A, et al. Transfer learning enables predictions in network biology. *Nature* (2023). [doi:10.1038/s41586-023-06139-9](https://doi.org/10.1038/s41586-023-06139-9)
-14. Rosen Y, Roohani Y, Agarwal A, et al. Universal Cell Embeddings: A Foundation Model for Cell Biology. *bioRxiv* (2023 preprint, later revision at the same DOI). [doi:10.1101/2023.11.28.568918](https://doi.org/10.1101/2023.11.28.568918)
+14. Rosen Y, Roohani Y, et al. Universal Cell Embeddings: A Foundation Model for Cell Biology. *bioRxiv* (2023 preprint). [doi:10.1101/2023.11.28.568918](https://doi.org/10.1101/2023.11.28.568918) · Peer-reviewed as *Universal cell embedding provides a foundation model for cell biology*, *Nature* (2026). [doi:10.1038/s41586-026-10689-z](https://doi.org/10.1038/s41586-026-10689-z)
 15. Hao M, Gong J, Zeng X, et al. Large-scale foundation model on single-cell transcriptomics. *Nature Methods* (2024). [doi:10.1038/s41592-024-02305-7](https://doi.org/10.1038/s41592-024-02305-7)
 16. Zhou P, Chan BKC, Wan YK, et al. A Three-Way Combinatorial CRISPR Screen for Analyzing Interactions among Druggable Targets. *Cell Reports* (2020). [doi:10.1016/j.celrep.2020.108020](https://doi.org/10.1016/j.celrep.2020.108020)
 17. Gökbağ B, Tang S, Fan K, et al. SLKB: synthetic lethality knowledge base. *Nucleic Acids Research* (2024). [doi:10.1093/nar/gkad806](https://doi.org/10.1093/nar/gkad806)
 18. Horlbeck MA, Xu A, Wang M, et al. Mapping the Genetic Landscape of Human Cells. *Cell* (2018). [doi:10.1016/j.cell.2018.06.010](https://doi.org/10.1016/j.cell.2018.06.010)
-19. Ford JR, Munson JM, Fong T, et al. Multimodal perturbation analyses of cyclin-dependent kinases reveal a network of synthetic lethalities associated with cell-cycle regulation and transcriptional regulation. *Scientific Reports* (2023). [doi:10.1038/s41598-023-33329-2](https://doi.org/10.1038/s41598-023-33329-2)
-20. Najm FJ, DeWeirdt PC, Moore JL, et al. Chromatin complex dependencies reveal targeting opportunities in leukemia. *Nature Communications* (2023). [doi:10.1038/s41467-023-36150-7](https://doi.org/10.1038/s41467-023-36150-7)
+19. Ford K, Munson BP, Fong SH, et al. Multimodal perturbation analyses of cyclin-dependent kinases reveal a network of synthetic lethalities associated with cell-cycle regulation and transcriptional regulation. *Scientific Reports* (2023). [doi:10.1038/s41598-023-33329-2](https://doi.org/10.1038/s41598-023-33329-2)
+20. Najm FJ, DeWeirdt PC, Moore MM, et al. Chromatin complex dependencies reveal targeting opportunities in leukemia. *Nature Communications* (2023). [doi:10.1038/s41467-023-36150-7](https://doi.org/10.1038/s41467-023-36150-7)
 
 ## Appendix A. Run-by-run experimental record
 
