@@ -28,6 +28,13 @@ RELEASE_CHECKPOINTS = {
     'release-assets/norman/opal_v2_norman_full126.npz': '04a6f0b8e42ff397390455a519d300b02ed6c1671c8d00a95fda96a33c201762',
     'release-assets/emeraldbay/opal_v2_emeraldbay_weights.npz': '469f6cc13e48296cb382b1b756652e66533ee472184318881cb054bf1ee8ed2b',
 }
+# Each research track locks its preregistration with a digest recorded beside it.
+# The key differs because each lock file is kept exactly as the research run wrote it.
+PREREGISTRATIONS = {
+    'tools/norman/PREREGISTRATION_NORMAN_V3_DEEP.md': 'preregistration_sha256',
+    'tools/growth/PREREGISTRATION_GROWTH_V3_FRONTIER.md': 'sha256',
+    'tools/chem/PREREGISTRATION_CHEM_V5_SURFACE.md': 'sha256',
+}
 FORBIDDEN_SUFFIXES = {'.npz', '.npy', '.pkl', '.pt', '.pth', '.h5', '.h5ad', '.parquet', '.xlsx'}
 # Local planning and correspondence files that must never leave the owner's machine.
 PRIVATE_NAMES = {'plan.md', 'outreach.md', 'outreach_register.json', 'context.md', 'roadmap.md', 'build_evidence_demo.py'}
@@ -126,6 +133,17 @@ def check_release_checkpoints():
         if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
             raise ValueError(f'Altered release checkpoint: {name}')
     return len(found)
+
+
+def check_preregistrations():
+    """No locked preregistration may drift from the digest recorded beside it."""
+    for name, key in PREREGISTRATIONS.items():
+        document = ROOT / name
+        lock = json.loads((ROOT / f'{name.removesuffix(".md")}.sha256.json').read_text(encoding='utf-8'))
+        actual = hashlib.sha256(document.read_bytes()).hexdigest()
+        if actual != lock[key]:
+            raise ValueError(f'{name} does not match its SHA-256 lock: {actual} != {lock[key]}')
+    return len(PREREGISTRATIONS)
 
 
 def read(name):
@@ -259,9 +277,10 @@ def main():
     version = check_version()
     weights = check_weights()
     checkpoints = check_release_checkpoints()
+    preregistrations = check_preregistrations()
     documents, links = check_links()
     report = dict(status='passed', version=version, weights_files=weights, release_checkpoints=checkpoints,
-                  documents=documents, relative_links=links)
+                  preregistrations=preregistrations, documents=documents, relative_links=links)
     if args.artifacts:
         report['artifacts'] = check_artifacts(args.artifacts, version)
     print(json.dumps(report, indent=2))

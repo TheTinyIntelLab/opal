@@ -23,7 +23,7 @@
 
 The published [2.0.0 release](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0) contains the growth model. This `2.1.0.dev0` checkout adds Norman and EmeraldBay expression APIs alongside growth. Each track uses its own assay context, metric and checkpoints. See the [reproduction guide](docs/usage.md#verify-the-development-checkout) for the inputs needed to check each result.
 
-The package also includes two v3 research models with separate confirmation records. [Norman BALANCED](docs/norman/MODEL_CARD.md) led the Norman and Ahlmann-Eltze confirmations and was rejected on PerturBench. [Growth CoComplex](docs/growth/MODEL_CARD.md) led the sealed Kuzmin SGA comparison and includes two compressed variants, a PPI cold-start model, and G1 transfer calibration. The table below records the historical v2 track results.
+The package also includes three research tracks with separate confirmation records. [Norman BALANCED](docs/norman/MODEL_CARD.md) (`opal.norman`) led the Norman and Ahlmann-Eltze confirmations and was rejected on PerturBench. [Growth CoComplex](docs/growth/MODEL_CARD.md) (`opal.growth`) led the sealed Kuzmin SGA comparison and includes two compressed variants, a PPI cold-start model, and G1 transfer calibration. [Chemical combinations](docs/chem/MODEL_CARD.md) (`opal.chem`) is promoted on the external NCI-ALMANAC / comboFM benchmark, where two larger variants were rejected and are published as honest negatives. Only the repository carries a version: no module, class or function name does. The table below records the historical v2 track results.
 
 | Track | Locked result | Inputs and endpoint |
 | --- | --- | --- |
@@ -148,14 +148,14 @@ The [model card](docs/model_card.md) records four errata and the model’s evalu
 
 | Path | Content |
 | --- | --- |
-| `src/` | The `opal` package. The three inference modules are `fewshot.py`, `norman.py` and `emeraldbay.py`. |
+| `src/` | The `opal` package. Inference lives in `fewshot.py` (growth), `norman.py` and `norman_expression.py` (Norman expression), `growth.py` (assay-scale growth), `emeraldbay.py` (chemical expression) and `chem.py` (chemical combination growth). |
 | `src/weights/` | `default.json` (the Opal v2 model), `baseline.json` (the 9-feature single-tree baseline), the 15-parameter `prior_only.json`, and the baseline's seed-ensemble members in `ensemble/` |
 | `src/data/` | Gene-pair priors, gene synonyms and their [attribution](src/data/ATTRIBUTION.md); the DepMap cache goes here |
 | `examples/` | The quickstart and its example screen |
 | `tests/` | Inference, integrity and symmetry tests for all three tracks |
-| `tools/` | The default trainer, cache and feature builders, release and end-to-end checks, and footprint and task b checks |
+| `tools/` | The default trainer, cache and feature builders, release and end-to-end checks, footprint and task b checks, and one folder per track holding its locked preregistration |
 | `release-assets/` | Separately distributed expression checkpoints, kept outside the wheel and source distribution |
-| `docs/` | [Usage](docs/usage.md), [model card](docs/model_card.md), [preprint](docs/preprint.md) and [replication](docs/replication/REPLICATION.md) |
+| `docs/` | [Usage](docs/usage.md), [model card](docs/model_card.md), [preprint](docs/preprint.md) and [replication](docs/replication/REPLICATION.md); one folder per research track in [`docs/norman/`](docs/norman/MODEL_CARD.md), [`docs/growth/`](docs/growth/MODEL_CARD.md), [`docs/emeraldbay/`](docs/emeraldbay/MODEL_CARD.md) and [`docs/chem/`](docs/chem/MODEL_CARD.md) |
 
 The [model card](docs/model_card.md) records known losses, errata and footprint. The [replication record](docs/replication/REPLICATION.md) covers local checks. See the [release notes](RELEASE_NOTES.md) and [changelog](CHANGELOG.md).
 

@@ -3,12 +3,15 @@
 ## Development package 2.1.0.dev0
 
 - The development package includes the expression APIs and builds under a separate version from the published 2.0.0 growth wheel.
-- Norman v3 uses a direct SVD to stabilize rank selection when gene columns are reordered. EmeraldBay checks expression vector shape and finiteness before applying adaptation.
+- `opal.norman` uses a direct SVD to stabilize rank selection when gene columns are reordered. EmeraldBay checks expression vector shape and finiteness before applying adaptation.
 
-## V3 research models
+## Research tracks
+
+Code carries no version suffix. Modules, classes and functions are named for their track, and only the repository is versioned. The earlier released Norman expression model moved from `opal.norman` to `opal.norman_expression` (`OpalNormanExpression`, `make_opal_norman_expression`); `opal.norman_v3` became `opal.norman` (`OpalNorman`, `make_opal_norman_small`, `make_opal_norman_balanced`, `make_opal_norman_rankcal`); `opal.growth_v3` became `opal.growth` (`OpalGrowthCoComplex`, `OpalGrowthColdStartPPI`, `fit_predict_growth_transfer`); `OpalV2EmeraldBay` became `OpalEmeraldBay`. The locked preregistrations moved from `tools/<track>/v3/` to `tools/<track>/`, byte for byte, and `tests/test_v3.py` became `tests/test_tracks.py`. Published entrant names, release-asset filenames and frozen receipts keep their version strings, because those are published facts.
 
 - `opal.norman` exposes the canonical, exact-symmetry [Norman BALANCED model](docs/norman/MODEL_CARD.md) with its confirmation and audit records.
 - `opal.growth` exposes [Growth CoComplex-Full, Compact-r64, Tiny-r32, Cold-Start PPI and G1 transfer](docs/growth/MODEL_CARD.md) with the locked growth confirmation records.
+- `opal.chem` exposes `OpalChemSpline`, the promoted `OpalV2PlusChem-Spline-Fast` entrant on the external NCI-ALMANAC / comboFM benchmark: 8.912 / 8.531 / 9.612 RMSE on the three pre-registered splits at 12,527 parameters and 25.3 KB gzipped, predicting 72,500 rows 10.2x-20.3x faster than its reference path and faster than both RandomForest and HistGradientBoosting. Its two larger variants, `OpalV2PlusChem-Surface-Lite` and `OpalV2PlusChem-Surface`, are rejects under the pre-registered all-three-splits gate and are published as honest negatives on the [chemical model card](docs/chem/MODEL_CARD.md) and [research record](docs/chem/RESEARCH_RECORD.md), together with the starved-cell diagnosis, the development-only remedy that was deliberately not sealed, and the interrupted-replication caveat.
 
 ## Opal v2 (2026-12-27)
 

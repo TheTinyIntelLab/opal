@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import runpy
@@ -169,8 +170,29 @@ def test_growth_transfer_calibrates_a_known_intercept():
 @pytest.mark.parametrize(("track", "name", "key"), [
     ("norman", "PREREGISTRATION_NORMAN_V3_DEEP", "preregistration_sha256"),
     ("growth", "PREREGISTRATION_GROWTH_V3_FRONTIER", "sha256"),
+    ("chem", "PREREGISTRATION_CHEM_V5_SURFACE", "sha256"),
 ])
 def test_preregistration_matches_historical_lock(track, name, key):
     directory = ROOT / "tools" / track
     expected = json.loads((directory / f"{name}.sha256.json").read_text(encoding="utf-8"))[key]
     assert hashlib.sha256((directory / f"{name}.md").read_bytes()).hexdigest() == expected
+
+
+def test_release_check_covers_every_locked_preregistration(tmp_path):
+    spec = importlib.util.spec_from_file_location("check_release", ROOT / "tools" / "check_release.py")
+    audit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(audit)
+    locked = {path for path in audit.PREREGISTRATIONS}
+    found = {path.relative_to(ROOT).as_posix() for path in (ROOT / "tools").glob("*/PREREGISTRATION_*.md")}
+    assert locked == found, "a track's preregistration is not covered by the release check"
+    assert audit.check_preregistrations() == len(locked)
+
+    for name in locked:
+        copy = tmp_path / name
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_bytes((ROOT / name).read_bytes() + b"\n")
+        lock = f'{name.removesuffix(".md")}.sha256.json'
+        (tmp_path / lock).write_bytes((ROOT / lock).read_bytes())
+    audit.ROOT = tmp_path
+    with pytest.raises(ValueError, match="does not match its SHA-256 lock"):
+        audit.check_preregistrations()
