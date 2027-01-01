@@ -5,6 +5,7 @@ import argparse
 import csv
 import gzip
 import hashlib
+import io
 import json
 import sys
 from collections import defaultdict
@@ -18,6 +19,9 @@ from scipy.sparse import csr_matrix
 ROOT = Path(__file__).resolve().parents[2]
 RELEASE_DIR = ROOT / "release-assets" / "norman"
 LOCK_PATH = Path(__file__).with_name("bench") / "PREREGISTRATION.sha256.json"
+SPLITS_PATH = LOCK_PATH.with_name("splits.json")
+FULL_CHECKPOINT = "opal_v2_norman_full126.npz"
+DEV_CHECKPOINT = "opal_v2_norman_dev86.npz"
 GEO_URL = "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE133nnn/GSE133344/suppl/"
 GEO_SHA256 = {
     "barcodes.tsv.gz": "49529cff274aada5757e0b5ce320133437282398a22af14afc314e16eecade66",
@@ -34,7 +38,12 @@ def sha256_file(path: Path) -> str:
 
 
 def load_geo(geo_dir: Path):
-    paths = {suffix: geo_dir / ("GSE133344_filtered_" + suffix) for suffix in GEO_SHA256}
+    paths = {}
+    for suffix in GEO_SHA256:
+        path = (geo_dir / ("GSE133344_filtered_" + suffix)).resolve()
+        if path.is_relative_to(ROOT):
+            raise ValueError(f"GEO input must resolve outside the checkout: {path}")
+        paths[suffix] = path
     for suffix, path in paths.items():
         actual = sha256_file(path)
         if actual != GEO_SHA256[suffix]:
@@ -55,6 +64,8 @@ def load_geo(geo_dir: Path):
     n_genes, n_cells = matrix.shape
     if (n_genes, n_cells) != (len(annotations), len(barcodes)):
         raise ValueError("GEO matrix axes do not match the gene and barcode files")
+    if np.any(matrix.col[1:] < matrix.col[:-1]):
+        raise ValueError("GEO matrix coordinates must be sorted by cell column to build CSR rows")
     indptr = np.searchsorted(matrix.col, np.arange(n_cells + 1))
     counts = csr_matrix((matrix.data, matrix.row, indptr), shape=(n_cells, n_genes))
     return counts, annotations, [identities.get(barcode) for barcode in barcodes]
@@ -65,6 +76,28 @@ def guide_condition(label: str) -> tuple[str, ...]:
     # half distinguish guide versions, which are pooled by target condition.
     guides = label.split("__", 1)[0].split("_")
     return tuple(sorted({guide for guide in guides if not guide.startswith("NegCtrl")}))
+
+
+def verify_pair_order(pairs: np.ndarray, release_dir: Path, manifest: dict) -> np.ndarray:
+    """Check ordered target indices and return the frozen DEV row selection."""
+    checkpoints = manifest["checkpoints"]
+    full_shape = (checkpoints[FULL_CHECKPOINT]["n_train_pairs"], 2)
+    if pairs.shape != full_shape or pairs.dtype.kind not in "iu":
+        raise ValueError(f"Full-126 pair order requires an integer array of shape {full_shape}")
+    dev_idx = np.array(json.loads(SPLITS_PATH.read_text(encoding="utf-8"))["dev_idx"])
+    matches = []
+    for name, selected in ((FULL_CHECKPOINT, pairs), (DEV_CHECKPOINT, pairs[dev_idx])):
+        payload = (release_dir / name).read_bytes()
+        entry = checkpoints[name]
+        if len(payload) != entry["file_bytes"] or hashlib.sha256(payload).hexdigest() != entry["sha256"]:
+            raise ValueError(f"Norman checkpoint hash or file size mismatch for {name}")
+        with np.load(io.BytesIO(payload), allow_pickle=False) as state:
+            matches.append(np.array_equal(selected, state["train_pairs"]))
+        status = "match" if matches[-1] else "mismatch"
+        print(f"Pair order {status} against {name} train_pairs ({len(selected)} rows)", flush=True)
+    if not all(matches):
+        raise ValueError("Computed Norman pair identities or order differ from checkpoint train_pairs")
+    return dev_idx
 
 
 def prepare_data(geo_dir: Path) -> dict[str, np.ndarray]:
@@ -98,6 +131,8 @@ def prepare_data(geo_dir: Path) -> dict[str, np.ndarray]:
     targets = np.array([target for (target,) in singles])
     target_index = {target: i for i, target in enumerate(targets)}
     pairs = np.array([(target_index[a], target_index[b]) for a, b in doubles], dtype="<i8")
+    manifest = json.loads((RELEASE_DIR / "manifest.json").read_text(encoding="utf-8"))
+    verify_pair_order(pairs, RELEASE_DIR, manifest)
     single_n_cells = np.array([len(conditions[condition]) for condition in singles], dtype="<i8")
     print(f"Kept {n_cells} QC-passing cells, {n_controls} controls, {len(singles)} singles, "
           f"and {len(doubles)} pairs", flush=True)
@@ -138,7 +173,6 @@ def prepare_data(geo_dir: Path) -> dict[str, np.ndarray]:
             control_sd = np.sqrt(np.maximum(log_mean_square - log_mean**2, 0.0))
 
     genes, gene_symbols = (np.array(labels.tolist()) for labels in annotations[eligible].T)
-    manifest = json.loads((RELEASE_DIR / "manifest.json").read_text(encoding="utf-8"))
     for labels, field in [(genes, "gene"), (targets, "target")]:
         actual = hashlib.sha256("\n".join(labels).encode("utf-8")).hexdigest()
         if actual != manifest[f"{field}_order_sha256"]:

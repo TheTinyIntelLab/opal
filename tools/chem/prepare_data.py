@@ -31,7 +31,10 @@ def sha256_file(path: Path) -> str:
 
 def load_nci(nci_dir: Path) -> pd.DataFrame:
     for name, expected in NCI_SHA256.items():
-        path = nci_dir / name
+        # Resolve before hashing: a link in an external directory can still point inside.
+        path = (nci_dir / name).resolve()
+        if path.is_relative_to(ROOT):
+            raise ValueError(f"NCI input must resolve outside the checkout: {path}")
         actual = sha256_file(path)
         if actual != expected:
             raise ValueError(f"NCI input SHA-256 mismatch for {path}: {actual} != {expected}")

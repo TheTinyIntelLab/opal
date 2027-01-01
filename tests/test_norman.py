@@ -1,5 +1,6 @@
 """Norman inference and frozen release integrity checks with no dataset downloads."""
 
+import gzip
 import hashlib
 import json
 import os
@@ -55,6 +56,60 @@ def test_standalone_scorer_rejects_unlocked_dataset(tmp_path):
     assert "SHA-256 mismatch" in result.stderr
     assert hashlib.sha256(path.read_bytes()).hexdigest() in result.stderr
     assert "__RESULT_JSON__" not in result.stdout
+
+
+def test_geo_input_symlink_resolving_inside_checkout_is_rejected(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(BENCH.parent))
+    import prepare_data
+
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    geo_dir = tmp_path / "geo"
+    geo_dir.mkdir()
+    protected = checkout / "matrix.mtx.gz"
+    protected.touch()
+    try:
+        (geo_dir / "GSE133344_filtered_matrix.mtx.gz").symlink_to(protected)
+    except NotImplementedError:
+        pytest.skip("File symlinks are unavailable")
+    except OSError as error:
+        if getattr(error, "winerror", None) != 1314:
+            raise
+        pytest.skip("Creating a file symlink requires privileges on this Windows runner")
+    monkeypatch.setattr(prepare_data, "ROOT", checkout)
+    monkeypatch.setattr(prepare_data, "sha256_file", lambda path: pytest.fail(f"Hashed {path} before validation"))
+    with pytest.raises(ValueError, match="must resolve outside the checkout"):
+        prepare_data.load_geo(geo_dir)
+
+
+@pytest.mark.parametrize("ordered", [True, False])
+def test_geo_matrix_columns_must_be_monotonic(tmp_path, monkeypatch, ordered):
+    monkeypatch.syspath_prepend(str(BENCH.parent))
+    import prepare_data
+
+    coordinates = ["2 1 11", "1 1 7", "2 2 13"]
+    if not ordered:
+        coordinates.reverse()
+    inputs = {
+        "barcodes.tsv.gz": "cell_a\ncell_b\n",
+        "cell_identities.csv.gz": "cell_barcode,guide_identity\ncell_a,NegCtrl\n",
+        "genes.tsv.gz": "ENSG1\tA\nENSG2\tB\n",
+        "matrix.mtx.gz": "\n".join(["%%MatrixMarket matrix coordinate integer general", "2 2 3", *coordinates, ""]),
+    }
+    digests = {}
+    for suffix, content in inputs.items():
+        payload = gzip.compress(content.encode("utf-8"))
+        (tmp_path / f"GSE133344_filtered_{suffix}").write_bytes(payload)
+        digests[suffix] = hashlib.sha256(payload).hexdigest()
+    monkeypatch.setattr(prepare_data, "GEO_SHA256", digests)
+    if ordered:
+        counts, annotations, identities = prepare_data.load_geo(tmp_path)
+        np.testing.assert_array_equal(counts.toarray(), [[7, 11], [0, 13]])
+        np.testing.assert_array_equal(annotations, [["ENSG1", "A"], ["ENSG2", "B"]])
+        assert identities == [{"cell_barcode": "cell_a", "guide_identity": "NegCtrl"}, None]
+    else:
+        with pytest.raises(ValueError, match="sorted by cell column"):
+            prepare_data.load_geo(tmp_path)
 
 
 @pytest.fixture
@@ -163,19 +218,19 @@ def test_synthetic_checkpoint_matches_fresh_fit(tmp_path):
 
 @pytest.mark.skipif(not os.environ.get("OPAL_NORMAN_TEST_DATA"), reason="requires external norman_log2.npz")
 @pytest.mark.parametrize(("label", "count"), [("dev86", 86), ("full126", 126)])
-def test_original_checkpoint_matches_fresh_fit(label, count, release_asset):
+def test_original_checkpoint_matches_fresh_fit(label, count, release_asset, monkeypatch):
+    monkeypatch.syspath_prepend(str(BENCH.parent))
+    from prepare_data import verify_pair_order
+    from verify_rebuild import verify_checkpoint_parity
+
     original = release_asset(ASSETS / f"opal_v2_norman_{label}.npz")
     data_path = Path(os.environ["OPAL_NORMAN_TEST_DATA"])
     with np.load(data_path, allow_pickle=False) as data:
         ctx = {k: data[k] for k in ("singles", "control_sd", "single_n_cells", "genes", "targets")}
         pairs, doubles = data["pairs"], data["doubles"]
-    splits = json.loads((BENCH / "splits.json").read_text(encoding="utf-8"))
-    idx = splits["dev_idx"] if count == 86 else slice(None)
-    fresh = OpalNormanExpression(ctx).fit(pairs[idx], doubles[idx])
-    restored = OpalNormanExpression.from_checkpoint(original, ctx)
-    actual = restored.predict(pairs)
-    assert np.isfinite(actual).all()
-    np.testing.assert_array_equal(actual, restored.predict(pairs[:, ::-1]))
-    np.testing.assert_allclose(actual, fresh.predict(pairs), rtol=1e-3, atol=5e-4)
+    manifest = json.loads((ASSETS / "manifest.json").read_text(encoding="utf-8"))
+    dev_idx = verify_pair_order(pairs, ASSETS, manifest)
+    idx = dev_idx if count == 86 else slice(None)
+    verify_checkpoint_parity(original, ctx, pairs, doubles, idx)
     with pytest.raises(ValueError, match="targets order"):
         OpalNormanExpression.from_checkpoint(original, {**ctx, "targets": ctx["targets"][::-1]})
