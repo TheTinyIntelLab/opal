@@ -446,7 +446,10 @@ class OpalNorman:
             filt = evals / (evals + a_o)
             r_hat = Q @ (filt[:, None] * (Q.T @ res_orth))
             score_g = np.sum(r_hat * r_hat, axis=0)
-            self.em_idx = np.argsort(-score_g)[: self.emergent_m].astype(np.int16 if self.n_genes <= 32768 else np.int64)
+            # Stable, so genes whose kernel-predictable score ties at the cut are
+            # selected by ascending index, not by where they sit in the gene axis.
+            self.em_idx = np.argsort(-score_g, kind="stable")[: self.emergent_m].astype(
+                np.int16 if self.n_genes <= 32768 else np.int64)
             coef_e = Q @ ((Q.T @ res_orth[:, self.em_idx]) / (evals[:, None] + a_o))
             r_e = min(self.emergent_rank, n)
             if r_e < n:

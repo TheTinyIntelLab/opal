@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 runpy.run_path(str(ROOT / "tools" / "use_checkout.py"))
 
 from opal.growth import OpalGrowthCoComplex, OpalGrowthColdStartPPI, fit_predict_growth_transfer, growth_ppi_features
-from opal.norman import make_opal_norman_balanced
+from opal.norman import OpalNorman, make_opal_norman_balanced
 
 
 @pytest.fixture
@@ -93,6 +93,49 @@ def test_norman_gene_order_preserves_predictions_and_parameter_count(seed, regim
     if n_genes <= len(singles):
         # The singles basis spans every gene, so the orthogonal basis is only roundoff.
         assert baseline.Vt_nl is None and reversed_model.Vt_nl is None
+
+
+def test_norman_emergent_selection_is_deterministic_and_order_stable():
+    """Exercise the emergent-gene cut itself, which the factories never reach.
+
+    All three factories set `emergent_m = 400`, so on a synthetic panel every gene is
+    selected and the top-k selection is dead code under test. Here the cut is real.
+
+    Two distinct properties, only one of which a stable sort can give:
+      - repeated fits on identical input select the identical set, on any platform;
+      - with a tie-free score, reordering the gene axis selects the same genes.
+    Genes whose score ties exactly are a different matter: the tie is broken by index,
+    and the index moves with the reordering, so which of the tied genes wins is
+    genuinely arbitrary. That case is covered by the prediction check below, not by
+    asserting set equality.
+    """
+    rng = np.random.default_rng(31)
+    n_genes, emergent_m = 60, 12
+    singles = rng.normal(size=(10, n_genes))
+    ctx = {
+        "singles": singles,
+        "control_sd": rng.uniform(0.2, 1.4, size=n_genes),
+        "single_n_cells": rng.integers(20, 100, size=10),
+    }
+    pairs = np.array([(a, b) for a in range(10) for b in range(a + 1, 10)])
+    outcomes = singles[pairs].sum(axis=1) + rng.normal(scale=0.25, size=(len(pairs), n_genes))
+
+    baseline = OpalNorman(ctx, emergent_m=emergent_m, emergent_rank=8).fit(pairs, outcomes)
+    assert baseline.em_idx is not None and len(baseline.em_idx) == emergent_m, "the cut must be live"
+
+    repeat = OpalNorman(ctx, emergent_m=emergent_m, emergent_rank=8).fit(pairs, outcomes)
+    np.testing.assert_array_equal(baseline.em_idx, repeat.em_idx)
+
+    # Shuffled column j carries original gene order[j], so selections map back through
+    # `order` while prediction columns map back through its inverse.
+    order = rng.permutation(n_genes)
+    inverse = np.argsort(order)
+    shuffled_context = {**ctx, "singles": singles[:, order], "control_sd": ctx["control_sd"][order]}
+    shuffled = OpalNorman(shuffled_context, emergent_m=emergent_m, emergent_rank=8).fit(
+        pairs, outcomes[:, order])
+    assert sorted(order[shuffled.em_idx].tolist()) == sorted(baseline.em_idx.tolist())
+    np.testing.assert_allclose(baseline.predict(pairs), shuffled.predict(pairs)[:, inverse],
+                               atol=1e-7, rtol=0)
 
 
 def test_growth_variants_symmetry_and_exact_parameter_counts():

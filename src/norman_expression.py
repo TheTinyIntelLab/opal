@@ -43,7 +43,7 @@ def _fast_svd(M: np.ndarray, rank: int):
     r = min(rank, n)
     G = M @ M.T
     evals, evecs = eigh(G, subset_by_index=[n - r, n - 1])
-    idx = np.argsort(evals)[::-1]
+    idx = np.argsort(-evals, kind="stable")        # stable descending, so tied components keep index order
     evals = np.maximum(evals[idx], 0.0)
     U = evecs[:, idx]
     s = np.sqrt(evals)
@@ -286,7 +286,9 @@ class OpalNormanExpression:
         if n >= 2:
             res_orth = res - res_s @ self.Vt_s
             orth_energy = np.sum(res_orth * res_orth, axis=0)
-            self.em_idx = np.argsort(-orth_energy)[: self.emergent_m].astype(np.int16)
+            # Stable, so genes whose residual energy ties at the cut are selected by
+            # ascending index rather than by their position in the gene axis.
+            self.em_idx = np.argsort(-orth_energy, kind="stable")[: self.emergent_m].astype(np.int16)
             coef_e = solve(A, res_orth[:, self.em_idx], assume_a="pos")
             r_e = min(self.emergent_rank, n)
             if r_e < n:

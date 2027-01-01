@@ -290,7 +290,9 @@ class OpalChemSpline:
         np.add.at(weights, (db, da), 1.0)
         shrunk = np.where(weights > 0, sums / (weights + 5.0), 0.0)
         evals, evecs = np.linalg.eigh(shrunk)
-        order = np.argsort(-np.abs(evals))[:self.rank_dd]
+        # A stable sort so eigenvalues of equal magnitude keep ascending index order
+        # on every LAPACK build, rather than whichever order this one returned.
+        order = np.argsort(-np.abs(evals), kind="stable")[:self.rank_dd]
         magnitude = np.abs(evals[order])
         # With lam_dd = 0 an exactly zero eigenvalue would divide 0 by 0; it carries
         # no residual signal, so it shrinks to zero rather than to NaN.

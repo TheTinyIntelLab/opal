@@ -19,7 +19,9 @@ __all__ = [
 def _thin_svd(Z):
     G = Z @ Z.T
     evals, U = linalg_eigh(G)
-    idx = np.argsort(evals)[::-1]
+    # Stable descending: `argsort(evals)[::-1]` reverses tied runs, so the int8
+    # distillation truncated a different set of tied components per LAPACK build.
+    idx = np.argsort(-evals, kind="stable")
     evals = np.maximum(evals[idx], 0.0)
     U = U[:, idx]
     s = np.sqrt(evals)
