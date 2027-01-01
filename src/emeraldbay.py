@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Opal v2 EmeraldBay — Hierarchical Denoised Symmetric Physics + Similarity-Gated Synergy.
+"""EmeraldBay — Hierarchical Denoised Symmetric Physics + Similarity-Gated Synergy.
 
 License: GPL-3.0-only
 """
@@ -328,7 +328,7 @@ class _LegacyEmeraldBay:
         }
 
 
-class OpalV2EmeraldBay(_LegacyEmeraldBay):
+class OpalEmeraldBay(_LegacyEmeraldBay):
     """Predict combination expression effects from matched single-drug profiles.
 
     The dataset provides `n_genes`, `singles[context][(drug, dose)]`,
@@ -392,7 +392,7 @@ class OpalV2EmeraldBay(_LegacyEmeraldBay):
         width = min(drug_sum.shape[1], zc.shape[1])
         return drug_sum[:, :width] * np.tanh(zc[:, :width])
 
-    def fit(self, train_records: list[dict]) -> OpalV2EmeraldBay:
+    def fit(self, train_records: list[dict]) -> OpalEmeraldBay:
         if not train_records:
             raise ValueError("EmeraldBay fit requires at least one training record")
         ordered = self._canonicalize(train_records, observed=True)
@@ -402,15 +402,15 @@ class OpalV2EmeraldBay(_LegacyEmeraldBay):
         self._fitted = True
         return self
 
-    def adapt(self, support_records: list[dict]) -> OpalV2EmeraldBay:
+    def adapt(self, support_records: list[dict]) -> OpalEmeraldBay:
         if not self._fitted:
-            raise RuntimeError("Fit OpalV2EmeraldBay before adapting")
+            raise RuntimeError("Fit OpalEmeraldBay before adapting")
         super().adapt(self._canonicalize(support_records, observed=True))
         return self
 
     def predict(self, records: list[dict]) -> np.ndarray:
         if not self._fitted:
-            raise RuntimeError("Fit OpalV2EmeraldBay before predicting")
+            raise RuntimeError("Fit OpalEmeraldBay before predicting")
         if not records:
             return np.empty((0, self.ds.n_genes), dtype=np.float64)
         return super().predict(self._canonicalize(records))

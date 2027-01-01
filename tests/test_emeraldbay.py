@@ -13,7 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 runpy.run_path(str(ROOT / "tools/use_checkout.py"))
-from opal.emeraldbay import OpalV2EmeraldBay, WEIGHTS_SHA256, load_weights_export
+from opal.emeraldbay import OpalEmeraldBay, WEIGHTS_SHA256, load_weights_export
 
 
 @pytest.fixture
@@ -73,8 +73,8 @@ def reversed_pairs(records):
 def test_exact_symmetry_in_fit_adapt_and_predict(screen):
     dataset, training, support, query = screen
     reversed_query = reversed_pairs(query)
-    model = OpalV2EmeraldBay(dataset).fit(training)
-    reversed_model = OpalV2EmeraldBay(dataset=dataset).fit(reversed_pairs(training))
+    model = OpalEmeraldBay(dataset).fit(training)
+    reversed_model = OpalEmeraldBay(dataset=dataset).fit(reversed_pairs(training))
 
     zero_shot = model.predict(query)
     assert zero_shot.shape == (len(query), dataset.n_genes)
@@ -98,7 +98,7 @@ def test_exact_symmetry_in_fit_adapt_and_predict(screen):
 
 def test_missing_fit_or_partner_profile(screen):
     dataset, training, support, query = screen
-    model = OpalV2EmeraldBay(dataset)
+    model = OpalEmeraldBay(dataset)
     with pytest.raises(RuntimeError, match="before predicting"):
         model.predict(query)
     with pytest.raises(RuntimeError, match="before adapting"):
@@ -114,7 +114,7 @@ def test_missing_fit_or_partner_profile(screen):
 
 def test_invalid_support_outcome_does_not_change_adaptation(screen):
     dataset, training, support, query = screen
-    model = OpalV2EmeraldBay(dataset).fit(training).adapt(support)
+    model = OpalEmeraldBay(dataset).fit(training).adapt(support)
     expected = model.predict(query)
     bad_support = [{**support[0], "y": support[0]["y"][:, None]}]
     with pytest.raises(ValueError, match="y must be a finite expression vector"):
@@ -129,7 +129,7 @@ def test_invalid_support_outcome_does_not_change_adaptation(screen):
 ], ids=["none", "scalar", "string", "mapping", "short", "ragged", "nan", "complex"])
 def test_invalid_outcomes_leave_fit_and_adaptation_unchanged(screen, corrupt):
     dataset, training, support, query = screen
-    model = OpalV2EmeraldBay(dataset).fit(training).adapt(support)
+    model = OpalEmeraldBay(dataset).fit(training).adapt(support)
     expected = model.predict(query)
     bad = {**support[0], "y": corrupt(support[0]["y"])}
     with pytest.raises(ValueError, match="y must be a finite expression vector"):
@@ -144,7 +144,7 @@ def test_invalid_outcomes_leave_fit_and_adaptation_unchanged(screen, corrupt):
 
 def test_rejects_malformed_single_profiles(screen):
     dataset, training, support, query = screen
-    model = OpalV2EmeraldBay(dataset).fit(training)
+    model = OpalEmeraldBay(dataset).fit(training)
     expected = model.predict(query)
     with pytest.raises(ValueError, match="y_a must be a finite expression vector"):
         model.predict([{**query[0], "y_a": 0.0}])
@@ -192,7 +192,7 @@ def test_rejects_missing_weights_export(tmp_path):
 
 def test_footprint_counts_omitted_fitted_arrays(screen):
     dataset, training, _, _ = screen
-    model = OpalV2EmeraldBay(dataset).fit(training)
+    model = OpalEmeraldBay(dataset).fit(training)
     exported = model.weight_arrays_fp16()
     assert "mu_drug_z" not in exported
     learned = [*exported.values(), *model.mu_drug_z.values(), model.w_glob, model.c_mean,

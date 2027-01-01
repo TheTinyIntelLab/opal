@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Opal v3 growth models for fitness measured on the original assay scale."""
+"""Growth models for fitness measured on the original assay scale (GPL-3.0-only)."""
 
 import gzip
 import io
@@ -10,9 +10,9 @@ from scipy.linalg import eigh as linalg_eigh, solve as linalg_solve
 from scipy.sparse import csr_matrix, diags
 
 __all__ = [
-    "OpalV3GrowthCoComplex",
-    "OpalV3GrowthColdStartPPI",
-    "fit_predict_v3_transfer",
+    "OpalGrowthCoComplex",
+    "OpalGrowthColdStartPPI",
+    "fit_predict_growth_transfer",
     "growth_ppi_features",
 ]
 
@@ -74,7 +74,7 @@ def _fit_spline(fitness, outcomes):
     return weights, residual - design @ weights
 
 
-class OpalV3GrowthCoComplex:
+class OpalGrowthCoComplex:
     """Fit the full CoComplex model or its Compact-r64 or Tiny-r32 distillation.
 
     Each pair is a (query index, array index) in fixed, assay-specific roles.
@@ -237,7 +237,7 @@ def growth_ppi_features(networks, query_genes, array_genes):
     return features, similarity
 
 
-class OpalV3GrowthColdStartPPI:
+class OpalGrowthColdStartPPI:
     """Predict previously unseen query strains from caller-supplied PPI features.
 
     Supply the direct-network and one/two-hop pair features as a tensor
@@ -302,7 +302,7 @@ def _transfer_design(fitness):
     return anchors, design
 
 
-def fit_predict_v3_transfer(calibration_singles, calibration_outcomes, query_singles, *, prior_sd=0.05):
+def fit_predict_growth_transfer(calibration_singles, calibration_outcomes, query_singles, *, prior_sd=0.05):
     """Calibrate G1 fitness with tight Bayesian anchor averaging, or multiply at k=0."""
     calibration = _fitness_pairs(calibration_singles)
     query = _fitness_pairs(query_singles)

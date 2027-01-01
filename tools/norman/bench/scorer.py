@@ -27,11 +27,11 @@ BENCH_DIR = Path(__file__).resolve().parent
 ROOT = BENCH_DIR.parents[2]
 runpy.run_path(str(ROOT / "tools" / "use_checkout.py"))
 
-from opal.norman import OpalV2Norman
+from opal.norman_expression import OpalNormanExpression
 SPLITS_PATH = BENCH_DIR / "splits.json"
 RECEIPTS_DIR = BENCH_DIR / "receipts"
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
-SPEC = "opal_v2_norman:make_opal_v2_norman"
+SPEC = "opal.norman_expression:make_opal_norman_expression"
 
 CAP_CPU_S = 600.0
 CAP_RAM_GB = 8.0
@@ -54,7 +54,7 @@ def load_context_and_truth(data_path: Path | BinaryIO):
     return ctx, pairs, doubles, de20_idx
 
 
-class HistoricalNorman(OpalV2Norman):
+class HistoricalNorman(OpalNormanExpression):
     """Preserve the pair orientation and floating-point operation order of the sealed run."""
 
     def fit(self, pairs, y):

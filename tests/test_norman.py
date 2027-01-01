@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "release-assets" / "norman"
 BENCH = ROOT / "tools" / "norman" / "bench"
 runpy.run_path(str(ROOT / "tools" / "use_checkout.py"))
-from opal.norman import OpalV2Norman
+from opal.norman_expression import OpalNormanExpression
 
 CHECKSUMS = {
     "manifest.json": "e29cde84a390e6c99ae4f933b24c69349c2c83e84a88a48e5a38a292740e353c",
@@ -73,13 +73,13 @@ def sample():
 
 def test_finite_exact_symmetry_with_and_without_support(sample):
     ctx, pairs, y = sample
-    model = OpalV2Norman(ctx)
+    model = OpalNormanExpression(ctx)
     zero = model.predict(pairs)
     assert np.isfinite(zero).all()
     np.testing.assert_array_equal(zero, model.predict(pairs[:, ::-1]))
 
     model.fit(pairs, y)
-    supported = OpalV2Norman(ctx).fit_support(pairs[:, ::-1], y)
+    supported = OpalNormanExpression(ctx).fit_support(pairs[:, ::-1], y)
     pred = model.predict(pairs)
     assert np.isfinite(pred).all()
     np.testing.assert_array_equal(pred, model.predict(pairs[:, ::-1]))
@@ -95,10 +95,10 @@ def test_finite_exact_symmetry_with_and_without_support(sample):
 def test_missing_context_and_checkpoint_inputs(sample, tmp_path):
     ctx, pairs, y = sample
     with pytest.raises(ValueError, match="control_sd"):
-        OpalV2Norman({**ctx, "control_sd": None})
+        OpalNormanExpression({**ctx, "control_sd": None})
     with pytest.raises(ValueError, match="single_n_cells"):
-        OpalV2Norman({key: value for key, value in ctx.items() if key != "single_n_cells"})
-    model = OpalV2Norman(ctx)
+        OpalNormanExpression({key: value for key, value in ctx.items() if key != "single_n_cells"})
+    model = OpalNormanExpression(ctx)
     with pytest.raises(ValueError, match="integer target indices"):
         model.predict(pairs.astype(float))
     with pytest.raises(ValueError, match="out of range"):
@@ -106,25 +106,25 @@ def test_missing_context_and_checkpoint_inputs(sample, tmp_path):
     with pytest.raises(ValueError, match="support outcomes"):
         model.fit_support(pairs, y[:-1])
     with pytest.raises(FileNotFoundError, match="manifest.json"):
-        OpalV2Norman.from_checkpoint(tmp_path / "missing.npz", ctx)
+        OpalNormanExpression.from_checkpoint(tmp_path / "missing.npz", ctx)
 
 
 def test_checkpoint_requires_genes(sample, release_asset):
     ctx, _, _ = sample
     original = release_asset(ASSETS / "opal_v2_norman_dev86.npz")
     with pytest.raises(ValueError, match="input: genes"):
-        OpalV2Norman.from_checkpoint(original, ctx)
+        OpalNormanExpression.from_checkpoint(original, ctx)
 
 
 def test_checkpoint_rejects_wrong_order_and_hash(tmp_path, release_asset):
     original = release_asset(ASSETS / "opal_v2_norman_dev86.npz")
     with pytest.raises(ValueError, match="genes order"):
-        OpalV2Norman.from_checkpoint(original, {"genes": ["wrong"]})
+        OpalNormanExpression.from_checkpoint(original, {"genes": ["wrong"]})
 
     damaged = tmp_path / original.name
     damaged.write_bytes(original.read_bytes() + b"x")
     with pytest.raises(ValueError, match="hash or file size"):
-        OpalV2Norman.from_checkpoint(damaged, {}, manifest_path=ASSETS / "manifest.json")
+        OpalNormanExpression.from_checkpoint(damaged, {}, manifest_path=ASSETS / "manifest.json")
 
 
 def test_synthetic_checkpoint_matches_fresh_fit(tmp_path):
@@ -138,7 +138,7 @@ def test_synthetic_checkpoint_matches_fresh_fit(tmp_path):
     }
     pairs = np.column_stack((rng.choice(105, size=24, replace=False), rng.integers(0, 105, size=24)))
     outcomes = ctx["singles"][pairs].sum(axis=1) + rng.normal(0, 0.1, size=(24, 610))
-    fresh = OpalV2Norman(ctx).fit(pairs, outcomes)
+    fresh = OpalNormanExpression(ctx).fit(pairs, outcomes)
     expected = fresh.predict(pairs)
     fresh._orient_checkpoint_basis()
     path = tmp_path / "synthetic.npz"
@@ -156,7 +156,7 @@ def test_synthetic_checkpoint_matches_fresh_fit(tmp_path):
         }},
     )
     path.with_name("manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-    restored = OpalV2Norman.from_checkpoint(path, ctx)
+    restored = OpalNormanExpression.from_checkpoint(path, ctx)
     np.testing.assert_allclose(restored.predict(pairs), expected, rtol=1e-3, atol=5e-4)
     np.testing.assert_array_equal(restored.predict(pairs), restored.predict(pairs[:, ::-1]))
 
@@ -171,11 +171,11 @@ def test_original_checkpoint_matches_fresh_fit(label, count, release_asset):
         pairs, doubles = data["pairs"], data["doubles"]
     splits = json.loads((BENCH / "splits.json").read_text(encoding="utf-8"))
     idx = splits["dev_idx"] if count == 86 else slice(None)
-    fresh = OpalV2Norman(ctx).fit(pairs[idx], doubles[idx])
-    restored = OpalV2Norman.from_checkpoint(original, ctx)
+    fresh = OpalNormanExpression(ctx).fit(pairs[idx], doubles[idx])
+    restored = OpalNormanExpression.from_checkpoint(original, ctx)
     actual = restored.predict(pairs)
     assert np.isfinite(actual).all()
     np.testing.assert_array_equal(actual, restored.predict(pairs[:, ::-1]))
     np.testing.assert_allclose(actual, fresh.predict(pairs), rtol=1e-3, atol=5e-4)
     with pytest.raises(ValueError, match="targets order"):
-        OpalV2Norman.from_checkpoint(original, {**ctx, "targets": ctx["targets"][::-1]})
+        OpalNormanExpression.from_checkpoint(original, {**ctx, "targets": ctx["targets"][::-1]})

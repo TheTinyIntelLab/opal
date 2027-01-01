@@ -10,8 +10,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 runpy.run_path(str(ROOT / "tools" / "use_checkout.py"))
 
-from opal.growth_v3 import OpalV3GrowthCoComplex, OpalV3GrowthColdStartPPI, fit_predict_v3_transfer, growth_ppi_features
-from opal.norman_v3 import make_opal_v3_balanced
+from opal.growth import OpalGrowthCoComplex, OpalGrowthColdStartPPI, fit_predict_growth_transfer, growth_ppi_features
+from opal.norman import make_opal_norman_balanced
 
 
 @pytest.fixture
@@ -25,11 +25,11 @@ def norman():
     return ctx, pairs, y
 
 
-def test_norman_v3_fit_symmetry_and_footprint(norman):
+def test_norman_fit_symmetry_and_footprint(norman):
     ctx, pairs, y = norman
     support = slice(0, 31)
-    model = make_opal_v3_balanced(ctx).fit(pairs[support], y[support])
-    reverse = make_opal_v3_balanced(ctx).fit(pairs[support, ::-1], y[support])
+    model = make_opal_norman_balanced(ctx).fit(pairs[support], y[support])
+    reverse = make_opal_norman_balanced(ctx).fit(pairs[support, ::-1], y[support])
     expected = model.predict(pairs)
     assert expected.shape == y.shape and np.isfinite(expected).all()
     np.testing.assert_array_equal(expected, model.predict(pairs[:, ::-1]))
@@ -44,9 +44,9 @@ def test_norman_v3_fit_symmetry_and_footprint(norman):
     assert 0 < footprint["gzip_bytes"] < footprint["raw_bytes"]
 
 
-def test_norman_v3_empty_and_degenerate_inputs(norman):
+def test_norman_empty_and_degenerate_inputs(norman):
     ctx, pairs, y = norman
-    model = make_opal_v3_balanced(ctx)
+    model = make_opal_norman_balanced(ctx)
     zero_shot = model.predict(pairs)
     fitted = model.fit(pairs, y)
     assert fitted.predict([]).shape == (0, y.shape[1])
@@ -58,8 +58,8 @@ def test_norman_v3_empty_and_degenerate_inputs(norman):
     with pytest.raises(ValueError, match="outcomes"):
         model.fit(pairs, y[:-1])
     with pytest.raises(ValueError, match="control_sd"):
-        make_opal_v3_balanced({**ctx, "control_sd": [1.0]})
-    zeros = make_opal_v3_balanced({**ctx, "singles": np.zeros_like(ctx["singles"])})
+        make_opal_norman_balanced({**ctx, "control_sd": [1.0]})
+    zeros = make_opal_norman_balanced({**ctx, "singles": np.zeros_like(ctx["singles"])})
     prediction = zeros.fit(pairs[:4], y[:4]).predict(pairs)
     assert np.isfinite(prediction).all()
     np.testing.assert_array_equal(prediction, zeros.predict(pairs[:, ::-1]))
@@ -69,7 +69,7 @@ def test_norman_v3_empty_and_degenerate_inputs(norman):
     "seed, regime, n_genes",
     [(0, "generic", 100), (0, "linear", 100), (11, "duplicate", 100), (5, "generic", 6)],
 )
-def test_norman_v3_gene_order_preserves_predictions_and_parameter_count(seed, regime, n_genes):
+def test_norman_gene_order_preserves_predictions_and_parameter_count(seed, regime, n_genes):
     rng = np.random.default_rng(seed)
     singles = rng.normal(size=(10, n_genes))
     if regime == "linear":
@@ -84,9 +84,9 @@ def test_norman_v3_gene_order_preserves_predictions_and_parameter_count(seed, re
     pairs = np.array([(a, b) for a in range(10) for b in range(a + 1, 10)])
     outcomes = singles[pairs].sum(axis=1) + rng.normal(scale=0.25, size=(len(pairs), n_genes))
     support = slice(0, 31)
-    baseline = make_opal_v3_balanced(ctx).fit(pairs[support], outcomes[support])
+    baseline = make_opal_norman_balanced(ctx).fit(pairs[support], outcomes[support])
     reversed_context = {**ctx, "singles": singles[:, ::-1], "control_sd": ctx["control_sd"][::-1]}
-    reversed_model = make_opal_v3_balanced(reversed_context).fit(pairs[support], outcomes[support, ::-1])
+    reversed_model = make_opal_norman_balanced(reversed_context).fit(pairs[support], outcomes[support, ::-1])
     np.testing.assert_allclose(baseline.predict(pairs), reversed_model.predict(pairs)[:, ::-1], atol=1e-7, rtol=0)
     assert baseline.footprint()["n_params"] == reversed_model.footprint()["n_params"]
     if n_genes <= len(singles):
@@ -94,7 +94,7 @@ def test_norman_v3_gene_order_preserves_predictions_and_parameter_count(seed, re
         assert baseline.Vt_nl is None and reversed_model.Vt_nl is None
 
 
-def test_growth_v3_variants_symmetry_and_exact_parameter_counts():
+def test_growth_variants_symmetry_and_exact_parameter_counts():
     rng = np.random.default_rng(523)
     n_query, n_array = 86, 300
     pairs = np.column_stack(np.unravel_index(rng.choice(n_query * n_array, size=1300, replace=False),
@@ -103,9 +103,9 @@ def test_growth_v3_variants_symmetry_and_exact_parameter_counts():
     outcomes = singles.prod(axis=1) + rng.normal(scale=0.08, size=len(pairs))
     counts = []
     for variant, rank in [("full", None), ("compact-r64", 64), ("tiny-r32", 32)]:
-        model = OpalV3GrowthCoComplex(n_query, n_array, variant=variant).fit(pairs, singles, outcomes)
+        model = OpalGrowthCoComplex(n_query, n_array, variant=variant).fit(pairs, singles, outcomes)
         predicted = model.predict(pairs[:37], singles[:37])
-        reverse = OpalV3GrowthCoComplex(n_query, n_array, variant=variant).fit(pairs, singles[:, ::-1], outcomes)
+        reverse = OpalGrowthCoComplex(n_query, n_array, variant=variant).fit(pairs, singles[:, ::-1], outcomes)
         assert predicted.shape == (37,) and np.isfinite(predicted).all()
         np.testing.assert_array_equal(predicted, model.predict(pairs[:37], singles[:37, ::-1]))
         np.testing.assert_array_equal(predicted, reverse.predict(pairs[:37], singles[:37]))
@@ -119,10 +119,10 @@ def test_growth_v3_variants_symmetry_and_exact_parameter_counts():
     assert counts[2] < counts[1] < counts[0]
 
 
-def test_growth_v3_small_or_invalid_support():
+def test_growth_small_or_invalid_support():
     with pytest.raises(ValueError, match="variant"):
-        OpalV3GrowthCoComplex(2, 2, variant="other")
-    model = OpalV3GrowthCoComplex(2, 3, variant="tiny-r32")
+        OpalGrowthCoComplex(2, 2, variant="other")
+    model = OpalGrowthCoComplex(2, 3, variant="tiny-r32")
     with pytest.raises(ValueError, match="before predicting"):
         model.predict([], [])
     with pytest.raises(ValueError, match="measured pairs"):
@@ -135,14 +135,14 @@ def test_growth_v3_small_or_invalid_support():
         model.predict([[0, 3]], [[1.0, 1.0]])
 
 
-def test_growth_v3_cold_start_and_transfer():
+def test_growth_cold_start_and_transfer():
     network = np.array([[0.0, 1.0], [1.0, 0.0]])
     features, similarity = growth_ppi_features([network] * 6, [0, 1, -1], [0, 1])
     assert features.shape == (3, 2, 8)
     np.testing.assert_allclose(features[0, 1], [1, 1, 1, 1, 1, 1, 1, 0], rtol=1e-15, atol=0)
     assert similarity[0, 1] == pytest.approx(1.25)
     assert np.count_nonzero(similarity[2]) == 0
-    model = OpalV3GrowthColdStartPPI(features, similarity).fit([[0, 0], [0, 1]], [[0.9, 0.8], [1, 0.6]], [0.75, 0.5])
+    model = OpalGrowthColdStartPPI(features, similarity).fit([[0, 0], [0, 1]], [[0.9, 0.8], [1, 0.6]], [0.75, 0.5])
     pairs = [[1, 0], [2, 1]]
     singles = np.array([[0.7, 0.8], [1.1, 0.5]])
     predicted = model.predict(pairs, singles)
@@ -150,19 +150,19 @@ def test_growth_v3_cold_start_and_transfer():
     np.testing.assert_array_equal(predicted, model.predict(pairs, singles[:, ::-1]))
     with pytest.raises(ValueError, match="absent from fit"):
         model.predict([[0, 1]], [[1.0, 1.0]])
-    np.testing.assert_array_equal(fit_predict_v3_transfer([], [], singles), singles.prod(axis=1))
-    transfer = fit_predict_v3_transfer(singles, [0.53, 0.57], singles)
+    np.testing.assert_array_equal(fit_predict_growth_transfer([], [], singles), singles.prod(axis=1))
+    transfer = fit_predict_growth_transfer(singles, [0.53, 0.57], singles)
     assert transfer.shape == (2,) and np.isfinite(transfer).all()
-    np.testing.assert_array_equal(transfer, fit_predict_v3_transfer(singles[:, ::-1], [0.53, 0.57], singles[:, ::-1]))
+    np.testing.assert_array_equal(transfer, fit_predict_growth_transfer(singles[:, ::-1], [0.53, 0.57], singles[:, ::-1]))
 
 
-def test_growth_v3_transfer_calibrates_a_known_intercept():
+def test_growth_transfer_calibrates_a_known_intercept():
     # At unit fitness all three anchors equal 1 and only the intercept is active.
     # The likelihood favors the strongest prior grid point for 20 equal residuals
     # whose variance scale matches the prior. The posterior shrinkage is 20/21.
     calibration = np.ones((20, 2))
     outcomes = np.full(20, 1.05)
-    prediction = fit_predict_v3_transfer(calibration, outcomes, [[1.0, 1.0]])
+    prediction = fit_predict_growth_transfer(calibration, outcomes, [[1.0, 1.0]])
     np.testing.assert_allclose(prediction, [1.0 + 0.05 * 20 / 21], rtol=0, atol=1e-12)
 
 
@@ -170,7 +170,7 @@ def test_growth_v3_transfer_calibrates_a_known_intercept():
     ("norman", "PREREGISTRATION_NORMAN_V3_DEEP", "preregistration_sha256"),
     ("growth", "PREREGISTRATION_GROWTH_V3_FRONTIER", "sha256"),
 ])
-def test_v3_preregistration_matches_historical_lock(track, name, key):
+def test_preregistration_matches_historical_lock(track, name, key):
     directory = ROOT / "tools" / track / "v3"
     expected = json.loads((directory / f"{name}.sha256.json").read_text(encoding="utf-8"))[key]
     assert hashlib.sha256((directory / f"{name}.md").read_bytes()).hexdigest() == expected

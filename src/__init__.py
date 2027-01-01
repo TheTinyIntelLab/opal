@@ -3,7 +3,8 @@
   from opal.fewshot import Opal, DepMapFeatures, PairPriors      (also available lazily as opal.Opal, ...)
 Modules: fewshot (model), depmap (DepMap pair features), priors (gene-pair priors), train_fewshot (training), cli (command line),
 zeroshot_atlas / bench_adapter (the rejected zero-shot candidate, kept as a published negative, and the cross-lab Atlas of the full/compact presets).
-The separate Norman and growth v3 research models are in opal.norman_v3 and opal.growth_v3."""
+The separate research tracks are in opal.norman (Norman expression; the earlier released expression model is opal.norman_expression),
+opal.growth (CRISPR pair growth on the assay scale) and opal.emeraldbay (chemical expression). Only the repository carries a version; no module, class or function does."""
 import os as _os
 
 BUILD_ID = "2.1.0.dev0"

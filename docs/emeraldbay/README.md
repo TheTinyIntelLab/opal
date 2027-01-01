@@ -1,13 +1,13 @@
 # Opal v2 EmeraldBay
 
-Opal v2 EmeraldBay predicts population-mean gene expression changes for two-drug combinations using matched single-drug effects, chemical features and vehicle controls. The installed package exposes `opal.emeraldbay.OpalV2EmeraldBay`.
+Opal v2 EmeraldBay predicts population-mean gene expression changes for two-drug combinations using matched single-drug effects, chemical features and vehicle controls. The installed package exposes `opal.emeraldbay.OpalEmeraldBay`.
 
 ## Fit and predict
 
 ```python
-from opal.emeraldbay import OpalV2EmeraldBay
+from opal.emeraldbay import OpalEmeraldBay
 
-model = OpalV2EmeraldBay(dataset).fit(training_records)
+model = OpalEmeraldBay(dataset).fit(training_records)
 zero_shot = model.predict(query_records)
 few_shot = model.adapt(support_records).predict(query_records)
 model.reset_adapt()

@@ -1,6 +1,6 @@
 # Model Card: Opal v2 EmeraldBay
 
-- **Model name:** Opal v2 EmeraldBay (`OpalV2EmeraldBay`)
+- **Model name:** Opal v2 EmeraldBay (`OpalEmeraldBay`)
 - **Endpoint:** Contextual population-mean expression-effect prediction for two-drug chemical combinations (`log2(1 + 10000 * x / libsize)`, combination minus matched `DMSO_TF` vehicle control) over 1,024 Ensembl genes (also verified on 2,048 genes).
 - **Benchmark track:** `emeraldbay-chem` (standalone Opal-Bench track; never averaged with `growth` or `norman-expression`).
 - **Code & weights licence:** `GPL-3.0-only`. No upstream dataset or raw single-cell data is redistributed.

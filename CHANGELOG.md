@@ -7,8 +7,8 @@
 
 ## V3 research models
 
-- `opal.norman_v3` exposes the canonical, exact-symmetry [Norman BALANCED model](docs/norman/MODEL_CARD.md) with its confirmation and audit records.
-- `opal.growth_v3` exposes [Growth CoComplex-Full, Compact-r64, Tiny-r32, Cold-Start PPI and G1 transfer](docs/growth/MODEL_CARD.md) with the locked growth confirmation records.
+- `opal.norman` exposes the canonical, exact-symmetry [Norman BALANCED model](docs/norman/MODEL_CARD.md) with its confirmation and audit records.
+- `opal.growth` exposes [Growth CoComplex-Full, Compact-r64, Tiny-r32, Cold-Start PPI and G1 transfer](docs/growth/MODEL_CARD.md) with the locked growth confirmation records.
 
 ## Opal v2 (2026-12-27)
 

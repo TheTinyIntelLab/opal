@@ -10,7 +10,7 @@ from bench.scorer import (
     BENCH_DIR, ROOT, RECEIPTS_DIR, SPLITS_PATH, load_context_and_truth,
     run_isolated, sha256_file,
 )
-from opal.norman import OpalV2Norman
+from opal.norman_expression import OpalNormanExpression
 
 
 def verify_preregistration(data_path: Path) -> None:
@@ -54,9 +54,9 @@ def main():
     splits = json.loads(SPLITS_PATH.read_text(encoding="utf-8"))
     checks = (("dev86", splits["dev_idx"]), ("full126", slice(None)))
     for label, indices in checks:
-        restored = OpalV2Norman.from_checkpoint(args.release_dir / f"opal_v2_norman_{label}.npz", ctx)
+        restored = OpalNormanExpression.from_checkpoint(args.release_dir / f"opal_v2_norman_{label}.npz", ctx)
         restored_predictions = restored.predict(pairs)
-        fresh = OpalV2Norman(ctx).fit(pairs[indices], doubles[indices])
+        fresh = OpalNormanExpression(ctx).fit(pairs[indices], doubles[indices])
         if not np.isfinite(restored_predictions).all():
             raise ValueError(f"Non-finite {label} checkpoint predictions")
         np.testing.assert_array_equal(restored_predictions, restored.predict(pairs[:, ::-1]))

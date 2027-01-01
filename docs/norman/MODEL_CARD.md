@@ -10,7 +10,7 @@ On Ahlmann-Eltze (*Nature Methods*, 2025), mean L2 was **2.2399** vs **2.2635** 
 
 The DEV audit lead over the incumbent grew from **+3.84** clean to **+22.89** under heavy single-cell noise, and to **+9.02** and **+11.28** with **10%** and **25%** gene dropout. Permuting labels dropped the score to **63.85**, consistent with the audit finding no label leakage. Canonical pair sorting in fit and predict reduced the maximum symmetry residual from **5.3e-10** in the locked implementation to **0.0e+00** in the canonical audit.
 
-Use `from opal.norman_v3 import make_opal_v3_balanced`. Pass a context with `singles` (targets × genes), `control_sd` (genes), and `single_n_cells` (targets). Optional `targets` and `gene_symbols` enable cis preservation, and `control` enables the expression floor. Call `fit(pairs, outcomes)` with zero-based target indices and a pair × gene outcome matrix, then `predict(pairs)`. The model can also predict from context alone. See the [v3 research record](RESEARCH_RECORD.md#v3-confirmation-record) for provenance and receipts.
+Use `from opal.norman import make_opal_norman_balanced`. Pass a context with `singles` (targets × genes), `control_sd` (genes), and `single_n_cells` (targets). Optional `targets` and `gene_symbols` enable cis preservation, and `control` enables the expression floor. Call `fit(pairs, outcomes)` with zero-based target indices and a pair × gene outcome matrix, then `predict(pairs)`. The model can also predict from context alone. See the [v3 research record](RESEARCH_RECORD.md#v3-confirmation-record) for provenance and receipts.
 
 Keep gene columns in the same order across context, outcomes and independent fits. Reordering them consistently preserves the fitted rank in synthetic probes, but small floating-point differences can round to different FP16 coefficients. The exact symmetry claim above applies to swapping the two target indices within a pair.
 
@@ -97,15 +97,15 @@ The primary data came from GEO `GSE133344` (Norman et al., *Science* 2019, DOI `
 Pass the measured `singles` matrix, per-gene `control_sd`, per-target `single_n_cells`, and the exact ordered `genes` and `targets` from the original assay context. The loader verifies the manifest, checkpoint SHA-256 and order hashes, then reconstructs the singles SVD and aligns its signs to the frozen coefficients. Pair input is an integer array of shape `(n_pairs, 2)` indexing the original target order.
 
 ```python
-from opal.norman import OpalV2Norman
+from opal.norman_expression import OpalNormanExpression
 
-model = OpalV2Norman.from_checkpoint(
+model = OpalNormanExpression.from_checkpoint(
     "release-assets/norman/opal_v2_norman_dev86.npz", context
 )
 predictions = model.predict(query_pairs)
 ```
 
-The dev86 checkpoint was fitted on development pairs and evaluated on the sealed holdout. The full126 checkpoint includes all 126 measured pairs, including the sealed pairs, and is intended for inference. For a fit from measured support, use `OpalV2Norman(context).fit_support(support_pairs, support_profiles)`.
+The dev86 checkpoint was fitted on development pairs and evaluated on the sealed holdout. The full126 checkpoint includes all 126 measured pairs, including the sealed pairs, and is intended for inference. For a fit from measured support, use `OpalNormanExpression(context).fit_support(support_pairs, support_profiles)`.
 
 ```bash
 python tools/norman/reproduce.py --data /path/to/norman_log2.npz
