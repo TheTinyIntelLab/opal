@@ -1,6 +1,6 @@
 # Opal v2 research preprint
 
-The manuscript is LaTeX. [`paper/main.tex`](../paper/main.tex) is the source, [`paper/references.bib`](../paper/references.bib) holds the twenty references, [`paper/arxiv.sty`](../paper/arxiv.sty) is the style file, and [`paper/main.pdf`](../paper/main.pdf) is the built document. It runs to 67 pages and carries 54 tables, one figure, and the run-by-run appendices for all five tracks.
+The manuscript is LaTeX. [`paper/main.tex`](../paper/main.tex) is the source, [`paper/references.bib`](../paper/references.bib) holds the twenty references, [`paper/arxiv.sty`](../paper/arxiv.sty) is the style file, and [`paper/main.pdf`](../paper/main.pdf) is the built document. It runs to 51 pages and carries 43 tables, the five-track schematic, and a run-by-run appendix covering every assay.
 
 Rebuild the PDF with any TeX distribution that ships `latexmk` and `bibtex`:
 
@@ -13,7 +13,7 @@ latexmk -pdf main.tex
 
 ## Links from the earlier preprint
 
-These anchors are kept so links written against the earlier Markdown manuscript still resolve. Each one names a section that is now in the PDF, reachable through the bookmark panel of a PDF reader.
+These anchors are kept so links written against the earlier Markdown manuscript still resolve. Most name a section the PDF still carries, reachable through the bookmark panel of a PDF reader. A few name material the restructured manuscript dropped: the Opal-Bench scopes moved out to the benchmark's own repository, and the per-cycle headings lost their dates when the chronology was folded into the appendix.
 
 <a id="abstract"></a>
 
