@@ -196,7 +196,12 @@ def anchors(path):
 
 
 def check_links():
-    documents = [*ROOT.glob('*.md'), *(ROOT / 'docs').rglob('*.md'), *(ROOT / 'src').rglob('*.md')]
+    documents = [
+        *ROOT.glob('*.md'),
+        *(ROOT / 'docs').rglob('*.md'),
+        *(ROOT / 'paper').glob('*.md'),
+        *(ROOT / 'src').rglob('*.md'),
+    ]
     broken, count = [], 0
     for document in sorted(documents):
         text = prose(document)
