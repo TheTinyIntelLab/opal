@@ -99,9 +99,9 @@ def test_exact_symmetry_in_fit_adapt_and_predict(screen):
 def test_missing_fit_or_partner_profile(screen):
     dataset, training, support, query = screen
     model = OpalEmeraldBay(dataset)
-    with pytest.raises(RuntimeError, match="before predicting"):
+    with pytest.raises(ValueError, match="before predicting"):
         model.predict(query)
-    with pytest.raises(RuntimeError, match="before adapting"):
+    with pytest.raises(ValueError, match="before adapting"):
         model.adapt(support)
     with pytest.raises(ValueError, match="at least one training record"):
         model.fit([])

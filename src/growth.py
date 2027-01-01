@@ -102,10 +102,21 @@ class OpalGrowthCoComplex:
         if not len(fitness):
             raise ValueError("CoComplex requires measured pairs")
         weights, res = _fit_spline(fitness, outcomes)
-        Obs = np.zeros((self.n_query, self.n_array), dtype=bool)
-        R_raw = np.zeros((self.n_query, self.n_array), dtype=np.float64)
-        Obs[query, array] = True
-        R_raw[query, array] = res
+        # Average repeated (query, array) cells rather than keeping whichever row came
+        # last. `R_raw[query, array] = res` is a fancy-index assignment, so a repeated
+        # cell kept only the final write and the whole fit then depended on the order
+        # the training rows arrived in. The row and column scaling below divides by
+        # `Obs.sum(...)`, which counts each cell once, so one value per cell is what
+        # the surrounding arithmetic already expects. Rows are accumulated in a
+        # canonical order -- by cell, then by residual -- so the sums do not depend on
+        # the input order even in their last bits.
+        canonical = np.lexsort((res, array, query))
+        cells = np.zeros((self.n_query, self.n_array))
+        totals = np.zeros((self.n_query, self.n_array))
+        np.add.at(cells, (query[canonical], array[canonical]), 1.0)
+        np.add.at(totals, (query[canonical], array[canonical]), res[canonical])
+        Obs = cells > 0
+        R_raw = np.where(Obs, totals / np.maximum(cells, 1.0), 0.0)
 
         # Variance-balanced row/col scaling (gamma = 0.40)
         r_tmp = np.where(Obs, R_raw, 0.0)

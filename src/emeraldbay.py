@@ -406,13 +406,13 @@ class OpalEmeraldBay(_LegacyEmeraldBay):
 
     def adapt(self, support_records: list[dict]) -> OpalEmeraldBay:
         if not self._fitted:
-            raise RuntimeError("Fit OpalEmeraldBay before adapting")
+            raise ValueError("fit the model before adapting")
         super().adapt(self._canonicalize(support_records, observed=True))
         return self
 
     def predict(self, records: list[dict]) -> np.ndarray:
         if not self._fitted:
-            raise RuntimeError("Fit OpalEmeraldBay before predicting")
+            raise ValueError("fit the model before predicting")
         if not records:
             return np.empty((0, self.ds.n_genes), dtype=np.float64)
         return super().predict(self._canonicalize(records))

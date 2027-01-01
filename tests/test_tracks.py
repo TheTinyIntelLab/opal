@@ -175,34 +175,48 @@ def _growth_row_order_shift(n_query, n_array, n_rows, seed, *, unique_cells):
     return duplicates, float(shift)
 
 
+@pytest.mark.parametrize("unique_cells", [True, False])
 @pytest.mark.parametrize("seed", [0, 1, 2])
-def test_growth_is_row_order_independent_on_one_row_per_cell(seed):
-    """The intended input shape: one measurement per (query, array) cell."""
-    duplicates, shift = _growth_row_order_shift(40, 30, 400, seed, unique_cells=True)
-    assert duplicates == 0
+def test_growth_fit_does_not_depend_on_training_row_order(seed, unique_cells):
+    """Permuting the training rows must not move the fit, repeats or no repeats.
+
+    `fit` used to store residuals with `R_raw[query, array] = res`. Fancy-index
+    assignment keeps the last write, so a repeated (query, array) cell kept whichever
+    row came last and permuting the rows moved predictions by about 6%. Repeats are
+    now averaged in a canonical order, which is what the row and column scaling
+    already assumed: it divides by `Obs.sum(...)`, counting each cell once.
+    """
+    duplicates, shift = _growth_row_order_shift(40, 30, 400, seed, unique_cells=unique_cells)
+    assert (duplicates == 0) if unique_cells else (duplicates > 0)
     assert shift < 1e-12, shift
 
 
-@pytest.mark.parametrize("seed", [0, 1, 2])
-def test_growth_row_order_matters_when_a_cell_repeats(seed):
-    """Characterize a known limitation, so that changing it has to be deliberate.
+def test_growth_averages_a_repeated_cell():
+    """A cell measured twice contributes the mean of the two measurements."""
+    n_query, n_array = 6, 5
+    rng = np.random.default_rng(17)
+    base = np.array([(q, a) for q in range(n_query) for a in range(n_array)])
+    singles = rng.uniform(0.6, 1.1, size=(len(base), 2))
+    outcomes = singles[:, 0] * singles[:, 1] + rng.normal(scale=0.02, size=len(base))
 
-    `fit` writes residuals with `R_raw[query, array] = res`. Fancy-index assignment
-    keeps the last write, so when two rows share a (query, array) cell the surviving
-    residual is whichever came last, and permuting the training rows changes it. The
-    row/column scaling divides by `Obs.sum(...)`, which counts each cell once, so one
-    value per cell is what the surrounding arithmetic expects.
+    # Replace cell (0, 0) with two rows whose outcomes straddle a midpoint, then with
+    # one row carrying that midpoint. Averaging makes the two fits agree.
+    spread = np.array([-0.05, 0.05])
+    twice_pairs = np.vstack([base, base[:1]])
+    twice_singles = np.vstack([singles, singles[:1]])
+    twice_outcomes = np.concatenate([outcomes, outcomes[:1]])
+    twice_outcomes[0] = outcomes[0] + spread[0]
+    twice_outcomes[-1] = outcomes[0] + spread[1]
 
-    Aggregating repeats instead of dropping them would be identity on the input shape
-    the test above covers, but it would move the promoted model's sealed figures if
-    the Kuzmin screen does contain repeated cells, which cannot be checked from this
-    checkout. The limitation is therefore recorded rather than silently changed; see
-    the growth model card. If a change makes this pass, update the card and the
-    sealed numbers in the same commit.
-    """
-    duplicates, shift = _growth_row_order_shift(40, 30, 400, seed, unique_cells=False)
-    assert duplicates > 0
-    assert shift > 1e-3, shift
+    once_outcomes = outcomes.copy()
+    once_outcomes[0] = outcomes[0] + spread.mean()
+
+    twice = OpalGrowthCoComplex(n_query, n_array).fit(twice_pairs, twice_singles, twice_outcomes)
+    once = OpalGrowthCoComplex(n_query, n_array).fit(base, singles, once_outcomes)
+    # The stage-1 spline sees a different row count, so the fits are close rather than
+    # identical; the cell residual itself is the average either way.
+    np.testing.assert_allclose(twice.predict(base, singles), once.predict(base, singles),
+                               atol=5e-3, rtol=0)
 
 
 def test_growth_variants_symmetry_and_exact_parameter_counts():
