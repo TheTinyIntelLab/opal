@@ -1,8 +1,10 @@
 """Re-run the historical EmeraldBay confirmation in a fresh output directory."""
 from __future__ import annotations
 
+from argparse import Namespace
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from replay_inputs import (
     CODE_PATH, HISTORICAL_CODE_SHA256, RECEIPTS, SEALED_RECEIPT_SHA256,
@@ -11,6 +13,15 @@ from replay_inputs import (
 from harness import run_capped, save_receipt, sha256_file
 
 import numpy as np
+
+
+def export_refitted_weights(args: Namespace, path: Path) -> dict:
+    ds = load_dataset(args)
+    model = _LegacyEmeraldBay(ds)
+    model.fit([r for r in ds.matched if r["is_dev"]])
+    with path.open("xb") as stream:
+        np.savez_compressed(stream, **model.weight_arrays_fp16())
+    return {"sha256": sha256_file(path)}
 
 
 def main() -> None:
@@ -28,14 +39,12 @@ def main() -> None:
     res_sealed = run_capped(evaluate_replay, args, "sealed")
     p_sealed = save_receipt(res_sealed, output_dir)
 
-    # Export locally refitted weights under a separate filename.
-    ds = load_dataset(args)
-    dev_matched = [r for r in ds.matched if r["is_dev"]]
-    model = _LegacyEmeraldBay(ds)
-    model.fit(dev_matched)
+    # Publish the local export only after the capped refit completes.
     w_path = output_dir / "refitted_weights.npz"
-    with w_path.open("xb") as stream:
-        np.savez_compressed(stream, **model.weight_arrays_fp16())
+    with TemporaryDirectory(dir=output_dir) as temp:
+        staged = Path(temp) / w_path.name
+        refit = run_capped(export_refitted_weights, args, staged)
+        staged.rename(w_path)
 
     bl = {name: json.loads((RECEIPTS / f"{name}__sealed.json").read_text(encoding="utf-8")) for name in [
         "ZERO", "ADD", "MID", "MAX_ABS", "BLISS_EXPR", "LOEWE_EXPR",
@@ -81,9 +90,6 @@ def main() -> None:
     )
     verdict = "PROMOTE" if (g1 and g2 and g3 and g4 and fp["within_caps"]) else "REJECT"
 
-    # Release the primary fit before loading the larger panel.
-    del ds.estimate_single
-    del ds, dev_matched, model
     res_2048 = run_capped(evaluate_replay, args, "sealed", True)
     with (output_dir / "secondary_2048_check.json").open("x", encoding="utf-8", newline="\n") as stream:
         stream.write(json.dumps(res_2048, indent=2, sort_keys=True) + "\n")
@@ -93,7 +99,7 @@ def main() -> None:
         "historical_sealed_receipt_sha256": SEALED_RECEIPT_SHA256,
         "adapted_model_code_sha256": sha256_file(CODE_PATH),
         "local_sealed_receipt_sha256": sha256_file(p_sealed),
-        "local_refitted_weights_sha256": sha256_file(w_path),
+        "local_refitted_weights_sha256": refit["sha256"],
         "gates": {"G1": g1, "G2": g2, "G3": g3, "G4": g4, "within_caps": fp["within_caps"],
                   "beats_all_frontier": beats_all_frontier_score},
         "verdict": verdict,
