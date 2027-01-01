@@ -1,4 +1,6 @@
-# Opal Growth v3 Frontier Research Report
+# Research Record — Growth (Kuzmin SGA digenic yeast)
+
+The sealed research run is recorded here as `GROWTH_V3_FRONTIER`; the entrant names below are the published ones. The [model card](MODEL_CARD.md) carries the package API and the headline results.
 
 - **Date (IST):** 2027-01-01 13:20 IST
 - **Lab:** The Tiny Intelligence Lab (https://thetinyintelligencelab.vercel.app/)

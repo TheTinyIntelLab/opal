@@ -1,6 +1,12 @@
-# Opal v3 Growth model card
+# Model Card — Growth (`OpalV3-Growth-CoComplex`)
 
-**Stress-test loss.** CoComplex-Full overfits at synthetic label noise σ = **0.05** and **0.10**, and with only **10%** of training data. Its RMSE versus Aniso-r32 was **0.05906 vs 0.05687**, **0.08849 vs 0.06969**, and **0.06374 vs 0.06311**, respectively. Adaptive Marchenko–Pastur λ scaling remains future work.
+- **Model name:** `OpalV3-Growth-CoComplex-Full`, with the distilled `Compact-r64` and `Tiny-r32` variants, the `ColdStart-PPI` head and the G1 transfer calibrator (`opal.growth`).
+- **Endpoint:** Pair fitness on the original assay scale for a digenic yeast SGA pair, from the two single-mutant fitness values.
+- **Benchmark:** Sealed five-fold Kuzmin SGA (Kuzmin et al., *Science*, 2018), protocols G2-A (unseen pair, zero external data), G2-B (cold-start unseen query, MIT STRING v9.1 priors) and G1 (human-to-yeast transfer).
+- **Code licence:** `GPL-3.0-only`. No upstream data, PPI networks or fitted checkpoints are redistributed.
+- **Verdict:** **PROMOTE** for G2-A (all three variants) and G2-B. **REJECT** for G1 transfer, on the unrounded `k = 0` gate. Honest negatives are published below and in the [research record](RESEARCH_RECORD.md).
+
+**Honest negative — stress-test loss.** CoComplex-Full overfits at synthetic label noise σ = **0.05** and **0.10**, and with only **10%** of training data. Its RMSE versus Aniso-r32 was **0.05906 vs 0.05687**, **0.08849 vs 0.06969**, and **0.06374 vs 0.06311**, respectively. Adaptive Marchenko–Pastur λ scaling remains future work. The research record lists the four further DEV negatives: heteroscedastic `sd`-EM weighting, full row/column variance normalization, G2-B PSD PPR-KRR and sick-mutant activity scaling.
 
 ## Sealed five-fold Kuzmin SGA, G2-A
 
@@ -22,7 +28,7 @@ Tiny-r32 beats Aniso-r32 at less than half the compressed size. CoComplex-Full's
 
 Cold-Start PPI scored **0.05949 RMSE** against the prior ceiling of **0.06236**. The MIT-licensed input distribution uses STRING v9.1 from **2013**, which predates the **2018** Kuzmin screen and rules out temporal leakage from that screen into the network version used.
 
-G1 transfer reached **0.06321 ± 0.00046 RMSE** at `k = 20`, from **0.06934 ± 0.00931**, and **0.06291** at `k = 500`, beating the **0.06292** multiplicative baseline. In the [research record](GROWTH_V3_FRONTIER_REPORT.md), zero-shot MID scored **0.06562** versus **0.06292** for multiplicative, and the human prior scored **0.07049**. Removing collinear GBM features brought RMSE to **0.06718 ± 0.00675** at `k = 20`. Strain-level under-shrinkage added **0.00063** RMSE at `k = 100` and **0.00126** at `k = 500`.
+G1 transfer reached **0.06321 ± 0.00046 RMSE** at `k = 20`, from **0.06934 ± 0.00931**, and **0.06291** at `k = 500`, beating the **0.06292** multiplicative baseline. In the [research record](RESEARCH_RECORD.md), zero-shot MID scored **0.06562** versus **0.06292** for multiplicative, and the human prior scored **0.07049**. Removing collinear GBM features brought RMSE to **0.06718 ± 0.00675** at `k = 20`. Strain-level under-shrinkage added **0.00063** RMSE at `k = 100` and **0.00126** at `k = 500`.
 
 **Locked H-G1 verdict is REJECT.** At `k = 0`, transfer matches the multiplicative null at `0.06292385749939415` RMSE, above the literal `0.06292` gate before rounding.
 
