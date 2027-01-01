@@ -42,10 +42,12 @@ few hundred kilobytes.
 Opal-Norman Balanced reached mean L2 2.2399 on Panel B of the Ahlmann-Eltze protocol from
 17,332 parameters in a 33,572-byte archive. On the same panel the quoted comparison gives 3.4785 for
 Geneformer, 4.0956 for GEARS, 4.2793 for scBERT, 4.2794 for UCE, 4.6159 for scGPT, 4.7216 for
-scFoundation, and 12.2047 for CPA. Those seven figures are quoted from that study rather than
-re-measured here, and they come from its own separately run evaluation rather than a head-to-head
-on identical observations. Those comparators were themselves adapted to this assay, so the
-contrast is not a fitted model against unfitted ones.
+scFoundation, and 12.2047 for CPA. Those seven figures are quoted rather than re-measured here,
+from a separately run evaluation rather than a head-to-head on identical observations. For the
+three that study documents, GEARS, scGPT, and scFoundation, the comparators were fine-tuned on
+this assay, so the contrast is not a fitted model against unfitted ones. The Geneformer, scBERT,
+UCE, and CPA figures are transcribed from an internal dossier and could not be re-verified
+against the published article.
 The few-shot human growth model passed all three registered
 criteria on the one-shot GSE154112 holdout. Yeast CoComplex reached 0.05005 RMSE on held-out
 strain pairs at 245.4 KB. The chemical spline reached 8.912, 8.531, and 9.612 RMSE on three
@@ -68,7 +70,7 @@ few-shot calibration $\cdot$ dose response $\cdot$ small models $\cdot$ reproduc
 \section{Introduction}
 \label{sec:intro}
 
-A 33,572-byte model beat all seven learned comparators in the Ahlmann-Eltze Panel B
+A 33,572-byte model beat every learned comparator quoted in the Ahlmann-Eltze Panel B
 comparison. It did so by refusing to learn
 most of the problem. The measured single-gene effects already imply an additive prediction for
 the pair, and that prediction is close. What Opal-Norman fits is the part the additive
@@ -726,9 +728,9 @@ CPA (quoted) & 12.2047 & --- & --- & --- & --- & --- & --- & --- \\
 \end{longtable}
 \endgroup
 
-Sources: confirmation, Bench B; dossier Part 4 \S2A for quoted models and the earlier frontier replay.
+Sources: confirmation, Bench B; dossier Part 4 \S2A for quoted models and the earlier frontier replay. The quoted rows are transcriptions, not measurements made here; see the note below on which of them the cited study documents.
 
-Panel B evaluated 302 pairs and 1,000 genes on the natural-log scale. Balanced won 57.9\% of pairs against the incumbent with paired Wilcoxon \texttt{p = 2.46e-4}, GI residual correlation 0.6264, and top-1\% GI AUC 0.8801. Its fit took 0.291 s with 17,332 parameters and a 32.8 KB gzip footprint. The 20,072 parameters and 37.8 KB in Table~\ref{tab:2} describe a separate fit on the sealed benchmark split. The individual L2 results for the seven external learned comparators come from the published comparison transcribed in dossier Part 4 \S2A. Its range is 3.4785--12.2047. The reported 32--70 GB GPU-memory range covers the group, and individual memory measurements are unavailable in this record.
+Panel B evaluated 302 pairs and 1,000 genes on the natural-log scale. Balanced won 57.9\% of pairs against the incumbent with paired Wilcoxon \texttt{p = 2.46e-4}, GI residual correlation 0.6264, and top-1\% GI AUC 0.8801. Its fit took 0.291 s with 17,332 parameters and a 32.8 KB gzip footprint. The 20,072 parameters and 37.8 KB in Table~\ref{tab:2} describe a separate fit on the sealed benchmark split. The individual L2 results for the seven external learned comparators come from the published comparison transcribed in dossier Part 4 \S2A. Its range is 3.4785--12.2047. That dossier is not shipped with this release. The publicly readable revisions of the cited study evaluate GEARS, scGPT, and scFoundation; they do not report Geneformer, scBERT, or UCE, and mention CPA only as prior work. Those four rows therefore rest on the dossier transcription alone and were not re-verified against the published article, which was not accessible to us. The protocol does reconcile: five published splits of 62 held-out pairs give the 310 published evaluations from which 302 matched our data. The reported 32--70 GB GPU-memory range covers the group, and individual memory measurements are unavailable in this record.
 
 \begingroup\footnotesize
 \setlength{\tabcolsep}{4.0pt}
