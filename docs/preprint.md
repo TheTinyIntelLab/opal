@@ -1,6 +1,6 @@
 # Opal v2 research preprint
 
-The manuscript is LaTeX. [`paper/main.tex`](../paper/main.tex) is the source, [`paper/references.bib`](../paper/references.bib) holds the twenty references, [`paper/arxiv.sty`](../paper/arxiv.sty) is the style file, and [`paper/main.pdf`](../paper/main.pdf) is the built document. It runs to 41 pages and carries 44 tables, the five-track schematic, and a run-by-run appendix covering every assay.
+The manuscript is LaTeX. [`paper/main.tex`](../paper/main.tex) is the source, [`paper/references.bib`](../paper/references.bib) holds the twenty references, [`paper/arxiv.sty`](../paper/arxiv.sty) is the style file, and [`paper/main.pdf`](../paper/main.pdf) is the built document. It runs to 42 pages and carries 44 tables, the five-track schematic, and a run-by-run appendix covering every assay.
 
 Rebuild the PDF with any TeX distribution that ships `latexmk` and `bibtex`:
 

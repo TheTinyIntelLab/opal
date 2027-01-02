@@ -19,16 +19,32 @@ disk. It does not.
 
 ## Cost of a rebuild
 
-**The builder is not in this repository.** `build_emeraldbay_full.py` has been recovered and read, but it
-is not shipped here, so nothing below runs from this checkout and no rebuild was attempted. The figures are
-reported by that box and are recorded so the cost is not misread, not so a reader can follow them
-as instructions. A third party wanting to rebuild needs the builder as well as the upstream data.
+**The builder now ships here** as
+[`tools/emeraldbay/prepare_data.py`](../../tools/emeraldbay/prepare_data.py). No rebuild has been
+run from this checkout — the figures below are still the original run's — but a third party no
+longer needs anything beyond this repository and the upstream data.
 
-As reported, the builder streams all 116 shards of `tahoebio/EmeraldBay` at revision
+It streams all 116 shards of `tahoebio/EmeraldBay` at revision
 `f2a0be6b02f731553657f0115c345b20bb020ede`, totalling `57,710,195,953` bytes (53.75 GiB), over
-`1,831,648` valid cells and `0` invalid cells. It verifies each shard's SHA-256 against the
-Hugging Face LFS OID and deletes each shard as soon as it has been folded in, so the download is
-57.71 GB while the disk holds one shard at a time.
+`1,831,648` valid cells and `0` invalid cells. Each shard is folded in and deleted immediately, so
+the download is 57.71 GB while the disk holds one shard at a time.
+
+Each shard is checked against the SHA-256 the original build recorded for it, shipped as
+[`provenance_shards.json`](../../tools/emeraldbay/provenance_shards.json) and pinned in the
+[replication manifest](../replication/MANIFEST.sha256). That is a stricter check than the original
+run's, which compared against the Hugging Face LFS OID: a shard that changed upstream together
+with its published OID would have passed there and fails here. The 116 recorded sizes sum to the
+`57,710,195,953` bytes above, which a test asserts.
+
+The outputs are checked against the digests the sealed receipts carry, so a rebuild reports
+success or failure rather than leaving the reader to compare by hand. Gene selection ranks tokens
+on the vehicle controls alone, which is what keeps it free of leakage from the conditions the
+benchmark scores, and the group order, the stable sort before accumulation and the `float32`
+accumulator are all preserved from the original, because each one fixes the output bytes.
+
+Six tests cover the builder without any download, including a five-cell synthetic shard folded end
+to end and compared against hand-computed means. They do not establish that a real rebuild
+reproduces the recorded digests; nothing in this checkout can, at 57.71 GB of transfer.
 
 | Resource | Reported requirement |
 |---|---|
@@ -49,8 +65,9 @@ derived aggregate may be redistributed under CC BY 4.0 with that attribution.
 
 Both files are needed, not just the aggregate: the replay verifies and loads `emeraldbay_full_2048.npz`, `group_counts.parquet` and the two upstream metadata Parquets, and checks them against `splits_locked.json` and the preregistration lock. Publishing the aggregate alone would leave a reader unable to run anything.
 
-It is not committed to this repository. Binary aggregates are a forbidden suffix in the release
-gate, and a 32 MiB file does not belong in git history. Publishing it as a release or archive asset
+The aggregate itself is not committed to this repository. Binary aggregates are a forbidden suffix
+in the release gate, and a 32 MiB file does not belong in git history; the builder that produces it
+is committed, which is the part a reader needs. Publishing it as a release or archive asset
 would reduce what a third party has to fetch, but it is **not sufficient on its own**: the replay
 verifies and loads four files, so `group_counts.parquet` would have to be published with it, and
 the two upstream metadata Parquets must still be retrievable at their pinned digests. Whether to

@@ -5,30 +5,35 @@ refuses any archive whose SHA-256 is not
 `f67eee81f4cbc58b5f1f7cde68e24e6616c6b54e1b064315ab47ed378ba44c61`, so a rebuild that is
 numerically correct but serialised differently still cannot replay the sealed result.
 
-This file records the contract the research box reports as producing those exact bytes. It exists
-because [`prepare_data.py`](../../tools/norman/prepare_data.py) recovers the same science from the
-public GEO supplements without reproducing the digest: two runs gave
-`6b41af6d1201e818cf820e7e721f042b34ede161944a35554baaecd6e1b17291`, and the canonical hashes for
-`single_n_cells`, `targets` and `gene_symbols` matched while `singles`, `control` and `control_sd`
-differed, so recompression alone cannot close the gap.
+This file records the contract that produces those exact bytes, recovered from the original
+builder, `build_norman_dataset.py`. [`prepare_data.py`](../../tools/norman/prepare_data.py) now
+implements all nine steps below.
 
 **What is and is not established here.** The archive itself was verified in this checkout: it
 carries the preregistered digest, the sealed replay runs on it, and its fourteen members were read
-back and confirmed to match the names, order and dtypes recorded in step 9 below. The steps
-themselves come from the original builder, `build_norman_dataset.py`, which has been recovered and
-read; no run in this repository has yet demonstrated that following them reproduces the digest,
-because `prepare_data.py` has not been ported to them.
+back and confirmed to match the names, order and dtypes recorded in step 9. The arithmetic of the
+rebuilder is covered by tests that need no download, including a sixteen-cell synthetic cohort run
+through the whole builder against hand-computed profiles. What has **not** happened in this
+checkout is a rebuild from the real supplements: that needs the four `GSE133344_filtered_*` files,
+about 1.1 GB, which are not present here. So the digest is not claimed as reproduced.
 
-**The size of that port is now known.** `prepare_data.py` writes **nine** of the fourteen members.
-It emits no `double_n_cells` and none of `singles_half0`, `singles_half1`, `doubles_half0` or
-`doubles_half1`, because it never implements the split-half assignment in step 4, and it places
-`single_n_cells` before `targets` where the archive places it after `gene_symbols`. Among the nine
-it does write, `control_sd` is computed with sparse `.mean()` and `.power(2).mean()` reductions
-rather than the `np.add.at` accumulation in step 8 — the same quantity in a different summation
-order, which is why its bytes differ. Two further things will matter once the arrays are right, on
-the evidence of the chemical archive, which was closed this way: the ZIP `create_system` field,
-which Python takes from the running platform and which the chemical builder now pins to 3, and,
-because this archive uses `np.savez_compressed` rather than an uncompressed write, the zlib build.
+**What the port changed.** Until this pass `prepare_data.py` wrote **nine** of the fourteen members
+and could not have matched the digest whatever its arithmetic did. It emitted no `double_n_cells`
+and none of `singles_half0`, `singles_half1`, `doubles_half0` or `doubles_half1`, because it never
+implemented the split-half assignment in step 4, and it placed `single_n_cells` before `targets`
+where the archive places it after `gene_symbols`. Among the nine it did write, `control_sd` came
+from sparse `.mean()` and `.power(2).mean()` reductions rather than the `np.add.at` accumulation in
+step 8 — the same quantity in a different summation order, which is why its bytes differed. Those
+runs landed on `6b41af6d1201e818cf820e7e721f042b34ede161944a35554baaecd6e1b17291`. All of that is
+now fixed: fourteen members in archive order, float64 `np.add.at` accumulation, the seeded
+split-half traversal, the log-space control spread, and two streaming passes over the matrix in
+place of a whole-matrix CSR load, which is what the accumulation order in step 8 requires.
+
+One further thing may still matter. On the evidence of the chemical archive, closed this way during
+the same pass, the ZIP `create_system` field decides reachability across platforms; `write_archive`
+now pins it to 3, as the chemical builder does. Because this archive is written compressed rather
+than stored, the zlib build can still differ where every array is identical. That is recorded
+rather than worked around: a mismatch with matching arrays points at the compressor.
 
 ## Inputs
 
@@ -36,11 +41,17 @@ The four filtered supplements of GEO series `GSE133344`, hash-pinned in `prepare
 `GSE133344_filtered_barcodes.tsv.gz`, `GSE133344_filtered_genes.tsv.gz`,
 `GSE133344_filtered_cell_identities.csv.gz` and `GSE133344_filtered_matrix.mtx.gz`.
 
-The condition map comes from `configs/datasets/norman-log2.json`, reported at SHA-256
-`b8ad513dd531fb5bd4e51b0f24990df6bd5a56be25031ae5c79280273d107c18`, declaring 237 conditions and
-the QC bounds `minimum_library=500`, `maximum_library=20000`, `minimum_cells=50`. That file is
-**not in this repository** and the digest was not checked here; it is quoted as received. A reader
-rebuilding from scratch needs it and must obtain it separately.
+The condition map now ships in the checkout as
+[`tools/norman/dataset_config.json`](../../tools/norman/dataset_config.json), 81,146 bytes at
+SHA-256 `b8ad513dd531fb5bd4e51b0f24990df6bd5a56be25031ae5c79280273d107c18`, verified here and
+pinned in the [replication manifest](../replication/MANIFEST.sha256). It declares 237 conditions and
+the QC bounds `minimum_library=500`, `maximum_library=20000`, `minimum_cells=50`. A reader
+rebuilding from scratch no longer has to obtain it separately.
+
+It also carries `split_seed = 1729`, which governs bench fold assignment and **not** the split
+halves of step 4: those are drawn from `default_rng(31415)`, as the original builder does. Using
+the config's seed there would change all four half arrays and the digest, so the builder pins 31415
+and says why next to the constant.
 
 ## The nine steps
 
@@ -126,9 +137,12 @@ digest. The two headline scores matched their frozen receipts to `2.84e-14`, dev
 holdout `138.564468`; the remaining few-shot metrics are checked by the runner at `5e-4` absolute
 tolerance, so that is the bound on them, not `2.84e-14`.
 
-`prepare_data.py` has not been ported to the steps above, and its output still lands on
-`6b41af6d...` while writing nine of the fourteen members. Whether these steps are sufficient to
-reproduce the digest is untested, and testing it needs the four GEO supplements, about 1.1 GB.
-The chemical track closed exactly this kind of gap during the same pass, so the approach is known:
-match the members and their order, match the accumulation order, then pin the archive's platform
-field. See the [replication report](../replication/REPLICATION.md).
+`prepare_data.py` now implements every step above, and its tests pass here: the synthetic cohort
+reproduces hand-computed profiles, the writer produces the fourteen members in archive order with
+the platform field pinned, and the cohort guard refuses a run that drifts from 80,576 cells, 8,019
+controls and a median control library of 14,048. Whether following these steps reproduces the
+preregistered digest is still **untested**, because testing it needs the four GEO supplements,
+about 1.1 GB, which are not in this checkout. The chemical track closed exactly this kind of gap
+during the same pass by the same route — match the members and their order, match the accumulation
+order, then pin the archive's platform field — so the remaining risk is concentrated in the zlib
+build. See the [replication report](../replication/REPLICATION.md).

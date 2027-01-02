@@ -49,13 +49,15 @@ python tools/check_release.py --artifacts release-dist
 
 Extract the built source archive into a separate directory and run `python -m pytest tests -q -rs` in its root to verify the packaged source. It skips only the release-asset tests whose separate files are absent, along with tests whose explicit environment requirements are unmet. These checks verify the package, frozen file hashes, and synthetic behavior. Benchmark replay has separate input requirements.
 
-Five scripts rebuild, recover or replay from public sources. Each reads its inputs from outside the checkout and exits non-zero on a mismatch.
+Six scripts rebuild, recover or replay from public sources. Each reads its inputs from outside the checkout and exits non-zero on a mismatch.
 
 ```bash
 # Norman arrays from the four public GSE133344 GEO supplements, downloaded into /path/to/geo
 python tools/norman/prepare_data.py --help
 # compare a rebuilt Norman archive with the published references
 python tools/norman/verify_rebuild.py --help
+# EmeraldBay aggregates from the pinned upstream shards, one shard on disk at a time
+python tools/emeraldbay/prepare_data.py --help
 # chemical cache from the public NCI-ALMANAC archive
 python tools/chem/prepare_data.py --help
 # replay the sealed chemical three-split evaluation from a prepared cache
@@ -64,7 +66,11 @@ python tools/chem/reproduce.py --help
 python tools/norman/recover_external_comparison.py --source-data /path/to/perturbation_prediction.xlsx
 ```
 
-`--help` lists each script's arguments. The Norman and chemical rebuilds recover the documented cohorts but do not reproduce the recorded archives byte for byte, and the [replication record](replication/REPLICATION.md#can-an-outside-researcher-re-derive-each-model) states what that blocks. The chemical evaluation nonetheless replays in full: `tools/chem/reproduce.py` rebuilds the three pre-registered five-fold splits from the cache and scores the shipped model against the sealed receipt, matching every fold. It gates on the exact cache digest, so a locally rebuilt cache in a newer environment is refused even though the evaluation itself reproduces. With `--data` pointing at the preregistered `norman_log2.npz`, the recovery script also reports the 302-of-310 match and each comparator's mean L2 over those 302 matched pair-evaluations.
+`--help` lists each script's arguments.
+
+The chemical rebuild reproduces its recorded cache byte for byte, and the sealed chemical evaluation then replays in full: `tools/chem/reproduce.py` rebuilds the three pre-registered five-fold splits from the cache and scores the shipped model against the sealed receipt, matching every fold with its cache-digest gate on.
+
+The Norman and EmeraldBay rebuilds have not been shown to reproduce their recorded archives, because neither input is present in this checkout: the Norman supplements are about 1.1 GB and an EmeraldBay rebuild transfers about 57.71 GB. Both builders implement every recorded step and are covered by tests that need no download, and both check their output against the recorded digest and exit non-zero on a mismatch, so running one tells you the answer. The [replication record](replication/REPLICATION.md#can-an-outside-researcher-re-derive-each-model) states what is and is not established for each. With `--data` pointing at the preregistered `norman_log2.npz`, the recovery script also reports the 302-of-310 match and each comparator's mean L2 over those 302 matched pair-evaluations.
 
 Every released checkpoint has its digest published next to it, so a download can be checked without this checkout. Each directory under [`release-assets/`](../release-assets/) carries a `SHA256SUMS.txt`, and the Balanced Norman checkpoint adds `SHA256SUMS_balanced.txt`.
 
