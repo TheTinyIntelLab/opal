@@ -81,30 +81,34 @@ Kept outside this repository, and not redistributed:
 - The sealed evaluation runner `run_chem_v5_surface.py`, the bit-exactness driver `verify_bitexact_box.py`, and the development-only diagnostics `diag_residuals.py`, `dev_explore_p1.py` through `dev_explore_p5.py`, `dev_profile_fast.py` and `dev_stage3f_fix.py`.
 - The preprocessed cache `nci_almanac_top50_617.npz`. NCI-ALMANAC is public domain, but this package redistributes no upstream data; callers build their own arrays.
 
-## What would close the sealed replay (assessed 2027-01-02)
+## Replay status (2027-01-02)
 
-A search of this checkout and of the local git history, including deleted paths, every local and
-remote-tracking branch, tags and reflog-reachable objects, found no historical three-split runner
-and no Chem fold manifest. The deleted `tools/prepare_chemical.py` is an unrelated seven-pair
-ComboSciPlex feasibility study. Three things would close it, and they are worth requesting together
-rather than one at a time.
+The sealed three-split evaluation replays. `tools/chem/reproduce.py` reconstructs the three
+pre-registered five-fold splits directly from the prepared cache and scores the promoted
+`OpalChemSpline` against the sealed receipt. Run in this checkout from the public NCI-ALMANAC
+archive alone, it matched all three splits by five folds by four metrics: B Primary RMSE
+`8.911525` with a maximum fold delta of `5.51e-14`, B Balanced `8.531123` at `1.42e-14`, and C
+`9.612414` at `8.88e-15`, with zero group leakage across the fifteen folds.
 
-1. **The original cache and its writer.** `nci_almanac_top50_617.npz` at SHA-256
-   `f6347c809be32daeb07bf2c094f6727d763fa6045328d8e07df1723f0650eed8`. For a public byte-for-byte
-   rebuild rather than just the file, also the original preprocessing and serialisation command:
-   row and vocabulary order, every member in ZIP order, shapes, exact dtype descriptors, array
-   order, NPY format version, ZIP metadata and compression settings, and the Python, NumPy and
-   zlib versions. The current public rebuild yields `8dc03345...` at 2,647,105 bytes.
+The splits are fully determined by the cache, which is why no fold manifest is needed:
 
-2. **The exact fold assignments.** Ordered train and test row indices for folds 0–4 of all three
-   splits, tied to that cache digest, with row and group counts. If the generator is supplied
-   instead, it needs the exact group-ID construction, the `GroupKFold` version and settings, and
-   for B Balanced the seed, the hash-input bytes, the ordering and tie rules, and the mapping from
-   shuffled matrices to numbered folds. B Primary and C are deterministic and already checkable;
-   B Balanced is the one that is not.
+- `pair_id = dA * n_drugs + dB` and `mat_id = pair_id * n_cells + cIdx`.
+- B Primary: `GroupKFold(5)` on `mat_id`. C: `GroupKFold(5)` on `pair_id`. Neither takes a seed.
+- B Balanced: permute `np.unique(mat_id)` with `np.random.default_rng(seed)` where `seed` is the
+  first four bytes of `sha256(b"nci_scenB_balanced_5fold")` read little-endian, split the result
+  into five parts with `np.array_split`, and hold out `np.isin(mat_id, part)` in each fold.
 
-3. **The sealed scorer and run configuration.** `run_chem_v5_surface.py` with its Stage 3d
-   dependencies, `verify_bitexact_box.py` for the audit, and the exact command and environment:
-   dependency versions, BLAS backend and thread settings, and the estimator and corruption RNG
-   settings behind the full receipt. The record specifies single-threaded audits under
-   `PYTHONHASHSEED=0` and `999`.
+**Scope.** This replays the promoted model that `src/chem.py` ships. The receipt also records the
+two rejected Surface variants, which are not shipped and not replayed here, and a corruption audit,
+which is also not replayed.
+
+**What is still open.** The prepared archive's bytes. Storing `dA`, `dB` and `cIdx` as `int32`,
+carrying the `drugs` and `cells` label vectors and writing uncompressed reproduces the historical
+size of `21,769,007` bytes exactly and deterministically, but this environment (Python 3.14.0,
+NumPy 2.3.5) lands on `394b37f6b436e2ddb631265b075f2aedb3e482957839b09451fd4f6885d1f24b` rather
+than the recorded `f6347c809be32daeb07bf2c094f6727d763fa6045328d8e07df1723f0650eed8`. Four member
+orderings were tested and all gave that same size and none the recorded digest, so ordering is not
+the cause. The research box reports byte-exact reproduction under Python 3.13.5 and NumPy 2.6.0.
+Since `reproduce.py` gates on the exact cache digest, a reader rebuilding in a newer environment is
+stopped by that gate even though the evaluation replays; closing this needs the original writer's
+exact NumPy and zlib versions, or a digest recorded per environment.
