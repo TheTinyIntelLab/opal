@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import runpy
 import sys
+import zipfile
 from zipfile import ZipFile
 
 import numpy as np
@@ -111,21 +112,40 @@ def prepare_data(raw: pd.DataFrame, fitted_on: dict) -> dict[str, np.ndarray]:
     print(f"Kept {observed[0]} dose rows, {n_drugs} drugs, {n_cells} cells, "
           f"{observed[3]} pairs and {observed[4]} matrices", flush=True)
 
-    # The historical archive stored the index columns as int32 and carried the two
-    # label vectors beside them. Both are part of the bytes the locked digest covers.
+    # The historical archive stored the index columns as int32 and carried the two label
+    # vectors last. Member order, these dtypes and the absence of compression are all part
+    # of the bytes the locked digest covers, so none of them is free to change.
     return {
         "dA": drug_a.astype("<i4", copy=False),
         "dB": drug_b.astype("<i4", copy=False),
         "cIdx": cell_index.astype("<i4", copy=False),
-        "drugs": drugs.astype("<i8", copy=False),
-        "cells": np.array(cells.tolist(), dtype=object),
         "gA": rows["gA"].to_numpy(dtype="<f8"),
         "gB": rows["gB"].to_numpy(dtype="<f8"),
         "cA": np.log10(rows["CONC1"].to_numpy(dtype="<f8")),
         "cB": np.log10(rows["CONC2"].to_numpy(dtype="<f8")),
         "exp_g": rows["EXPECTEDGROWTH"].to_numpy(dtype="<f8"),
         "y": rows["PERCENTGROWTH"].to_numpy(dtype="<f8"),
+        "drugs": drugs.astype("<i8", copy=False),
+        "cells": np.array(cells.tolist(), dtype=object),
     }
+
+
+def write_archive(path: Path, arrays: dict[str, np.ndarray]) -> None:
+    """Write the prepared arrays exactly as the historical builder did.
+
+    This is np.savez's own layout (uncompressed, one .npy member per array, written with
+    force_zip64), with one addition: ZIP entries record the writer's operating system, and
+    Python's zipfile takes that from sys.platform, 0 on Windows against 3 everywhere else.
+    The locked archive was written on Linux, so an unpatched Windows run cannot reproduce
+    its digest however correct the arrays are. Pinning the field to 3 makes the recorded
+    digest reachable on every platform and changes nothing on the one that produced it.
+    """
+    with zipfile.ZipFile(path, "x", zipfile.ZIP_STORED, allowZip64=True) as archive:
+        for name, value in arrays.items():
+            entry = zipfile.ZipInfo(name + ".npy")
+            entry.create_system = 3
+            with archive.open(entry, "w", force_zip64=True) as member:
+                np.lib.format.write_array(member, np.asanyarray(value), allow_pickle=True)
 
 
 def verify_cohort(arrays: dict[str, np.ndarray], manifest: dict) -> None:
@@ -174,9 +194,7 @@ def main() -> int:
     manifest = json.loads((RELEASE_DIR / "manifest.json").read_text(encoding="utf-8"))
     arrays = prepare_data(raw, manifest["fitted_on"])
     verify_cohort(arrays, manifest)
-    # Uncompressed, as the historical writer was: compression changes the archive bytes.
-    with args.output.open("xb") as output:
-        np.savez(output, **arrays)
+    write_archive(args.output, arrays)
     actual = sha256_file(args.output)
     expected = manifest["cache_sha256"]
     print(f"Prepared {args.output} ({args.output.stat().st_size} bytes, SHA-256 {actual})", flush=True)

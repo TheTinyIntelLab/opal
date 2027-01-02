@@ -102,13 +102,21 @@ The splits are fully determined by the cache, which is why no fold manifest is n
 two rejected Surface variants, which are not shipped and not replayed here, and a corruption audit,
 which is also not replayed.
 
-**What is still open.** The prepared archive's bytes. Storing `dA`, `dB` and `cIdx` as `int32`,
-carrying the `drugs` and `cells` label vectors and writing uncompressed reproduces the historical
-size of `21,769,007` bytes exactly and deterministically, but this environment (Python 3.14.0,
-NumPy 2.3.5) lands on `394b37f6b436e2ddb631265b075f2aedb3e482957839b09451fd4f6885d1f24b` rather
-than the recorded `f6347c809be32daeb07bf2c094f6727d763fa6045328d8e07df1723f0650eed8`. Four member
-orderings were tested and all gave that same size and none the recorded digest, so ordering is not
-the cause. The research box reports byte-exact reproduction under Python 3.13.5 and NumPy 2.6.0.
-Since `reproduce.py` gates on the exact cache digest, a reader rebuilding in a newer environment is
-stopped by that gate even though the evaluation replays; closing this needs the original writer's
-exact NumPy and zlib versions, or a digest recorded per environment.
+**The archive reproduces byte for byte.** Reaching
+`f6347c809be32daeb07bf2c094f6727d763fa6045328d8e07df1723f0650eed8` at 21,769,007 bytes needed four
+things beyond correct arrays: the index columns stored as `int32`, the `drugs` and `cells` label
+vectors written last, no compression, and a ZIP `create_system` field of 3.
+
+The last of those is worth recording, because it cost the most to find. Every one of the eleven
+`.npy` members hashed identically to the historical archive, in the right order, at the right total
+size, and the digest still differed. ZIP entries carry a byte naming the operating system that
+wrote them, and Python's `zipfile` fills it from `sys.platform`: 0 on Windows, 3 everywhere else.
+The locked archive was written on Linux, so no amount of correctness in the arrays could reproduce
+it from Windows. `write_archive` in [`prepare_data.py`](../../tools/chem/prepare_data.py) now pins
+the field to 3, which leaves output from the original platform unchanged and makes the recorded
+digest reachable from any platform. Verified here on Windows under Python 3.14.0 and NumPy 2.3.5:
+`Matched the locked SHA-256.`, after which `reproduce.py` passes with its cache-digest gate on.
+
+The environment that produced the original archive is recorded for completeness: Python 3.13.5 with
+NumPy 2.5.5, pandas 3.0.6, SciPy 1.18.1, scikit-learn 1.9.1, zlib 1.3.1 and BLAS
+`scipy-openblas 0.3.34.237.2`. Nothing in the rebuild now depends on matching it.
