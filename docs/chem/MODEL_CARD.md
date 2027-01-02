@@ -2,7 +2,7 @@
 
 - **Model name:** `Opal-Chem` (`opal.chem.OpalChemSpline`).
 - **Endpoint:** Percent growth for a two-drug dose-matrix row — `(drug A, drug B, cell line, log10 conc A, log10 conc B)` — predicted as a correction to the assay's own `EXPECTEDGROWTH` reference.
-- **Benchmark:** NCI-ALMANAC / comboFM, an external benchmark scored independently of `growth`, `norman-expression` and `emeraldbay-chem`.
+- **Benchmark:** NCI-ALMANAC / comboFM, an external benchmark scored independently of `fewshot`, `norman-expression` and `emeraldbay-chem`.
 - **Code and weights licence:** `GPL-3.0-only`. The fitted weights ship separately. The upstream data and preprocessed cache stay external.
 - **Verdict:** **PROMOTE**. The model met every pre-registered gate on all three splits. Two larger variants were **REJECTED** and are published below as honest negatives.
 

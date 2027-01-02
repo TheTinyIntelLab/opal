@@ -91,7 +91,7 @@ These anchors are kept so links written against the earlier Markdown manuscript 
 <a id="standard-scope"></a>
 <a id="public-only-scope"></a>
 
-- [Historical growth evaluation scores](../README.md#results)
+- [Historical Opal-FewShot evaluation scores](../README.md#results)
 
 <a id="7-spent-holdouts"></a>
 

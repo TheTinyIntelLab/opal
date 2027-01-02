@@ -335,13 +335,13 @@ def test_growth_transfer_calibrates_a_known_intercept():
     np.testing.assert_allclose(prediction, [1.0 + 0.05 * 20 / 21], rtol=0, atol=1e-12)
 
 
-@pytest.mark.parametrize(("track", "name", "key"), [
+@pytest.mark.parametrize(("subdir", "name", "key"), [
     ("norman", "PREREGISTRATION_NORMAN_V3_DEEP", "preregistration_sha256"),
     ("growth", "PREREGISTRATION_GROWTH_V3_FRONTIER", "sha256"),
     ("chem", "PREREGISTRATION_CHEM_V5_SURFACE", "sha256"),
 ])
-def test_preregistration_matches_historical_lock(track, name, key):
-    directory = ROOT / "tools" / track
+def test_preregistration_matches_historical_lock(subdir, name, key):
+    directory = ROOT / "tools" / subdir
     expected = json.loads((directory / f"{name}.sha256.json").read_text(encoding="utf-8"))[key]
     assert hashlib.sha256((directory / f"{name}.md").read_bytes()).hexdigest() == expected
 
@@ -351,6 +351,13 @@ def _audit():
     audit = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(audit)
     return audit
+
+
+def test_release_report_uses_current_fewshot_track_id():
+    assert _audit().recorded_fewshot_benchmark() == {
+        "track_id": "fewshot",
+        "recorded_score": 157.446,
+    }
 
 
 def _copy_files(names, destination):
@@ -694,7 +701,8 @@ def test_the_source_distribution_carries_release_metadata_and_reports_gate_scope
     if (ROOT / "PKG-INFO").is_file():
         pytest.skip("already built from a source distribution")
     audit = _audit()
-    required = {audit.MANIFEST, audit.PROTECTED_INVENTORY, audit.SEALED_LEDGER, audit.NORMAN_SEALED_LEDGER}
+    required = {audit.MANIFEST, audit.PROTECTED_INVENTORY, audit.SEALED_LEDGER,
+                audit.NORMAN_SEALED_LEDGER, audit.FEWSHOT_TRACK}
     required |= set(audit.protected_inventory_digests()) - audit.RELEASE_CHECKPOINTS.keys()
     required |= {name for name, _ in audit.sealed_ledger_digests()} - audit.RELEASE_CHECKPOINTS.keys()
     required |= {path.relative_to(ROOT).as_posix()

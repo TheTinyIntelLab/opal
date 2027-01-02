@@ -56,4 +56,4 @@ The [release manifest](../../release-assets/growth/manifest.json) records the th
 
 `fit_predict_growth_transfer` takes calibration singles, calibration outcomes and query singles, and returns the multiplicative anchor at `k = 0`.
 
-The [preregistration](../../tools/growth/PREREGISTRATION_GROWTH_V3_FRONTIER.md), [SHA-256 lock](../../tools/growth/PREREGISTRATION_GROWTH_V3_FRONTIER.sha256.json), and confirmation receipts ([seed 0](receipts/results_growth_v3_frontier.json), [seed 999](receipts/results_growth_v3_frontier_rep.json)) document the research run. The historical few-shot growth track is documented in the [Opal v2 model card](../fewshot/MODEL_CARD.md).
+The [preregistration](../../tools/growth/PREREGISTRATION_GROWTH_V3_FRONTIER.md), [SHA-256 lock](../../tools/growth/PREREGISTRATION_GROWTH_V3_FRONTIER.sha256.json), and confirmation receipts ([seed 0](receipts/results_growth_v3_frontier.json), [seed 999](receipts/results_growth_v3_frontier_rep.json)) document the research run. The human gene-pair depletion benchmark is documented in the [Opal-FewShot model card](../fewshot/MODEL_CARD.md).

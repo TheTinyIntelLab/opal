@@ -24,6 +24,7 @@ FROZEN_WEIGHTS = 'C8_HYB15_CANON10_B5X8_SAFEK0_CLEAN16.json'
 # Opal-FewShot ships as a release asset beside the other four models. No model is a default.
 FEWSHOT_WEIGHTS_DIR = 'release-assets/fewshot'
 FEWSHOT_WEIGHTS = FEWSHOT_WEIGHTS_DIR + '/opal-fewshot.json'
+FEWSHOT_TRACK = 'docs/fewshot/track.json'
 CACHE_NAME = 'depmap_24q4_features.npz'   # published only as a separate file with this hash
 CACHE_SHA256 = 'c9a66d8ce7af29823a9b4b142e6273c3138683c6ddd6b42cfa3815c67c7fb463'
 RELEASE_CHECKPOINTS = {
@@ -146,6 +147,14 @@ def check_training_provenance(data):
         overlap = trained & lab_set(value, field)
         if overlap:
             raise ValueError(f'{field} also lists training labs: {sorted(overlap)}')
+
+
+def recorded_fewshot_benchmark():
+    """Report the frozen manifest's score under the current benchmark track ID."""
+    track = json.loads(read(FEWSHOT_TRACK))
+    manifest = json.loads(read(FEWSHOT_WEIGHTS_DIR + '/manifest.json'))
+    score = manifest['recorded_score'][f"{track['legacy_track_id']}_score"]
+    return dict(track_id=track['track_id'], recorded_score=score)
 
 
 def check_weights():
@@ -607,6 +616,7 @@ def main():
                   preregistrations=preregistrations, sealed_ledger=sealed_ledger, manifest=manifest,
                   asset_checksums=asset_checksums, protected_inventory=protected_inventory,
                   documents=documents, relative_links=links, paper=paper,
+                  fewshot_benchmark=recorded_fewshot_benchmark(),
                   workflows=workflows if workflows is not None else 'not checked, PyYAML absent')
     if args.artifacts:
         report['artifacts'] = check_artifacts(args.artifacts, version)
