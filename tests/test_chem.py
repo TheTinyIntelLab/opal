@@ -437,12 +437,13 @@ def _synthetic_cohort(rows=4000, n_drugs=12, n_cells=8, seed=7):
 
 
 def test_the_three_sealed_splits_never_leak_a_group():
-    # scikit-learn is not a release dependency, so this is skipped where it is absent.
-    pytest.importorskip("sklearn")
     build_three_splits, _ = _build_three_splits()
     drug_a, drug_b, cell_index, outcomes, n_drugs, n_cells = _synthetic_cohort()
 
     with _without_leaking_sklearn():
+        # Not a release dependency, so skip where absent. Inside the context, so that the
+        # import this performs is cleaned up along with the one build_three_splits makes.
+        pytest.importorskip("sklearn")
         bundle = build_three_splits(drug_a, drug_b, cell_index, outcomes, n_drugs, n_cells)
     assert [name for name, _, _ in bundle] == [
         "scenario_B_primary_GroupKFold_mat_id",
@@ -467,10 +468,10 @@ def test_the_balanced_split_seed_is_fixed_and_reproducible():
     assert sha_seed("nci_scenB_balanced_5fold") == int.from_bytes(
         hashlib.sha256(b"nci_scenB_balanced_5fold").digest()[:4], "little")
     assert sha_seed("nci_scenB_balanced_5fold") != sha_seed("nci_scenB_balanced_5folds")
-    pytest.importorskip("sklearn")
 
     args = _synthetic_cohort()
     with _without_leaking_sklearn():
+        pytest.importorskip("sklearn")
         first = build_three_splits(*args)[1][1]
         second = build_three_splits(*args)[1][1]
     for (train_a, test_a), (train_b, test_b) in zip(first, second, strict=True):
