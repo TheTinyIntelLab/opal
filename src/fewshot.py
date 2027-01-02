@@ -9,11 +9,12 @@ Pair model (per target line):  y ~ Zg @ b + gene propensity,   Zg = [1, lo, hi, 
 Intervals: leave-one-out split-conformal on the measured pairs.
 This file re-implements fewshot/fs_core.py + fs_models.py + opal_fs.py of the research code (the equivalence check against that code is not in this repository).
 
-Loading weights/default.json with Opal.from_json returns an OpalDefault, a 7-member ensemble over 84 open-licence pair features
-with a 9-block robust Bayesian model averaging calibrator and NumPy inference. The pair model above describes the trainable
-9-feature baseline (weights/baseline.json, 496 learned parameters), which also offers the classic, no-Tukey and CRISPRi-centre options."""
+Loading release-assets/fewshot/opal-fewshot.json with Opal.from_json returns an OpalFewShot, a 7-member ensemble over 84
+open-licence pair features with a 9-block robust Bayesian model averaging calibrator and NumPy inference. The pair model above
+describes the trainable 9-feature baseline (release-assets/fewshot/nine-feature-baseline.json, 496 learned parameters), which
+also offers the classic, no-Tukey and CRISPRi-centre options. No weights ship inside the package; pass a path."""
 import numpy as np, pandas as pd, pickle, json
-from . import BUILD_ID, WEIGHTS_DIR, DATA_DIR
+from . import BUILD_ID, DATA_DIR
 from .depmap import DepMapFeatures
 from .priors import PairPriors
 
@@ -296,12 +297,12 @@ class Opal:
         json.dump(d, open(path, "w"))
     @classmethod
     def from_json(cls, path, calibration="robust", tukey=TUKEY_C, crispri_centre=False):
-        """Load a weights file. The default weights (format DEFAULT_FORMAT) give an OpalDefault; the 9-feature single-tree baseline files give an Opal."""
+        """Load a weights file. Opal-FewShot (format DEFAULT_FORMAT) gives an OpalFewShot; the 9-feature single-tree baseline files give an Opal."""
         d = json.load(open(path))
         if d.get("format") == DEFAULT_FORMAT:
-            if calibration != "robust" or crispri_centre: raise ValueError("the default weights always use the robust calibration and take the CRISPRi centre from technology=\"CRISPRi\"; use weights/baseline.json for calibration=\"classic\" or crispri_centre")
-            if tukey != TUKEY_C: raise ValueError("the default weights always use the Tukey step (tukey=4.685); use weights/baseline.json for tukey=None")
-            return OpalDefault.from_dict(d)
+            if calibration != "robust" or crispri_centre: raise ValueError("Opal-FewShot always uses the robust calibration and takes the CRISPRi centre from technology=\"CRISPRi\"; use nine-feature-baseline.json for calibration=\"classic\" or crispri_centre")
+            if tukey != TUKEY_C: raise ValueError("Opal-FewShot always uses the Tukey step (tukey=4.685); use nine-feature-baseline.json for tukey=None")
+            return OpalFewShot.from_dict(d)
         o = cls(d["preset"], calibration=calibration, tukey=tukey, crispri_centre=crispri_centre)
         if d.get("mode") == "fallback":
             o.mode = "fallback"
@@ -496,7 +497,7 @@ def default_calibrate_and_predict(st, g1c, g2c, g1e, g2e, Z4c, Z4e, midc, mide, 
     rc = np.clip(yc - pc, -ROBUST_HUBER * np.sqrt(s2u), ROBUST_HUBER * np.sqrt(s2u)) * (tkw > 0.01)
     return sum(Zes[bi] @ b_list[bi] for bi in range(len(blocks))) + default_gene_propensity(g1c, g2c, rc, g1e, g2e, kappa)
 
-class OpalDefault:
+class OpalFewShot:
     """The default Opal v2 model. Same workflow as Opal:  X = featurize(screen, priors, depmap) -> calibrate(measured) -> predict / interval.
     Featurize the whole screen together with a DepMapFeatures object so the epistasis score is centred across all pairs.
     As in the research code, para_frac is the mean of the paralog flag par20 over the screen passed to featurize.

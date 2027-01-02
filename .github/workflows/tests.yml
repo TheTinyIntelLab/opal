@@ -32,9 +32,12 @@ jobs:
           tar -xf release-dist/*.tar.gz -C "$RUNNER_TEMP"
           cd "$RUNNER_TEMP"/opal_research-*/
           python -m pytest tests -q -rs
-      # The wheel must load its own weights and priors outside the checkout.
+      # The wheel must load its own priors outside the checkout, and must carry no weights:
+      # every model, Opal-FewShot included, is a release asset the caller supplies by path.
       - run: python -m pip install --pre --no-index --no-deps --find-links release-dist opal-research
-      - run: python -c "import os; from opal.fewshot import Opal, PairPriors, WEIGHTS_DIR; PairPriors.load(); print(Opal.from_json(os.path.join(WEIGHTS_DIR, 'default.json')).n_params())"
+      - run: python -c "import opal, pathlib, sys; bundled = sorted(pathlib.Path(opal.__file__).parent.rglob('*.json')); sys.exit('the wheel ships weights: %s' % bundled if bundled else 0)"
+        working-directory: ${{ runner.temp }}
+      - run: python -c "import os; from opal.fewshot import Opal, PairPriors; PairPriors.load(); print(Opal.from_json(os.path.join(os.environ['GITHUB_WORKSPACE'], 'release-assets', 'fewshot', 'opal-fewshot.json')).n_params())"
         working-directory: ${{ runner.temp }}
       - run: python -c "import opal.norman, opal.norman_expression, opal.growth, opal.emeraldbay, opal.chem"
         working-directory: ${{ runner.temp }}

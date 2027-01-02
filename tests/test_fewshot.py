@@ -27,11 +27,13 @@ runpy.run_path(os.path.join(HERE, "tools", "use_checkout.py"))
 from opal import fewshot
 from opal.fewshot import (
     BUILD_ID, DEFAULT_BUILTIN, DEFAULT_FORMAT, EXTERNAL_FEATURES, TUKEY_C,
-    WEIGHTS_DIR, Opal, OpalDefault, OpalEnsemble, Z4, add_basic,
+    Opal, OpalFewShot, OpalEnsemble, Z4, add_basic,
     default_predict_epistasis,
 )
-W = os.path.join(WEIGHTS_DIR, "baseline.json")      # the 9-feature single-tree baseline (class Opal)
-DEFAULT = os.path.join(WEIGHTS_DIR, "default.json")
+# Weights are release assets, not package data, so they resolve from the checkout, not from opal.
+WEIGHTS_DIR = os.path.join(HERE, "release-assets", "fewshot")
+W = os.path.join(WEIGHTS_DIR, "nine-feature-baseline.json")   # the 9-feature single-tree baseline (class Opal)
+DEFAULT = os.path.join(WEIGHTS_DIR, "opal-fewshot.json")
 
 def test_baseline_fallback_round_trip(tmp_path):
     screen = pd.DataFrame({"lab": ["test"] * 5, "sa": [-2., -1., 0., 1., 2.], "sb": [0., 1., 1., 0., .5],
@@ -121,7 +123,7 @@ def test_robust_with_tukey():
         CC.calibrate(Xc, technology=tech); M.calibrate(Xc, technology=tech); assert np.array_equal(CC.predict(Xe), M.predict(Xe))
     CC.calibrate(Xc, technology="CRISPRi"); M.calibrate(Xc, technology="CRISPRi"); assert not np.allclose(CC.predict(Xe), M.predict(Xe))
     assert np.allclose(CC._mu_now(), WJ["crispri_mu"])
-    try: Opal.from_json(os.path.join(WEIGHTS_DIR, "ensemble", "default_seed1.json"), crispri_centre=True).calibrate(Xc, technology="CRISPRi"); raise AssertionError
+    try: Opal.from_json(os.path.join(WEIGHTS_DIR, "ensemble", "opal-fewshot-seed1.json"), crispri_centre=True).calibrate(Xc, technology="CRISPRi"); raise AssertionError
     except ValueError: pass                                  # ensemble members carry no crispri_mu: the flag is refused, not silently ignored
     E = OpalEnsemble.from_json([W] + sorted(glob.glob(os.path.join(WEIGHTS_DIR, "ensemble", "*.json"))))
     assert E.n_params()["total"] == 5 * 496; E.calibrate(None); assert np.array_equal(E.predict(X), X.MID.values)
@@ -162,7 +164,7 @@ def test_default_weights():
     assert artifact["excluded_labs"] == ["DU17"]
 
     model = Opal.from_json(DEFAULT)
-    assert isinstance(model, OpalDefault)
+    assert isinstance(model, OpalFewShot)
     assert model.tukey == TUKEY_C and model.calibration == "robust"
     assert model.n_params()["features"] == 84
     X, screen = _parity_case(fixture["seed"])
@@ -362,19 +364,35 @@ def test_release_trainer_cohort():
     assert set(training_labs).isdisjoint(trainer.RESTRICTED_LABS)
 
 
-def test_release_check_rejects_modified_default_weights(tmp_path):
+def test_release_check_rejects_modified_fewshot_weights(tmp_path):
     audit = load_tool("check_release")
-    weights = tmp_path / "src" / "weights"
+    weights = tmp_path / audit.FEWSHOT_WEIGHTS_DIR
     weights.mkdir(parents=True)
     lock = Path("docs/replication/recorded_results/FROZEN_C8.sha256")
     (tmp_path / lock).parent.mkdir(parents=True)
     (tmp_path / lock).write_bytes((Path(HERE) / lock).read_bytes())
-    default = weights / "default.json"
-    default.write_bytes(Path(DEFAULT).read_bytes())
+    promoted = tmp_path / audit.FEWSHOT_WEIGHTS
+    promoted.write_bytes(Path(DEFAULT).read_bytes())
     with patch.object(audit, "ROOT", tmp_path):
         assert audit.check_weights() == 1
-        default.write_bytes(default.read_bytes() + b" ")
+        promoted.write_bytes(promoted.read_bytes() + b" ")
         with pytest.raises(ValueError, match="does not match FROZEN_C8.sha256"):
+            audit.check_weights()
+
+
+def test_release_check_rejects_weights_inside_the_package(tmp_path):
+    """The wheel ships no weights. A weights file under src/ is a packaging regression."""
+    audit = load_tool("check_release")
+    (tmp_path / audit.FEWSHOT_WEIGHTS_DIR).mkdir(parents=True)
+    lock = Path("docs/replication/recorded_results/FROZEN_C8.sha256")
+    (tmp_path / lock).parent.mkdir(parents=True)
+    (tmp_path / lock).write_bytes((Path(HERE) / lock).read_bytes())
+    (tmp_path / audit.FEWSHOT_WEIGHTS).write_bytes(Path(DEFAULT).read_bytes())
+    stowaway = tmp_path / "src" / "weights" / "default.json"
+    stowaway.parent.mkdir(parents=True)
+    stowaway.write_bytes(Path(DEFAULT).read_bytes())
+    with patch.object(audit, "ROOT", tmp_path):
+        with pytest.raises(ValueError, match="must not ship inside the package"):
             audit.check_weights()
 
 

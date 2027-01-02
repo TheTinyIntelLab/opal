@@ -29,18 +29,18 @@ model-index:
       name: Geometric mean MSE relative to MID, as recorded by the research box
       value: 0.42968
 ---
-# Model card: Opal v2
+# Model card: Opal-FewShot
 *Tiny Intelligence Lab · stone series Opal · released · 2027-01-02 · code and weights under the repository's [GPL-3.0-only licence](../LICENSE) · data per-source ([ATTRIBUTION.md](../src/data/ATTRIBUTION.md), [licence status](../THIRD_PARTY_NOTICES.md#licence-status))*
 
-Use `Opal.from_json` from `opal.fewshot` to load either weights file. The [usage guide](usage.md) has runnable examples.
+Use `Opal.from_json` from `opal.fewshot` to load either weights file. Neither ships inside the package: both are release assets in [`release-assets/fewshot/`](../release-assets/fewshot/), with a `SHA256SUMS.txt` beside them. The [usage guide](usage.md) has runnable examples.
 
-This card covers the `growth` track, with a locked score of **157.446** and default weights of **193.9 KiB gzip**. The other tracks have independent cards and metrics. [Norman expression](norman/MODEL_CARD.md) · [EmeraldBay chemical expression](emeraldbay/MODEL_CARD.md)
+This card covers `Opal-FewShot`, the `growth` track, with a locked score of **157.446** at **193.9 KiB gzip**. It is one of five tracks, none of them a default; the others have independent cards and metrics. [Norman expression](norman/MODEL_CARD.md) · [EmeraldBay chemical expression](emeraldbay/MODEL_CARD.md)
 
-## The default weights (read first)
+## Opal-FewShot (read first)
 
-The default weights in `src/weights/default.json` were trained on 16 licence-clean labs. The default weights are a 7-member tree ensemble (3 LightGBM L2, 2 histogram gradient boosting, 2 LightGBM Extra Trees) with pure NumPy tree evaluation. The per-line calibrator averages 9 Bayesian model blocks with different degrees of freedom over a bounded 5 × 8 prior-scale and noise grid. It uses 2 Huber steps, 1 Tukey step and a gene-propensity term with κ = 3.
+Opal-FewShot, in `release-assets/fewshot/opal-fewshot.json`, was trained on 16 licence-clean labs. It is a 7-member tree ensemble (3 LightGBM L2, 2 histogram gradient boosting, 2 LightGBM Extra Trees) with pure NumPy tree evaluation. The per-line calibrator averages 9 Bayesian model blocks with different degrees of freedom over a bounded 5 × 8 prior-scale and noise grid. It uses 2 Huber steps, 1 Tukey step and a gene-propensity term with κ = 3.
 
-The default weights use 84 features. Opal builds 17 from single-gene scores, the bundled pair priors and the DepMap cache, and zero-fills missing optional inputs. [The open-priors builder](../tools/build_open_priors.py) computes 12 optional inputs. [The full feature builder](../tools/build_c8_features.py) writes all 67 optional columns and implements 62 from user-downloaded sources. The yeast interaction and four UniProt annotation columns stay at zero. The research box recorded this leave-one-lab-out ablation on clean16. It was not re-run in this repository.
+Opal-FewShot uses 84 features. Opal builds 17 from single-gene scores, the bundled pair priors and the DepMap cache, and zero-fills missing optional inputs. [The open-priors builder](../tools/build_open_priors.py) computes 12 optional inputs. [The full feature builder](../tools/build_c8_features.py) writes all 67 optional columns and implements 62 from user-downloaded sources. The yeast interaction and four UniProt annotation columns stay at zero. The research box recorded this leave-one-lab-out ablation on clean16. It was not re-run in this repository.
 
 Errors are MSE relative to MID. Baseline ratios, lab wins and worst-lab ratios use the 9-feature baseline. GM denotes geometric mean. The full-feature row uses the research box's inputs. The checkout's builder leaves five optional columns at zero, so it cannot reproduce that tier on its own.
 
@@ -52,7 +52,7 @@ Errors are MSE relative to MID. Baseline ratios, lab wins and worst-lab ratios u
 
 At k = 0, sign flips and a +1.5 shift gave GM and maximum MSE ratios of 1.0000 at the displayed precision for all tiers. With 3× scaling, GM / max was 0.9991 / 1.0016, 0.9985 / 1.0006 and 0.9877 / 1.0000, respectively.
 
-The research box reports that its trainer, [`tools/train_c8.py`](../tools/train_c8.py), reproduces `src/weights/default.json` bit-for-bit on the 16 clean16 labs with `python tools/train_c8.py --cache clean16_cache_84.pkl --out src/weights/default.json`. Training requires NumPy, pandas, scikit-learn and LightGBM. The training cache is not included. A rebuild here ran the trainer end to end on the public pair table and the rebuilt features, but did not reproduce the shipped file: the cache's `epi_std` training target is not defined in the repository, and the research box's cohort table differs from the public one (see the [replication report](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer)). See the [usage guide](usage.md#retrain-the-weights) for the cache layout.
+The research box reports that its trainer, [`tools/train_c8.py`](../tools/train_c8.py), reproduces `release-assets/fewshot/opal-fewshot.json` bit-for-bit on the 16 clean16 labs with `python tools/train_c8.py --cache clean16_cache_84.pkl --out release-assets/fewshot/opal-fewshot.json`. Training requires NumPy, pandas, scikit-learn and LightGBM. The training cache is not included. A rebuild here ran the trainer end to end on the public pair table and the rebuilt features, but did not reproduce the shipped file: the cache's `epi_std` training target is not defined in the repository, and the research box's cohort table differs from the public one (see the [replication report](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer)). See the [usage guide](usage.md#retrain-the-weights) for the cache layout.
 
 With no measured pairs, Opal v2 returns MID (`lo + 0.5 * hi`) except on left-skewed depletion screens, where it adds a bounded epistasis correction. `technology="CRISPRi"` selects the CRISPRi prior centre.
 
@@ -60,7 +60,7 @@ Pass the whole screen to `featurize` so it can centre epistasis scores across al
 
 The file SHA-256 is `3d6655eabdd0eafcc13e81d57987ec9926770a7fd225faf9859086d5850082c7`. The JSON is 582,069 bytes (568.4 KiB raw, 193.9 KiB gzip). The research box recorded 615.6 MB peak RSS, about 1.6 s for the first warm-start featurization and 4.5 ms median CPU for calibration at k = 20. On Windows, the checkout's 1,030-pair development example with 20 measured pairs and intervals used 1,333.3 MiB peak working set and 15.88 s CPU in the built-in-only configuration. See the [local footprint record](replication/recorded_results/footprint.jsonl) for measurements from this checkout.
 
-The 9-feature baseline stores 496 learned parameters and 5 CRISPRi centre values in 18,635 bytes. The recorded baseline workflow used about 285 MiB peak RSS and about 1.5 s CPU. Its trainer uses scikit-learn, and runtime inference uses NumPy and pandas. The [feature-availability ablation](preprint.md#feature-availability-ablation) records how the default model scored with each feature set, and the [feature inventory](../src/data/ATTRIBUTION.md) records the research box’s source and licence audit.
+The 9-feature baseline stores 496 learned parameters and 5 CRISPRi centre values in 18,635 bytes. The recorded baseline workflow used about 285 MiB peak RSS and about 1.5 s CPU. Its trainer uses scikit-learn, and runtime inference uses NumPy and pandas. The [feature-availability ablation](preprint.md#feature-availability-ablation) records how Opal-FewShot scored with each feature set, and the [feature inventory](../src/data/ATTRIBUTION.md) records the research box’s source and licence audit.
 
 ## Evidence
 
@@ -78,7 +78,7 @@ See the [preprint](preprint.md) for the registration results and study history.
 
 ## Known losses
 
-- The default weights lost to the 9-feature baseline on clean GSE343308 (1.0397×) in a retrospective diagnostic. On the public-only growth test split, the k = 5 score was 0.3681× MID versus 0.2623× for the baseline.
+- Opal-FewShot lost to the 9-feature baseline on clean GSE343308 (1.0397×) in a retrospective diagnostic. On the public-only growth test split, the k = 5 score was 0.3681× MID versus 0.2623× for the baseline.
 - With no external feature tables, Opal uses 17 of its 84 inputs. The research box recorded a smaller gain over the 9-feature baseline than with full inputs, and the built-in-only error on HARLE25 was 1.1507× the baseline.
 - The 9-feature baseline lost to frozen ADD on near-additive screens, to ADD + k-shot on a locked-test screen and on NAJM18 at k ≤ 10 (0.047 vs 0.027× MID), and to frozen MIN on a CRISPRi holdout at k = 5. It narrowly lost to MID + k-shot on SHEN26 at k = 5 in an earlier comparison (1.003×), and tied MID + k-shot within noise on HORLBECK18 and IN4MER24.
 - The Opal v1 architecture refit on the same measured pairs beat the earlier build at k = 10 on the locked test (0.493 vs 0.529× MID). The earlier zero-shot candidate failed (1.247× MID).
@@ -88,7 +88,7 @@ The baseline also showed sensitivity to dropping a training lab (NAJM18 error re
 
 ## Errata
 
-1. The locked-test BURGOLD25 builder used an incorrect table. The historical baseline was trained on the pre-fix table. A corrected retrain failed the registered per-lab non-inferiority gate, exceeding 1.02× on NAJM18 (1.097×), ITO21 (1.061×) and SPIDR25 (1.028×), even though the aggregate passed (1.0023× vs a 1.005 bound). The default weights exclude BURGOLD25 from training.
+1. The locked-test BURGOLD25 builder used an incorrect table. The historical baseline was trained on the pre-fix table. A corrected retrain failed the registered per-lab non-inferiority gate, exceeding 1.02× on NAJM18 (1.097×), ITO21 (1.061×) and SPIDR25 (1.028×), even though the aggregate passed (1.0023× vs a 1.005 bound). Opal-FewShot exclude BURGOLD25 from training.
 2. The first scoring of a restricted reserved holdout used an off-scale table. The licence restriction prevents publication of its individual scores.
 3. The original DDR26 table was about 4× off-scale, superseding the small-k floor, interval and guard conclusions. At k = 5, the classic calibration scored 0.728× MID after correction, versus 1.014× before correction.
 4. The claim that the 5-seed ensemble improved on development data is withdrawn. It passed the formal rule on only 1 of 10 sets.

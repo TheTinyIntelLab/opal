@@ -6,7 +6,7 @@ Usage (from a repository checkout):
   python tools/build_open_priors.py PAIRS.csv RAW_DIR OUT.csv.gz
     PAIRS.csv   columns a, b (gene symbols)
     RAW_DIR     folder with the public files listed in build_external_priors_from_raw
-    OUT.csv.gz  table indexed by sorted pair key ('a|b') for OpalDefault.featurize(..., external=table)
+    OUT.csv.gz  table indexed by sorted pair key ('a|b') for OpalFewShot.featurize(..., external=table)
 
 The default weights use 84 features. Opal computes 17 built-in features during featurization.
 This tool emits the 67 optional external columns and builds 12 from BioGRID, gnomAD, CORUM and

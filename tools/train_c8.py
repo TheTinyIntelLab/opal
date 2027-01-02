@@ -10,7 +10,7 @@ checks that the export matches the fitted ensemble's predictions within 1e-8.
 Training requires LightGBM, scikit-learn and the research training cache.
 
 Usage:
-  python tools/train_c8.py --cache PATH/TO/clean16_cache_84.pkl --out src/weights/default.json
+  python tools/train_c8.py --cache PATH/TO/clean16_cache_84.pkl --out release-assets/fewshot/opal-fewshot.json
 
 Expected cache format (pickle dict):
   {
@@ -391,7 +391,7 @@ def train_and_export(cache_path: str, out_path: str, seed_offset: int = 0) -> di
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Train and export Opal v2 default weights (GPL-3.0-only).")
     ap.add_argument("--cache", required=True, help="Path to the official clean16_cache_84.pkl (16 open-licence labs).")
-    ap.add_argument("--out", default="src/weights/default.json", help="Output JSON weights path.")
+    ap.add_argument("--out", default="release-assets/fewshot/opal-fewshot.json", help="Output JSON weights path.")
     ap.add_argument("--seed-offset", type=int, default=0, help="Offset for the research training seeds (default: 0).")
     args = ap.parse_args(argv)
     train_and_export(args.cache, args.out, seed_offset=args.seed_offset)

@@ -69,7 +69,7 @@ These anchors are kept so links written against the earlier Markdown manuscript 
 
 <a id="5-registered-results-for-the-default-weights"></a>
 
-- 5. Registered results for the default weights
+- 5. Registered results for Opal-FewShot
 
 <a id="51-internal-gates"></a>
 

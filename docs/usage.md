@@ -81,7 +81,7 @@ On Windows, `certutil -hashfile <file> SHA256` prints the same digest for one fi
 
 ## Get the DepMap cache
 
-The default model needs the `depmap_24q4_features.npz` release asset. It is 78,067,508 bytes and is distributed with the release.
+Opal-FewShot needs the `depmap_24q4_features.npz` release asset. It is 78,067,508 bytes and is distributed with the release.
 
 1. **Get the file.** Download it from the [v2.0.0 release](https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0). To rebuild it, download `CRISPRGeneEffect.csv` and `CRISPRInferredCommonEssentials.csv` from DepMap 24Q4 (figshare+ 27993248, CC BY 4.0), then run this from a checkout.
 
@@ -134,13 +134,13 @@ Scores are log2 fold changes divided by the screen's scale, c = −(5th percenti
 ```python
 import os
 import numpy as np, pandas as pd
-from opal.fewshot import Opal, DepMapFeatures, PairPriors, WEIGHTS_DIR
+from opal.fewshot import Opal, DepMapFeatures, PairPriors
 
 screen = pd.read_csv("my_screen.csv")
 screen["lab"] = "MY_SCREEN"
 screen["key"] = np.where(screen.a < screen.b, screen.a + "|" + screen.b, screen.b + "|" + screen.a)
 
-model = Opal.from_json(os.path.join(WEIGHTS_DIR, "default.json"))
+model = Opal.from_json("release-assets/fewshot/opal-fewshot.json")   # Opal-FewShot, a release asset
 depmap = DepMapFeatures.from_cache()     # OPAL_DEPMAP_CACHE, else src/data/
 priors = PairPriors.load()
 
@@ -161,7 +161,7 @@ Calibrate separately for each cell line. The shared weights do not change.
 
 ## Optional external features
 
-The default weights use 84 features. Opal builds 17 from single-gene scores, the bundled pair priors and the DepMap cache, and zero-fills missing optional inputs. [The open-priors builder](../tools/build_open_priors.py) computes 12 optional inputs. [The full feature builder](../tools/build_c8_features.py) writes all 67 optional columns and implements 62 from user-downloaded sources. The yeast interaction and four UniProt annotation columns stay at zero. The research box recorded this leave-one-lab-out ablation on clean16. It was not re-run in this repository.
+Opal-FewShot uses 84 features. Opal builds 17 from single-gene scores, the bundled pair priors and the DepMap cache, and zero-fills missing optional inputs. [The open-priors builder](../tools/build_open_priors.py) computes 12 optional inputs. [The full feature builder](../tools/build_c8_features.py) writes all 67 optional columns and implements 62 from user-downloaded sources. The yeast interaction and four UniProt annotation columns stay at zero. The research box recorded this leave-one-lab-out ablation on clean16. It was not re-run in this repository.
 
 Errors are MSE relative to MID. Baseline ratios, lab wins and worst-lab ratios use the 9-feature baseline. GM denotes geometric mean. The full-feature row uses the research box's inputs. The checkout's builder leaves five optional columns at zero, so it cannot reproduce that tier on its own.
 
@@ -206,7 +206,7 @@ X = model.featurize(screen, priors.for_pairs(screen.a, screen.b), depmap=depmap,
 
 Pass the whole screen to `featurize` so it can centre epistasis scores across all pairs. The research box established that `para_frac`, which controls the KO prior mixture, is the mean of the paralogue flag `par20` over that screen.
 
-The 9-feature single-tree baseline is still available as `src/weights/baseline.json`. Loaded with `Opal.from_json`, it gives the older class, which also offers `calibration="classic"` (the original calibration), `tukey=None` (disable Tukey reweighting), and `crispri_centre=True` (a separate CRISPRi prior centre, a dev candidate, unconfirmed, n = 3 labs). `OpalEnsemble` averages the baseline with the optional seed models in `src/weights/ensemble/`; it is not the default, because its advantage on development data held on only 1 of 10 seed sets.
+The 9-feature single-tree baseline is still available as `release-assets/fewshot/nine-feature-baseline.json`. Loaded with `Opal.from_json`, it gives the older class, which also offers `calibration="classic"` (the original calibration), `tukey=None` (disable Tukey reweighting), and `crispri_centre=True` (a separate CRISPRi prior centre, a dev candidate, unconfirmed, n = 3 labs). `OpalEnsemble` averages the baseline with the optional seed models in `release-assets/fewshot/ensemble/`; it is not the default, because its advantage on development data held on only 1 of 10 seed sets.
 
 ## When not to rely on it
 
@@ -243,13 +243,13 @@ It prints `E2E PASS` when every value agrees within a relative tolerance of 1e-6
 
 ## Retrain the weights
 
-### Default weights
+### Opal-FewShot
 
-The research box reports that the following command reproduces `src/weights/default.json` bit-for-bit using the 16 clean16 labs. The training cache is not included. A rebuild here ran the trainer end to end but did not reproduce the shipped file: the cache's `epi_std` target is not defined in the repository, and the research box's cohort table differs from the public one (see the [replication report](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer)).
+The research box reports that the following command reproduces `release-assets/fewshot/opal-fewshot.json` bit-for-bit using the 16 clean16 labs. The training cache is not included. A rebuild here ran the trainer end to end but did not reproduce the shipped file: the cache's `epi_std` target is not defined in the repository, and the research box's cohort table differs from the public one (see the [replication report](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer)).
 
 ```bash
 python -m pip install numpy pandas scikit-learn lightgbm
-python tools/train_c8.py --cache clean16_cache_84.pkl --out src/weights/default.json
+python tools/train_c8.py --cache clean16_cache_84.pkl --out release-assets/fewshot/opal-fewshot.json
 ```
 
 The [trainer](../tools/train_c8.py) reads a trusted pickle containing `labs` (the exact clean16 lab IDs), `features_84` (feature names in model order), and `data` (a mapping with `data[lab]["D"]` as the pandas DataFrame for each lab). Each frame contains `a`, `b`, `sa`, `sb`, `y`, `lo`, `hi`, `MID`, `ADD`, `par20`, `epi_std` and all model features. Use the default seed offset and set `--out` to a separate path if you want to compare the generated file with the shipped one.
@@ -265,16 +265,16 @@ python main.py train --preset default --out artifacts/opal_clean.pkl --json weig
 
 **Always pass `--exclude` explicitly.** The list above gives the 17 labs of the baseline weights. The command's own default is a different list, the four locked-test labs, which was used for development builds. With `--exclude ""` it trains on every lab you have, including labs whose data cannot be redistributed, so keep that output local.
 
-From the public pre-fix table (`bench_pairs.csv.gz`, sha256 `2328c2ef…017d0c`) the retrain matches the baseline weights (`src/weights/baseline.json`) up to floating-point noise: the trees, `labs`, `meta` and parameter count are identical, and `mu`, `S` and `s2med` differ only in the last bits (about 1e-14 at most). Expect two differences from the shipped file:
+From the public pre-fix table (`bench_pairs.csv.gz`, sha256 `2328c2ef…017d0c`) the retrain matches the baseline weights (`release-assets/fewshot/nine-feature-baseline.json`) up to floating-point noise: the trees, `labs`, `meta` and parameter count are identical, and `mu`, `S` and `s2med` differ only in the last bits (about 1e-14 at most). Expect two differences from the shipped file:
 
-- The file hash differs: the last bits of those values differ, and the training command does not write the opt-in `crispri_mu`, `crispri_labs` and `crispri_note` fields (`baseline.json` is 18,635 B, a retrain about 18,327 B).
+- The file hash differs: the last bits of those values differ, and the training command does not write the opt-in `crispri_mu`, `crispri_labs` and `crispri_note` fields (`nine-feature-baseline.json` is 18,635 B, a retrain about 18,327 B).
 - A retrain on a corrected BURGOLD25 table is a different model. The baseline weights used the uncorrected table; the retrain on the corrected one failed its pre-registered non-inferiority test and was not adopted.
 
 Code and weights are GPL-3.0-only; see the [third-party notices](../THIRD_PARTY_NOTICES.md#licence-status).
 
 ## Use the research track models
 
-The few-shot growth weights are bundled in the Python package. The other four models' checkpoints are distributed separately in [`release-assets/`](../release-assets/). Use the checkpoint files from the same checkout as the code, and run `python tools/check_release.py` to verify their digests.
+No model ships inside the Python package. All five, Opal-FewShot included, are distributed as release assets in [`release-assets/`](../release-assets/), each with a `SHA256SUMS.txt` beside it. Use the checkpoint files from the same checkout as the code, and run `python tools/check_release.py` to verify their digests.
 
 ### Chemical combinations
 

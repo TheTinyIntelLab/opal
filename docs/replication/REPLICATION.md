@@ -1,6 +1,6 @@
 # Replication of Opal v2 (2.0.0)
 
-The release checkout verifies the [84-feature default](#default-weights-the-84-feature-tree-ensemble) against frozen reference outputs and reproduces the public checks for the 9-feature baseline. The restricted-cohort checks require the research environment.
+The release checkout verifies the [84-feature default](#opal-fewshot-the-84-feature-tree-ensemble) against frozen reference outputs and reproduces the public checks for the 9-feature baseline. The restricted-cohort checks require the research environment.
 
 ## What replicated
 
@@ -41,13 +41,13 @@ A pinned digest authenticates a file someone already has. It does not supply a t
   - **What does hold:** all 60 folds and their sizes match, and every fold uses the 4-parameter fallback.
   - **Why the ratios differ:** the two tables hold the same pairs with different values. The whole gap is this table difference; the training pool plays no part, because task b trains only on the held-out lab's own pairs. Details in [Task b data: resolved](#task-b-data-resolved).
 
-- **Default-model research evaluations.** The research evaluation harness and full feature inputs are outside the repository. See [replication limits for the default weights](#default-weights-the-84-feature-tree-ensemble).
+- **Opal-FewShot research evaluations.** The research evaluation harness and full feature inputs are outside the repository. See [replication limits for Opal-FewShot](#opal-fewshot-the-84-feature-tree-ensemble).
 
 ## Files
 
 - The [default evaluation summary](recorded_results/cycle8_summary.json), [frozen hash lock](recorded_results/FROZEN_C8.sha256), [feature ablation](recorded_results/oob_feature_ablation.json) and [footprint](recorded_results/footprint.jsonl) record the default evaluation, artifact digests, feature-tier results and local resource measurements.
 - The 9-feature baseline records cover [development parity](recorded_results/dev_parity_summary.json), [tests](recorded_results/tests.txt) and [task b](recorded_results/taskb_outcome.json).
-- [MANIFEST.sha256](MANIFEST.sha256) covers the shipped files at their release paths: every module under `src/`, the bundled weights and data, `main.py`, the examples, and the few-shot tools and tests. The DepMap cache ships as a separate asset, so the manifest carries its published digest rather than a local file. `tools/check_release.py` verifies every entry and fails if a module under `src/` is not listed, so the manifest cannot fall behind the tree unnoticed. The research tracks record their own inputs through their preregistration locks and sealed receipts.
+- [MANIFEST.sha256](MANIFEST.sha256) covers the shipped files at their release paths: every module under `src/`, the package data, the Opal-FewShot release assets, `main.py`, the examples, and the few-shot tools and tests. The DepMap cache ships as a separate asset, so the manifest carries its published digest rather than a local file. `tools/check_release.py` verifies every entry and fails if a module under `src/` is not listed, so the manifest cannot fall behind the tree unnoticed. The research tracks record their own inputs through their preregistration locks and sealed receipts.
 - [MANIFEST_box_build.sha256](MANIFEST_box_build.sha256) is the frozen digest list of the research box’s own checkout at build time. Its paths are that historical layout, not this one; it is kept as provenance evidence for the recorded results and is never regenerated.
 - As a byte-level freeze exception, `release-assets/chem/SHA256SUMS.txt` was converted from CRLF to LF so `sha256sum --check` could read it. The recorded digests did not change.
 - Run the public checks with `python main.py check --bench PATH` ([usage](../usage.md#check-the-installation)), [tools/taskb_check.py](../../tools/taskb_check.py) and [tools/footprint.py](../../tools/footprint.py).
@@ -76,9 +76,9 @@ On 26 Dec 2026 the replication found that task b on the public table gives 0.403
 
 **What this means for the recorded claims.** The 0.4514 task b figure describes the research cohort. On the public table the baseline uses the same four-parameter fallback on every fold and scores 0.4033 against MID.
 
-## Default weights: the 84-feature tree ensemble
+## Opal-FewShot: the 84-feature tree ensemble
 
-Opal v2 ships the frozen default weights as `src/weights/default.json`. It uses a seven-member pure-NumPy tree ensemble and a nine-block Bayesian model-averaging (BMA) calibrator with heterogeneous degrees of freedom. The 582,069-byte artifact records 16 licence-clean training labs and lists DU17 under `excluded_labs`. The 9-feature baseline is available as `src/weights/baseline.json`.
+Opal v2 ships Opal-FewShot, the frozen few-shot weights, as `release-assets/fewshot/opal-fewshot.json`. It uses a seven-member pure-NumPy tree ensemble and a nine-block Bayesian model-averaging (BMA) calibrator with heterogeneous degrees of freedom. The 582,069-byte artifact records 16 licence-clean training labs and lists DU17 under `excluded_labs`. The 9-feature baseline is available as `release-assets/fewshot/nine-feature-baseline.json`.
 
 **Checked in the release checkout**
 
@@ -90,9 +90,9 @@ Opal v2 ships the frozen default weights as `src/weights/default.json`. It uses 
 | Quickstart, 17 built-in features | 20 measured pairs, 745 predicted pairs, MSE ratio 0.854 against MID and 90% interval coverage of 0.962. This is one illustrative draw. |
 | Local test suite | `python -m pytest -q` passed all 13 cases in [tests/test_fewshot.py](../../tests/test_fewshot.py). The trainer check matches its clean16 roster against the shipped weights. The feature builder checks cover a synthetic DepMap cache and dummy pairs with no sources, for which the builder returns all 67 optional columns filled with zero. |
 | Missing or mismatched DepMap cache | `python main.py check` and `python examples/quickstart.py` exit with status 1 and a message that names the release asset, gives its SHA-256, shows how to rebuild it with `python tools/build_depmap_cache.py DEPMAP_DIR OUT.npz` and explains where to put the file. |
-| Footprint, default weights | [footprint.jsonl](recorded_results/footprint.jsonl) records 1,333.3 MiB peak working set and 15.88 s CPU in default mode, and 1,331.6 MiB and 16.30 s in CRISPRi mode. Both runs used one thread, 1,030 development pairs, k = 20 and the 17 built-in features. The runtime counts 36,231 parameters under its own counting convention. |
+| Footprint, Opal-FewShot | [footprint.jsonl](recorded_results/footprint.jsonl) records 1,333.3 MiB peak working set and 15.88 s CPU in default mode, and 1,331.6 MiB and 16.30 s in CRISPRi mode. Both runs used one thread, 1,030 development pairs, k = 20 and the 17 built-in features. The runtime counts 36,231 parameters under its own counting convention. |
 
-The frozen lock retains the research-box filenames. Run `sha256sum src/weights/default.json` from the repository root and compare it with the first entry. The second entry verifies `reference_opal_c8.py` in the research handoff. Both entries can be checked with `sha256sum -c FROZEN_C8.sha256` from that handoff directory.
+The frozen lock retains the research-box filenames. Run `sha256sum release-assets/fewshot/opal-fewshot.json` from the repository root and compare it with the first entry. The second entry verifies `reference_opal_c8.py` in the research handoff. Both entries can be checked with `sha256sum -c FROZEN_C8.sha256` from that handoff directory.
 
 **Research-box results**
 
@@ -114,7 +114,7 @@ The research box evaluated three inference configurations on the same 16 licence
 | 84 in the research-box evaluation | 0 | 0.4297 | 0.4712 | 13/16 |
 | 9-feature baseline | - | 0.5252 | 0.6476 | - |
 
-The research box established that `para_frac` is the mean of `par20` over the screen. The supplied [tools/train_c8.py](../../tools/train_c8.py) implements that definition. The box reports that the trainer reproduces `src/weights/default.json` bit-for-bit from its clean16 cache, which is outside this checkout. The [local rebuild](#local-rebuild-of-the-features-and-the-trainer) used a cache assembled from public inputs. The trainer requires scikit-learn and LightGBM for fitting.
+The research box established that `para_frac` is the mean of `par20` over the screen. The supplied [tools/train_c8.py](../../tools/train_c8.py) implements that definition. The box reports that the trainer reproduces `release-assets/fewshot/opal-fewshot.json` bit-for-bit from its clean16 cache, which is outside this checkout. The [local rebuild](#local-rebuild-of-the-features-and-the-trainer) used a cache assembled from public inputs. The trainer requires scikit-learn and LightGBM for fitting.
 
 **What could not be replicated**
 
@@ -140,7 +140,7 @@ On 27 Dec 2026 the feature builder and the trainer were run here, on the 16 clea
 python main.py train --preset default --seed S --depmap src/data/depmap_24q4_features.npz --exclude ABBVIE25,KLINGBEIL24,SCHEMATIC25,DU17,HAN17 --out <temp>.pkl --json <temp>.json
 ```
 
-for S = 0 to 4, plus `--preset prior_only`. All six finished in about 21 s. Compared field by field with `src/weights/baseline.json` and `src/weights/ensemble/`:
+for S = 0 to 4, plus `--preset prior_only`. All six finished in about 21 s. Compared field by field with `release-assets/fewshot/nine-feature-baseline.json` and `release-assets/fewshot/ensemble/`:
 
 | Field | Result |
 |---|---|
@@ -148,8 +148,8 @@ for S = 0 to 4, plus `--preset prior_only`. All six finished in about 21 s. Comp
 | `mu` | max abs difference 6.7e-16 (seed 0), 1.3e-15 (seed 1), 1.4e-14 (seed 2), 2.1e-15 (seed 3), 3.0e-15 (seed 4), 2.4e-15 (`prior_only`) |
 | `S` | max abs difference at most 4.0e-15 |
 | `s2med` | differs by 6.9e-18 on seeds 0, 1, 3 and 4; identical on seed 2 and `prior_only` |
-| `crispri_mu` (5 numbers), `crispri_labs`, `crispri_note` | only in the shipped `baseline.json`: the training command does not write them (they were added afterwards from HORLBECK18 and SPIDR25, as the model card says) |
-| File size and hash | differ (shipped `baseline.json` 18,635 B, retrain 18,327 B), because of the last-bit values and the `crispri_*` fields |
+| `crispri_mu` (5 numbers), `crispri_labs`, `crispri_note` | only in the shipped `nine-feature-baseline.json`: the training command does not write them (they were added afterwards from HORLBECK18 and SPIDR25, as the model card says) |
+| File size and hash | differ (shipped `nine-feature-baseline.json` 18,635 B, retrain 18,327 B), because of the last-bit values and the `crispri_*` fields |
 
 **Conclusion.** The 9-feature baseline retrains from the public inputs up to floating-point noise in `mu`, `S` and `s2med`, plus the separately added opt-in `crispri_*` fields. They are not bit-identical, and no trained field differs meaningfully. This matches the box's own control retrain (GBM, labs and `s2med` identical or within 1e-17; `mu` and `S` within the last bits).
 

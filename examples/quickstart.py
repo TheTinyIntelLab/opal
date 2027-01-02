@@ -8,15 +8,17 @@ Example data: 765 paralog pairs of HCT116 from Shen et al. 2026, Natl Sci Rev (C
 Run from a repository checkout:  python examples/quickstart.py"""
 import os, runpy
 import numpy as np, pandas as pd
+# No weights ship in the package. Opal-FewShot is a release asset, like every other track checkpoint.
+FEWSHOT_WEIGHTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "release-assets", "fewshot")
 runpy.run_path(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "use_checkout.py"))   # not needed once opal is installed
-from opal.fewshot import Opal, DepMapFeatures, PairPriors, WEIGHTS_DIR
+from opal.fewshot import Opal, DepMapFeatures, PairPriors
 from opal.depmap import verified_depmap_cache_path
 
 try:
     cache_path = verified_depmap_cache_path()
 except (OSError, ValueError) as exc:
     raise SystemExit(str(exc)) from None
-model = Opal.from_json(os.path.join(WEIGHTS_DIR, "default.json"))              # 7-member tree ensemble and 9-block calibrator
+model = Opal.from_json(os.path.join(FEWSHOT_WEIGHTS, "opal-fewshot.json"))     # Opal-FewShot: 7-member tree ensemble and 9-block calibrator
 depmap = DepMapFeatures.from_cache(cache_path)   # DepMap 24Q4 gene-effect profiles (CC BY 4.0)
 priors = PairPriors.load()                                                      # This example computes 17 of 84 features and fills the 67 optional features with 0.0.
 

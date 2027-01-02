@@ -5,7 +5,7 @@
    --tukey off must reproduce the no-Tukey numbers in tests/fixtures/expected_e2e_tukey_off.json;
    the default expectation (tests/fixtures/expected_e2e.json) is DEV-ONLY (--dev-only: PARRISH21 LOLO), because SHEN26 is a spent holdout
    and the default was never scored on it.)
-1) loads the PUBLIC 9-feature single-tree baseline weights (src/weights/baseline.json; no pickle, no sklearn needed for inference),
+1) loads the PUBLIC 9-feature single-tree baseline weights (release-assets/fewshot/nine-feature-baseline.json; no pickle, no sklearn needed for inference),
 2) predicts the fresh 2026 screen SHEN26 (opal-bench data/fresh) at k = 20 measured pairs (the 50 registered draws of #32-#39),
    with intervals and the strong-negative score,
 3) retrains the baseline recipe (the one `opal train` implements) on the shipped opal-bench data with PARRISH21 held out and scores PARRISH21 at k = 20
@@ -14,7 +14,8 @@
 import argparse, hashlib, json, os, runpy, sys, time
 import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); runpy.run_path(os.path.join(HERE, "tools", "use_checkout.py"))
-from opal.fewshot import Opal, DepMapFeatures, PairPriors, DATA_DIR, WEIGHTS_DIR, TUKEY_C
+from opal.fewshot import Opal, DepMapFeatures, PairPriors, DATA_DIR, TUKEY_C
+FEWSHOT_WEIGHTS = os.path.join(HERE, "release-assets", "fewshot")
 def mseed(*a): return int(hashlib.md5("|".join(map(str, a)).encode()).hexdigest()[:8], 16)
 def rz(x): med = np.median(x); mad = np.median(np.abs(x - med)) * 1.4826; return (x - med) / max(mad, 1e-9)
 def auroc(y, s):
@@ -38,7 +39,7 @@ if __name__ == "__main__":
     ap.add_argument("--tukey", default="on", choices=["on", "off"]); ap.add_argument("--dev-only", action="store_true"); a = ap.parse_args()
     TK = TUKEY_C if a.tukey == "on" else None
     t0 = time.time(); res = {}
-    M = Opal.from_json(os.path.join(WEIGHTS_DIR, "baseline.json"), calibration=a.calibration, tukey=TK); res["baseline_n_params"] = M.n_params()["total"]
+    M = Opal.from_json(os.path.join(FEWSHOT_WEIGHTS, "nine-feature-baseline.json"), calibration=a.calibration, tukey=TK); res["baseline_n_params"] = M.n_params()["total"]
     dm = DepMapFeatures.from_cache(); PP = PairPriors.load(DATA_DIR)
     T = None if a.dev_only else pd.read_csv(os.path.join(a.bench, "data", "fresh", "SHEN26.csv.gz"))
     for mode in (() if a.dev_only else ("registered_priors", "genome_wide_priors")):

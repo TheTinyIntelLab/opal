@@ -2,11 +2,11 @@
 
 Opal v2 · package version 2.0.0 · GPL-3.0-only code and weights.
 
-Opal 2.0.0 is released, dated 2 January 2027, and covers five assay-specific models.
+Opal 2.0.0 is released, dated 2 January 2027, and covers five research tracks with one assay-specific model each. No model is a default: all five are release assets, and the Python package ships no weights.
 
 | Model | Headline result | Fitted weights |
 | --- | --- | --- |
-| Few-shot growth | `growth` score **157.446**, default weights 193.9 KiB gzip | `src/weights/default.json` |
+| [`Opal-FewShot`](docs/model_card.md) | `growth` score **157.446**, 193.9 KiB gzip | [`release-assets/fewshot/`](release-assets/fewshot/) |
 | [`Opal-Norman`](docs/norman/MODEL_CARD.md) | sealed **149.392** against the incumbent's 147.649, 20,072 parameters / 37.8 KB gzip | [`release-assets/norman/`](release-assets/norman/) |
 | [`Opal-EmeraldBay`](docs/emeraldbay/MODEL_CARD.md) | `emeraldbay-chem` score **458.637**, all four gates passed | [`release-assets/emeraldbay/`](release-assets/emeraldbay/) |
 | [`Opal-Chem`](docs/chem/MODEL_CARD.md) | **8.912 / 8.531 / 9.612** RMSE on three pre-registered NCI-ALMANAC splits, 12,527 parameters / 25.4 KB gzip (float16 benchmark representation; the shipped float64 checkpoint is 111,956 bytes) | [`release-assets/chem/`](release-assets/chem/) |
@@ -19,13 +19,13 @@ The Balanced Norman checkpoint uses all 126 measured pairs. The Growth G2-A and 
 ### The few-shot growth model
 
 
-The default weights are a 7-member tree ensemble (3 LightGBM L2, 2 histogram gradient boosting, 2 LightGBM Extra Trees) with pure NumPy tree evaluation. The per-line calibrator averages 9 Bayesian model blocks with different degrees of freedom over a bounded 5 × 8 prior-scale and noise grid. It uses 2 Huber steps, 1 Tukey step and a gene-propensity term with κ = 3.
+Opal-FewShot is a 7-member tree ensemble (3 LightGBM L2, 2 histogram gradient boosting, 2 LightGBM Extra Trees) with pure NumPy tree evaluation. The per-line calibrator averages 9 Bayesian model blocks with different degrees of freedom over a bounded 5 × 8 prior-scale and noise grid. It uses 2 Huber steps, 1 Tukey step and a gene-propensity term with κ = 3.
 
-The default weights use 84 features. Opal builds 17 from single-gene scores, the bundled pair priors and the DepMap cache, and zero-fills missing optional inputs. [The open-priors builder](tools/build_open_priors.py) computes 12 optional inputs. [The full feature builder](tools/build_c8_features.py) writes all 67 optional columns and implements 62 from user-downloaded sources. The yeast interaction and four UniProt annotation columns stay at zero, so the builder alone cannot reproduce the full tier. The [three-tier ablation](docs/preprint.md#feature-availability-ablation) reports the research box's scores at each level of feature coverage.
+Opal-FewShot uses 84 features. Opal builds 17 from single-gene scores, the bundled pair priors and the DepMap cache, and zero-fills missing optional inputs. [The open-priors builder](tools/build_open_priors.py) computes 12 optional inputs. [The full feature builder](tools/build_c8_features.py) writes all 67 optional columns and implements 62 from user-downloaded sources. The yeast interaction and four UniProt annotation columns stay at zero, so the builder alone cannot reproduce the full tier. The [three-tier ablation](docs/preprint.md#feature-availability-ablation) reports the research box's scores at each level of feature coverage.
 
 With no measured pairs, Opal v2 returns MID (`lo + 0.5 * hi`) except on left-skewed depletion screens, where it adds a bounded epistasis correction. `technology="CRISPRi"` selects the CRISPRi prior centre.
 
-The 9-feature baseline remains available in `src/weights/baseline.json`, with its trainer and calibration options. [`tools/train_c8.py`](tools/train_c8.py) adds the research box's default-weights trainer. The research box reports it reproduces the shipped weights bit-for-bit; a local rebuild ran it end to end but could not confirm that (the cache's `epi_std` target is undefined here, and the cohort table differs), see the [replication report](docs/replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer). Tests cover the builder's missing-input fallback and cache reader, the trainer's cohort checks and the CLI's cache guidance.
+The 9-feature baseline remains available in `release-assets/fewshot/nine-feature-baseline.json`, with its trainer and calibration options. [`tools/train_c8.py`](tools/train_c8.py) adds the research box's default-weights trainer. The research box reports it reproduces the shipped weights bit-for-bit; a local rebuild ran it end to end but could not confirm that (the cache's `epi_std` target is undefined here, and the cohort table differs), see the [replication report](docs/replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer). Tests cover the builder's missing-input fallback and cache reader, the trainer's cohort checks and the CLI's cache guidance.
 
 ## Results
 
@@ -67,7 +67,7 @@ Keep the downloaded bundle layout and manifest. Load a legacy growth bundle with
 
 ## Licences
 - **Code:** [GPL-3.0-only](LICENSE) (the repository LICENSE).
-- **Weights:** GPL-3.0-only. 10 of the 16 training labs of the default weights come from the SLKB deposit, which is GPL-3.0+.
+- **Weights:** GPL-3.0-only. 10 of the 16 training labs of Opal-FewShot come from the SLKB deposit, which is GPL-3.0+.
 - The [feature attribution](src/data/ATTRIBUTION.md) records the research box's source and licence audit for all 84 features. The [third-party notices](THIRD_PARTY_NOTICES.md) cover training and example data.
 
 See the [third-party notices](THIRD_PARTY_NOTICES.md) and [ATTRIBUTION.md](src/data/ATTRIBUTION.md). The full record, including what did not work, is in the [model card](docs/model_card.md) and the [preprint](docs/preprint.md).

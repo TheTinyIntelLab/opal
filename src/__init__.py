@@ -10,9 +10,10 @@ import os as _os
 
 BUILD_ID = "2.0.0"
 __version__ = BUILD_ID
-# Model files sit inside the package, in a checkout (src/) as in an installed wheel (opal/).
+# Pair priors sit inside the package, in a checkout (src/) as in an installed wheel (opal/).
+# Fitted weights do not: every model is a separate release asset under release-assets/, loaded by path.
 _HERE = _os.path.dirname(_os.path.abspath(__file__))
-WEIGHTS_DIR = _os.path.join(_HERE, "weights"); DATA_DIR = _os.path.join(_HERE, "data")
+DATA_DIR = _os.path.join(_HERE, "data")
 
 def __getattr__(name):   # lazy: `import opal` loads neither numpy nor pandas
     if name in ("Opal", "OpalEnsemble", "DepMapFeatures", "PairPriors"):

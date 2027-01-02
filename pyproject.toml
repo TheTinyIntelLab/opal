@@ -27,15 +27,13 @@ Releases = "https://github.com/TheTinyIntelLab/opal/releases"
 Issues = "https://github.com/TheTinyIntelLab/opal/issues"
 
 [tool.setuptools]
-packages = ["opal", "opal.weights", "opal.weights.ensemble", "opal.data"]
+packages = ["opal", "opal.data"]
 
 [tool.setuptools.package-dir]
 opal = "src"
 
-# DepMap and the research track checkpoints are separate release assets.
+# DepMap and every fitted model, Opal-FewShot included, are separate release assets. The wheel carries no weights.
 [tool.setuptools.package-data]
-"opal.weights" = ["*.json"]
-"opal.weights.ensemble" = ["*.json"]
 "opal.data" = ["*.csv.gz", "ATTRIBUTION.md"]
 
 [tool.setuptools.exclude-package-data]

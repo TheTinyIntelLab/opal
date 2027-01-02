@@ -19,6 +19,8 @@ include release-assets/norman/opal-norman-balanced-full126.json release-assets/n
 include release-assets/chem/manifest.json release-assets/chem/SHA256SUMS.txt
 include release-assets/growth/manifest.json release-assets/growth/SHA256SUMS.txt
 include release-assets/emeraldbay/SHA256SUMS.txt
+include release-assets/fewshot/manifest.json release-assets/fewshot/SHA256SUMS.txt
+include release-assets/fewshot/*.json release-assets/fewshot/ensemble/*.json
 recursive-include docs *
 include paper/main.tex paper/references.bib paper/arxiv.sty paper/main.pdf
 recursive-include images *.png *.svg
