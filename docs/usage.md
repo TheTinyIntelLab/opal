@@ -49,6 +49,21 @@ python tools/check_release.py --artifacts release-dist
 
 Extract the built source archive into a separate directory and run `python -m pytest tests -q -rs` in its root to verify the packaged source. It skips only the release-asset tests whose separate files are absent, along with tests whose explicit environment requirements are unmet. These checks verify the package, frozen file hashes, and synthetic behavior. Benchmark replay has separate input requirements.
 
+Four scripts rebuild or recover inputs from public sources. Each reads its inputs from outside the checkout and exits non-zero on a mismatch.
+
+```bash
+# Norman arrays from the four public GSE133344 GEO supplements, downloaded into /path/to/geo
+python tools/norman/prepare_data.py --help
+# compare a rebuilt Norman archive with the published references
+python tools/norman/verify_rebuild.py --help
+# chemical cache from the public NCI-ALMANAC archive
+python tools/chem/prepare_data.py --help
+# Bench B splits and the quoted comparator values from the study's published source data
+python tools/norman/recover_external_comparison.py --source-data /path/to/perturbation_prediction.xlsx
+```
+
+`--help` lists each script's arguments. The Norman and chemical rebuilds recover the documented cohorts but do not reproduce the recorded archives byte for byte, and the [replication record](replication/REPLICATION.md#can-an-outside-researcher-re-derive-each-model) states what that blocks. With `--data` pointing at the preregistered `norman_log2.npz`, the recovery script also reports the 302-of-310 match and each comparator's mean L2 over those 302 matched pair-evaluations.
+
 Every released checkpoint has its digest published next to it, so a download can be checked without this checkout. Each directory under [`release-assets/`](../release-assets/) carries a `SHA256SUMS.txt`, and the Balanced Norman checkpoint adds `SHA256SUMS_balanced.txt`.
 
 ```bash

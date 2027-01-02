@@ -8,6 +8,10 @@ Opal 2.0.0 covers few-shot growth, Norman expression, EmeraldBay chemical expres
 
 ## Research tracks
 
+- With `--data`, `tools/norman/recover_external_comparison.py` also averages each comparator's per-pair L2 over the 302 matched Bench B pair-evaluations. The paper reports those matched means beside the quoted 310-row means, and records that our re-run additive model (2.8759) and the study's additive model (2.7015) differ on the same 302 pair-evaluations.
+- The chemical footprint tables now say that 25.4 KB measures the float16 benchmark representation, while the shipped float64 checkpoint is 111,956 bytes.
+- The usage guide lists the public data-preparation, rebuild-check and comparison-recovery scripts, and the replication record states which library versions the release records.
+
 Code carries no version suffix. Modules, classes and functions are named for their track, and only the repository is versioned. The earlier released Norman expression model moved from `opal.norman` to `opal.norman_expression` (`OpalNormanExpression`, `make_opal_norman_expression`); `opal.norman_v3` became `opal.norman` (`OpalNorman`, `make_opal_norman_small`, `make_opal_norman_balanced`, `make_opal_norman_rankcal`); `opal.growth_v3` became `opal.growth` (`OpalGrowthCoComplex`, `OpalGrowthColdStartPPI`, `fit_predict_growth_transfer`); `OpalV2EmeraldBay` became `OpalEmeraldBay`. The locked preregistrations moved from `tools/<track>/v3/` to `tools/<track>/`, byte for byte, and `tests/test_v3.py` became `tests/test_tracks.py`. Published model identifiers, release-asset filenames and frozen receipts keep their version strings, because those are published facts, and so does the SHA-256-locked frozen reference implementation in `tests/fixtures/reference_robust_calibration.py`, whose bytes may not change.
 
 - `opal.norman` adds the Balanced full-126 inference checkpoint for [`Opal-Norman`](docs/norman/MODEL_CARD.md). Its loader verifies the original ordered assay context and reconstructs the expression bases.

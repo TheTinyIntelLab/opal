@@ -172,7 +172,7 @@ The [model card](docs/model_card.md) records four errata and the model’s evalu
 | `src/data/` | Gene-pair priors, gene synonyms and their [attribution](src/data/ATTRIBUTION.md); the DepMap cache goes here |
 | `examples/` | The quickstart and its example screen |
 | `tests/` | Inference, integrity, symmetry and preregistration-lock tests for every track |
-| `tools/` | The default trainer, cache and feature builders, release and end-to-end checks, footprint and task b checks, and one folder per track holding its locked preregistration |
+| `tools/` | The default trainer, cache and feature builders, release and end-to-end checks, footprint and task b checks, the public data-preparation scripts `tools/norman/prepare_data.py` and `tools/chem/prepare_data.py`, the rebuild check `tools/norman/verify_rebuild.py` and the external-comparison recovery `tools/norman/recover_external_comparison.py`, and one folder per track holding its locked preregistration |
 | `release-assets/` | Separately distributed Norman, EmeraldBay, Growth and Chem checkpoints |
 | `paper/` | The LaTeX manuscript: [`main.tex`](paper/main.tex), [`references.bib`](paper/references.bib), the `arxiv.sty` style file, and the built [`main.pdf`](paper/main.pdf). Rebuild with `cd paper && latexmk -pdf main.tex` |
 | `docs/` | [Usage](docs/usage.md), [model card](docs/model_card.md), [preprint](docs/preprint.md) and [replication](docs/replication/REPLICATION.md); one folder per research track in [`docs/norman/`](docs/norman/MODEL_CARD.md), [`docs/growth/`](docs/growth/MODEL_CARD.md), [`docs/emeraldbay/`](docs/emeraldbay/MODEL_CARD.md) and [`docs/chem/`](docs/chem/MODEL_CARD.md), each holding a model card, a research record and its sealed receipts |
