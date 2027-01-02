@@ -105,6 +105,7 @@ The primary data came from GEO `GSE133344` (Norman et al., *Science* 2019, DOI `
 - **Assay-local observed-single model:** Requires measured single-perturbation expression profiles (`singles`, `control_sd`, `single_n_cells`) in the target context (`K562/CRISPRa/Norman2019`). Not a cold-gene or cross-cell-line zero-single predictor.
 - **Population-mean effects only:** Predicts mean `log2` fold-change vectors, not single-cell distributions or causal regulatory mechanisms.
 - **Finite-cell sampling noise floor:** Split-half analysis shows 32.8% of `ADD`'s all-gene MSE (and 4.9% of top-20 DE MSE) is irreducible sampling noise.
+- **Preprocessing contract.** The nine steps that fix the bytes of the preregistered `norman_log2.npz`, including the `control_sd` definition and the split-half traversal order, are recorded in [the preprocessing contract](PREPROCESSING_CONTRACT.md). The sealed replay reproduces both frozen receipts to `2.84e-14` when given an archive at that digest.
 - **Negative results retained:** See `RESEARCH_RECORD.md` for full documentation of architectures that failed or underperformed (global linear shrinkage `BioLaw8`, `BioDeepSetsMLP`, quadratic `SCLAMBDA_LATENT_CPU`, `PCA_LINEAR_RIDGE`, `gEB` stacking, and singles-ranked emergent gene selection).
 - **DEV regime erratum.** Frozen DEV regime metrics used the original fold labels. The replay now assigns each DEV evaluation row by the targets present in its fitted support. The corrected DEV results are in the [research record](RESEARCH_RECORD.md#dev-regime-erratum).
 

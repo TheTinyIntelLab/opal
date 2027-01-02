@@ -22,6 +22,18 @@ Expected cache format (pickle dict):
       }, ...
     }
   }
+
+Definition of the epi_std training target (one row per pair, computed per lab over all rows
+of that lab, i.e. train_df[train_df["lab"] == lab]):
+
+    resid   = D["y"].to_numpy(dtype=np.float64) - D["MID"].to_numpy(dtype=np.float64)
+    sd      = float(np.std(resid))
+    epi_std = (resid / (sd if sd > 1e-8 else 1.0)).astype(np.float32)
+
+MID is lo + 0.5 * hi, that is min(sa, sb) + 0.5 * max(sa, sb), as add_basic builds it in
+src/fewshot.py. The divisor is the population standard deviation (np.std, ddof=0), guarded
+against a degenerate lab, and the result is cast to float32. Standardising per lab is what
+makes the target comparable across cohorts with different epistasis scales.
 """
 from __future__ import annotations
 

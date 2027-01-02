@@ -88,6 +88,8 @@ The benchmark uses all 116 shards of Tahoe Therapeutics / Tahoe Bio's EmeraldBay
 
 The replay verifies all four digests before loading the aggregate expression, group-count index, and two metadata files. [External input hashes and downloads](PROVENANCE_AND_LICENSES.md#external-replay-inputs)
 
+Rebuilding the aggregates costs 57.71 GB of transfer but only about 2-3 GB of disk, because the builder deletes each shard after folding it in. The sealed replay reproduces the score numerically and not bit for bit. [Rebuild notes and replay status](REBUILD.md)
+
 ## 6. Package API
 
 ```python

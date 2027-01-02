@@ -74,7 +74,7 @@ On Windows, `certutil -hashfile <file> SHA256` prints the same digest for one fi
 
 | Track | What is needed to reproduce the result |
 | --- | --- |
-| v2 growth | The tagged release verifies frozen predictions and the public baseline. The original growth training run needs the research cohort, cache and `epi_std` target definition. The [replication record](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer) gives the public rebuild and its differences. |
+| v2 growth | The tagged release verifies frozen predictions and the public baseline. The original growth training run needs the research cohort and cache; the `epi_std` target itself is defined in [retrain the weights](#retrain-the-weights). The [replication record](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer) gives the public rebuild and its differences. |
 | v2 Norman | The [replay instructions](norman/MODEL_CARD.md) require the historical prepared expression NPZ with the recorded SHA-256. Promotion remains withheld pending a comparable v1 speed measurement. |
 | v2 EmeraldBay | The [replay instructions](emeraldbay/RESEARCH_RECORD.md#replay-the-historical-benchmark) list the four hash-checked inputs. The historical FP16 export supports inspection and omits fitted state needed for inference. |
 | Norman, Growth and Chemical research models | The [Norman](norman/RESEARCH_RECORD.md#v3-confirmation-record), [Growth](growth/RESEARCH_RECORD.md) and [Chemical](chem/RESEARCH_RECORD.md) records identify the locked preregistrations and the sealed confirmations. The package tests fit and predict on synthetic data and verify each preregistration SHA-256 lock; the recorded external benchmarks need their original inputs and numerical environment. The chemical benchmark additionally needs the NCI-ALMANAC cache, which this repository does not redistribute. |
@@ -245,7 +245,7 @@ It prints `E2E PASS` when every value agrees within a relative tolerance of 1e-6
 
 ### Opal-FewShot
 
-The research box reports that the following command reproduces `release-assets/fewshot/opal-fewshot.json` bit-for-bit using the 16 clean16 labs. The training cache is not included. A rebuild here ran the trainer end to end but did not reproduce the shipped file: the cache's `epi_std` target is not defined in the repository, and the research box's cohort table differs from the public one (see the [replication report](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer)).
+The research box reports that the following command reproduces `release-assets/fewshot/opal-fewshot.json` bit-for-bit using the 16 clean16 labs. The training cache is not included. A rebuild here ran the trainer end to end but did not reproduce the shipped file. The `epi_std` target is now defined below, so that is no longer the gap; what remains is the cache itself and the research box's cohort table, which differs from the public one (see the [replication report](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer)).
 
 ```bash
 python -m pip install numpy pandas scikit-learn lightgbm
@@ -253,6 +253,16 @@ python tools/train_c8.py --cache clean16_cache_84.pkl --out release-assets/fewsh
 ```
 
 The [trainer](../tools/train_c8.py) reads a trusted pickle containing `labs` (the exact clean16 lab IDs), `features_84` (feature names in model order), and `data` (a mapping with `data[lab]["D"]` as the pandas DataFrame for each lab). Each frame contains `a`, `b`, `sa`, `sb`, `y`, `lo`, `hi`, `MID`, `ADD`, `par20`, `epi_std` and all model features. Use the default seed offset and set `--out` to a separate path if you want to compare the generated file with the shipped one.
+
+`epi_std` is the training target. It is computed per lab, over all rows of that lab:
+
+```python
+resid   = D["y"].to_numpy(dtype=np.float64) - D["MID"].to_numpy(dtype=np.float64)
+sd      = float(np.std(resid))
+epi_std = (resid / (sd if sd > 1e-8 else 1.0)).astype(np.float32)
+```
+
+`MID` is `lo + 0.5 * hi`, that is `min(sa, sb) + 0.5 * max(sa, sb)`, as `add_basic` builds it in [`src/fewshot.py`](../src/fewshot.py). The divisor is the population standard deviation (`np.std`, `ddof=0`), guarded against a degenerate lab, and the result is cast to `float32`. Standardising per lab is what makes the target comparable across cohorts with different epistasis scales.
 
 ### 9-feature baseline
 
