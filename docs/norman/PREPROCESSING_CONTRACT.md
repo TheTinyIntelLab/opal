@@ -13,11 +13,22 @@ public GEO supplements without reproducing the digest: two runs gave
 differed, so recompression alone cannot close the gap.
 
 **What is and is not established here.** The archive itself was verified in this checkout: it
-carries the preregistered digest and the sealed replay runs on it. The steps below were *reported*
-by the research box, and no run in this repository has demonstrated that following them reproduces
-the digest — `prepare_data.py` has not been rewritten to follow them. Treat this as a specification
-to test, not a verified recipe. It converts an unknown into a named, checkable gap; it does not
-close it.
+carries the preregistered digest, the sealed replay runs on it, and its fourteen members were read
+back and confirmed to match the names, order and dtypes recorded in step 9 below. The steps
+themselves come from the original builder, `build_norman_dataset.py`, which has been recovered and
+read; no run in this repository has yet demonstrated that following them reproduces the digest,
+because `prepare_data.py` has not been ported to them.
+
+**The size of that port is now known.** `prepare_data.py` writes **nine** of the fourteen members.
+It emits no `double_n_cells` and none of `singles_half0`, `singles_half1`, `doubles_half0` or
+`doubles_half1`, because it never implements the split-half assignment in step 4, and it places
+`single_n_cells` before `targets` where the archive places it after `gene_symbols`. Among the nine
+it does write, `control_sd` is computed with sparse `.mean()` and `.power(2).mean()` reductions
+rather than the `np.add.at` accumulation in step 8 — the same quantity in a different summation
+order, which is why its bytes differ. Two further things will matter once the arrays are right, on
+the evidence of the chemical archive, which was closed this way: the ZIP `create_system` field,
+which Python takes from the running platform and which the chemical builder now pins to 3, and,
+because this archive uses `np.savez_compressed` rather than an uncompressed write, the zlib build.
 
 ## Inputs
 
@@ -115,6 +126,9 @@ digest. The two headline scores matched their frozen receipts to `2.84e-14`, dev
 holdout `138.564468`; the remaining few-shot metrics are checked by the runner at `5e-4` absolute
 tolerance, so that is the bound on them, not `2.84e-14`.
 
-`prepare_data.py` has not been rewritten to follow the steps above, and its output still lands on
-`6b41af6d...`. Whether these nine steps are sufficient to reproduce the digest is untested. See the
-[replication report](../replication/REPLICATION.md).
+`prepare_data.py` has not been ported to the steps above, and its output still lands on
+`6b41af6d...` while writing nine of the fourteen members. Whether these steps are sufficient to
+reproduce the digest is untested, and testing it needs the four GEO supplements, about 1.1 GB.
+The chemical track closed exactly this kind of gap during the same pass, so the approach is known:
+match the members and their order, match the accumulation order, then pin the archive's platform
+field. See the [replication report](../replication/REPLICATION.md).

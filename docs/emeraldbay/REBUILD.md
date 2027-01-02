@@ -19,8 +19,8 @@ disk. It does not.
 
 ## Cost of a rebuild
 
-**The builder is not in this repository.** `build_emeraldbay_full.py` lives on the research box, so
-nothing below can be run from this checkout, and no rebuild was attempted here. The figures are
+**The builder is not in this repository.** `build_emeraldbay_full.py` has been recovered and read, but it
+is not shipped here, so nothing below runs from this checkout and no rebuild was attempted. The figures are
 reported by that box and are recorded so the cost is not misread, not so a reader can follow them
 as instructions. A third party wanting to rebuild needs the builder as well as the upstream data.
 
@@ -46,6 +46,8 @@ Upstream is licensed `cc-by-4.0` in the pinned dataset card and `CC0 1.0 Univers
 revision's `LICENSE.md`; we treat it under the stricter CC BY 4.0 with attribution to Tahoe
 Therapeutics / Tahoe Bio. EmeraldBay is not one of the restricted-licence cohorts, so the 32 MiB
 derived aggregate may be redistributed under CC BY 4.0 with that attribution.
+
+Both files are needed, not just the aggregate: the replay verifies and loads `emeraldbay_full_2048.npz`, `group_counts.parquet` and the two upstream metadata Parquets, and checks them against `splits_locked.json` and the preregistration lock. Publishing the aggregate alone would leave a reader unable to run anything.
 
 It is not committed to this repository. Binary aggregates are a forbidden suffix in the release
 gate, and a 32 MiB file does not belong in git history. Publishing it as a release or archive asset
