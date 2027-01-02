@@ -437,6 +437,8 @@ def _synthetic_cohort(rows=4000, n_drugs=12, n_cells=8, seed=7):
 
 
 def test_the_three_sealed_splits_never_leak_a_group():
+    # scikit-learn is not a release dependency, so this is skipped where it is absent.
+    pytest.importorskip("sklearn")
     build_three_splits, _ = _build_three_splits()
     drug_a, drug_b, cell_index, outcomes, n_drugs, n_cells = _synthetic_cohort()
 
@@ -460,9 +462,12 @@ def test_the_three_sealed_splits_never_leak_a_group():
 
 def test_the_balanced_split_seed_is_fixed_and_reproducible():
     build_three_splits, sha_seed = _build_three_splits()
-    # The seed is the first four bytes of the SHA-256 of the registered label.
+    # The seed is the first four bytes of the SHA-256 of the registered label. This part
+    # needs no scikit-learn, so it is checked before skipping.
     assert sha_seed("nci_scenB_balanced_5fold") == int.from_bytes(
         hashlib.sha256(b"nci_scenB_balanced_5fold").digest()[:4], "little")
+    assert sha_seed("nci_scenB_balanced_5fold") != sha_seed("nci_scenB_balanced_5folds")
+    pytest.importorskip("sklearn")
 
     args = _synthetic_cohort()
     with _without_leaking_sklearn():
@@ -471,5 +476,3 @@ def test_the_balanced_split_seed_is_fixed_and_reproducible():
     for (train_a, test_a), (train_b, test_b) in zip(first, second, strict=True):
         np.testing.assert_array_equal(train_a, train_b)
         np.testing.assert_array_equal(test_a, test_b)
-    # A different label must not land on the same partition.
-    assert sha_seed("nci_scenB_balanced_5fold") != sha_seed("nci_scenB_balanced_5folds")
