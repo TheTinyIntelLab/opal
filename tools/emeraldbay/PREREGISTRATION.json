@@ -1,0 +1,51 @@
+{
+  "endpoint": {
+    "min_cells_per_condition": 20,
+    "primary_gene_panel": "top 1,024 Ensembl genes selected strictly on DMSO_TF vehicle controls across all 116 shards",
+    "secondary_gene_panel": "top 2,048 Ensembl genes (vehicle-control selected)",
+    "target": "population-mean log2(1 + 10000*x/libsize) expression effect (pair minus matched DMSO_TF vehicle)"
+  },
+  "mandatory_baselines": [
+    "ZERO",
+    "MID (0.5*(yA+yB))",
+    "ADD (yA+yB)",
+    "MAX_ABS (dominant single per gene)",
+    "BLISS_EXPR (saturating Bliss-independence expression reference)",
+    "LOEWE_EXPR (dose-weighted Loewe-style isobole reference)",
+    "SINGLES_RIDGE (symmetric ridge on single-drug effects)",
+    "OPAL_V1_KERNEL (exact v1.0.3 ContextualKernel pooled_sum)",
+    "CPA_STYLE (latent context + additive drug + dose nonlinearity)",
+    "CHEMCPA_STYLE (Morgan ECFP4 + descriptors + Hill dose + latent decoder)",
+    "DEEPCE_MULTIDCP_STYLE (drug-structure x context interaction network)"
+  ],
+  "metrics": [
+    "all_gene_mse (primary: equal-condition mean MSE over 1,024 genes)",
+    "top50_de_mse (equal-condition mean MSE over each condition's top 50 |delta_y| genes)",
+    "pearson_delta (equal-condition mean Pearson r over 1,024 genes)",
+    "mse_ratio_vs_ADD (candidate all_gene_mse / ADD all_gene_mse, with 1000-draw context block-bootstrap 95% CI)",
+    "context_win_rate_vs_ADD"
+  ],
+  "promotion_gates": {
+    "G1_primary_unseen_context": "On Track A SEALED_CTX (1,024 genes): MSE_ratio vs ADD <= 0.900 with 95% bootstrap CI upper bound < 1.000, AND strictly lower all_gene_mse than MID, BLISS_EXPR, LOEWE_EXPR, SINGLES_RIDGE, and OPAL_V1_KERNEL.",
+    "G2_biological_signal": "On Track A SEALED_CTX: top50_de_mse ratio vs ADD < 0.950 and < MID, AND pearson_delta > ADD, MID, and OPAL_V1_KERNEL.",
+    "G3_generalization_breadth": "MSE_ratio vs ADD < 1.000 AND strictly beats OPAL_V1_KERNEL on Track B (unseen combination on SEALED_CTX), Track C (unseen drug on SEALED_CTX), and Track D (unseen dose on SEALED_CTX).",
+    "G4_opal_contract": "Exact pair-order symmetry (max abs diff <= 1e-10), < 250,000 learned parameters, < 2 MB gzipped weights, < 500 MB peak RAM, < 50 ms single-thread CPU inference per pair, GPL-3.0-only code, full licence clearance."
+  },
+  "protocol_id": "OPAL_V2_EMERALDBAY_PREREG_20261231",
+  "selection_rule": "All architecture design, feature engineering, and hyperparameter choices MUST be made strictly on DEV_CTX CV. SEALED_CTX is evaluated ONCE per promoted candidate and logged immediately in SPENT_HOLDOUT_LEDGER.json.",
+  "source_dataset": {
+    "license_recorded": "CC0-1.0 in LICENSE.md; CC-BY-4.0 in HF card YAML (attribute Tahoe Bio under CC-BY-4.0)",
+    "repository": "tahoebio/EmeraldBay",
+    "revision": "f2a0be6b02f731553657f0115c345b20bb020ede",
+    "shards_used": "all 116 shards (0..115), 1,831,648 cells"
+  },
+  "splits_file": "splits_locked.json",
+  "splits_sha256": "2b39ce2d92f04dded7c34d7bb9c21b95769370f504bdaa3994e265a37865e6d5",
+  "timestamp_ist": "2026-12-31T08:54:42+05:30",
+  "tracks": {
+    "Track_A_unseen_context": "Train on DEV_CTX (36 cell lines), confirm-only on SEALED_CTX (12 unseen cell lines), exact-dose matched pairs (17 pairs, 8 families). DEV selection via 6-fold Leave-6-Contexts-Out CV.",
+    "Track_B_unseen_combination": "Leave-one-drug-pair-family-out across 8 matched families. Confirm-only on SEALED_CTX with target family excluded from DEV_CTX training (simultaneous unseen context + unseen combination).",
+    "Track_C_unseen_drug": "Leave-one-drug-out across all 10 drugs in matched pairs. Confirm-only on SEALED_CTX with target drug excluded from DEV_CTX training (simultaneous unseen context + unseen drug).",
+    "Track_D_unseen_dose": "Unmatched-dose pairs (both drugs have measured singles at other doses, 9 pairs x 48 cell lines). DEV selection on DEV_CTX unmatched-dose rows; confirm-only on SEALED_CTX unmatched-dose rows."
+  }
+}

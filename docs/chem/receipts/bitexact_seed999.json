@@ -1,0 +1,91 @@
+{
+  "pythonhashseed": "999",
+  "h1_full_3splits": {
+    "scenB_primary": {
+      "rmse_mean": 8.911524619619588,
+      "rmse_folds": [
+        8.992296724488407,
+        9.123429272931634,
+        8.850041723905276,
+        9.50595006337324,
+        8.085905313399381
+      ],
+      "mean_fast_pred_ms": 37.25706919794902,
+      "mean_ref_pred_ms": 544.4579672068357,
+      "max_ref_diff": 1.7053025658242404e-13,
+      "max_sym_err": 5.684341886080802e-14
+    },
+    "scenB_balanced": {
+      "rmse_mean": 8.531122644951273,
+      "rmse_folds": [
+        8.547570935702591,
+        8.603037709276949,
+        8.499108796795863,
+        8.62455363745668,
+        8.381342145524275
+      ],
+      "mean_fast_pred_ms": 43.73271898366511,
+      "mean_ref_pred_ms": 677.1552147925831,
+      "max_ref_diff": 1.8474111129762605e-13,
+      "max_sym_err": 2.842170943040401e-14
+    },
+    "scenC_unseen_pair": {
+      "rmse_mean": 9.612414320777763,
+      "rmse_folds": [
+        10.425437365965472,
+        10.007422449229606,
+        9.003164646581133,
+        9.502567850156582,
+        9.123479291956015
+      ],
+      "mean_fast_pred_ms": 29.902799404226243,
+      "mean_ref_pred_ms": 576.0804871912114,
+      "max_ref_diff": 1.7053025658242404e-13,
+      "max_sym_err": 5.684341886080802e-14
+    }
+  },
+  "h2_h3_fold0_bitexact": {
+    "opal_v5_surface_lite": {
+      "scenB_primary": {
+        "rmse": 9.118458759858846,
+        "pred_sha256": "f8016cb4da4d12918a3157e472fa23bc59a61e86557f26c1b46d2fcea8eec4a5",
+        "pred_ms": 118.49630100186914,
+        "max_sym_err": 2.842170943040401e-14
+      },
+      "scenB_balanced": {
+        "rmse": 8.225282252472551,
+        "pred_sha256": "84e0a1a62838356008fbd3a642e3f031c266d41d24ceb7057ef6b6f5d808d396",
+        "pred_ms": 142.16708298772573,
+        "max_sym_err": 2.842170943040401e-14
+      },
+      "scenC_unseen_pair": {
+        "rmse": 10.210294678478084,
+        "pred_sha256": "edf6a6c9322b06cb00c8edd619e0bbebc4fcb3d9178a4445ef82c0bcc988d865",
+        "pred_ms": 147.3150230012834,
+        "max_sym_err": 2.842170943040401e-14
+      }
+    },
+    "opal_v5_surface_full": {
+      "scenB_primary": {
+        "rmse": 9.095769574953222,
+        "pred_sha256": "2f1076be13dbe716bb2ab72b36bd3d1667a9ec7042f6664f474e5e9f9c7bc479",
+        "pred_ms": 237.3734830180183,
+        "max_sym_err": 2.842170943040401e-14
+      },
+      "scenB_balanced": {
+        "rmse": 8.14419921349904,
+        "pred_sha256": "58625c49cc4a0fcf06b4dbf6a94dce5f9214824b3515512ea81ea4ad7a5d005d",
+        "pred_ms": 232.30920400237665,
+        "max_sym_err": 2.842170943040401e-14
+      },
+      "scenC_unseen_pair": {
+        "rmse": 10.1369880508715,
+        "pred_sha256": "adef9e1e463cc5659e40e89dfaa340dc4ab1eddd3bcfbabcaf904e5bfe57c218",
+        "pred_ms": 232.0452019921504,
+        "max_sym_err": 2.842170943040401e-14
+      }
+    }
+  },
+  "peak_rss_mb": 4684.84375,
+  "wall_s": 388.15675905701937
+}

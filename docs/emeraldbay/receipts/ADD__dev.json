@@ -1,0 +1,140 @@
+{
+  "emeraldbay_chem_score": 100.0,
+  "entrant": "ADD",
+  "fewshot_na_note": "k=20 and k=50 are N/A on exact-matched Track A (each EmeraldBay cell line has 15-17 exact-matched pairs and <=41 total pairs).",
+  "footprint": {
+    "fit_cpu_s_trackA": 0.0,
+    "gzip_bytes": 0,
+    "infer_ms_per_pair": 0.0187,
+    "n_params": 0,
+    "peak_ram_mb": 455.04,
+    "raw_bytes": 0,
+    "symmetry_max_abs_diff": 0.0,
+    "total_wall_s": 1.137,
+    "within_caps": true
+  },
+  "gene_panel": 1024,
+  "receipt_hashes": {
+    "code_sha256": "d6ec0c646a40fe574039f97cb391960ee109fa4e7c4ee1f631f9f7d0649bf288",
+    "data_npz_sha256": "24bece9cf7de2dd70f9743c033f3e1607fbbd03c34531072e5ae5ed3c6191df4",
+    "predictions_sha256": {
+      "A_k0": "b3764b3493c87aafe813b27e9d32f899c9af9b5b6b867d72d1437a2a1ae762d6",
+      "A_k10": "bdc005e73177810b029cc4dc2f88daf51190419df46815b7f716d7cfc1dd9f64",
+      "A_k2": "96e0dbc4dd49b636c4e00eb45758fadd948530db4139154f09fdeb93484e9b5d",
+      "A_k5": "c7779872843600b7321c6d7fea65a7beb603fe16f8d62a7d4691faa8bd3e313a",
+      "B": "1d35d0f3dfc99b016b8fd3f51b080c8c51855da7468dc40304889a909ba802d5",
+      "C": "c33935f93689141894b8e956c9a1cb587d5043ad18862cdbbf16b32af0496b75",
+      "D": "4fc8735a063180dab195aa47cd20ce5907bb4ed210f45b4eda32a531cdea876d"
+    },
+    "prereg_sha256": "180f7d292c3b28159a1e9119da8e5da15f17d509443e97cd90ceb09764292944",
+    "splits_sha256": "2b39ce2d92f04dded7c34d7bb9c21b95769370f504bdaa3994e265a37865e6d5"
+  },
+  "split": "dev",
+  "track_A_unseen_context": {
+    "k=0": {
+      "all_gene_mse": 0.08656358512141539,
+      "ctx_win_rate_vs_ADD": 0.0,
+      "mse_ratio_vs_ADD": 1.0,
+      "n_contexts": 36,
+      "n_rows": 607,
+      "pearson_delta": 0.2552217872374085,
+      "ratio_ci95": [
+        1.0,
+        1.0
+      ],
+      "row_win_rate_vs_ADD": 0.0,
+      "top50_de_mse": 0.41840267351407645,
+      "top50_ratio_vs_ADD": 1.0
+    },
+    "k=10": {
+      "all_gene_mse": 0.08539942785201897,
+      "ctx_win_rate_vs_ADD": 0.0,
+      "mse_ratio_vs_ADD": 1.0,
+      "n_contexts": 36,
+      "n_rows": 1235,
+      "pearson_delta": 0.2635176290962353,
+      "ratio_ci95": [
+        1.0,
+        1.0
+      ],
+      "row_win_rate_vs_ADD": 0.0,
+      "top50_de_mse": 0.4104418840229999,
+      "top50_ratio_vs_ADD": 1.0
+    },
+    "k=2": {
+      "all_gene_mse": 0.08634048689592581,
+      "ctx_win_rate_vs_ADD": 0.0,
+      "mse_ratio_vs_ADD": 1.0,
+      "n_contexts": 36,
+      "n_rows": 2675,
+      "pearson_delta": 0.2575958919285225,
+      "ratio_ci95": [
+        1.0,
+        1.0
+      ],
+      "row_win_rate_vs_ADD": 0.0,
+      "top50_de_mse": 0.4143380763783984,
+      "top50_ratio_vs_ADD": 1.0
+    },
+    "k=5": {
+      "all_gene_mse": 0.08604129201852832,
+      "ctx_win_rate_vs_ADD": 0.0,
+      "mse_ratio_vs_ADD": 1.0,
+      "n_contexts": 36,
+      "n_rows": 2135,
+      "pearson_delta": 0.2512146483218001,
+      "ratio_ci95": [
+        1.0,
+        1.0
+      ],
+      "row_win_rate_vs_ADD": 0.0,
+      "top50_de_mse": 0.4197420652605306,
+      "top50_ratio_vs_ADD": 1.0
+    }
+  },
+  "track_B_unseen_combination": {
+    "all_gene_mse": 0.08656358512141539,
+    "ctx_win_rate_vs_ADD": 0.0,
+    "mse_ratio_vs_ADD": 1.0,
+    "n_contexts": 36,
+    "n_rows": 607,
+    "pearson_delta": 0.2552217872374085,
+    "ratio_ci95": [
+      1.0,
+      1.0
+    ],
+    "row_win_rate_vs_ADD": 0.0,
+    "top50_de_mse": 0.4184026735140764,
+    "top50_ratio_vs_ADD": 1.0
+  },
+  "track_C_unseen_drug": {
+    "all_gene_mse": 0.08656358512141539,
+    "ctx_win_rate_vs_ADD": 0.0,
+    "mse_ratio_vs_ADD": 1.0,
+    "n_contexts": 36,
+    "n_rows": 1214,
+    "pearson_delta": 0.2552217872374085,
+    "ratio_ci95": [
+      1.0,
+      1.0
+    ],
+    "row_win_rate_vs_ADD": 0.0,
+    "top50_de_mse": 0.4184026735140765,
+    "top50_ratio_vs_ADD": 1.0
+  },
+  "track_D_unseen_dose": {
+    "all_gene_mse": 0.08227542896438413,
+    "ctx_win_rate_vs_ADD": 0.0,
+    "mse_ratio_vs_ADD": 1.0,
+    "n_contexts": 36,
+    "n_rows": 325,
+    "pearson_delta": 0.23298532777951256,
+    "ratio_ci95": [
+      1.0,
+      1.0
+    ],
+    "row_win_rate_vs_ADD": 0.0,
+    "top50_de_mse": 0.35644048458295924,
+    "top50_ratio_vs_ADD": 1.0
+  }
+}

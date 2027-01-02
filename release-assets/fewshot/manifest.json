@@ -1,0 +1,21 @@
+{
+  "fit_scope": "16 licence-clean laboratories; DU17 excluded. The research cache and the epi_std training target of the 84-feature fit are not public, so the fit is not re-derivable from this checkout.",
+  "frozen_entrant": "C8_HYB15_CANON10_B5X8_SAFEK0_CLEAN16",
+  "license": "GPL-3.0-only",
+  "model_name": "Opal-FewShot",
+  "predicts": "double-knockout growth in a new cell line from single-gene scores and about 20 measured pairs",
+  "recorded_score": {
+    "geometric_mean_mse_vs_mid": 0.42968,
+    "growth_score": 157.446,
+    "ratio_vs_nine_feature_baseline": 0.8181
+  },
+  "variants": {
+    "ensemble/opal-fewshot-seed1.json": "9-feature baseline ensemble member, seed 1",
+    "ensemble/opal-fewshot-seed2.json": "9-feature baseline ensemble member, seed 2",
+    "ensemble/opal-fewshot-seed3.json": "9-feature baseline ensemble member, seed 3",
+    "ensemble/opal-fewshot-seed4.json": "9-feature baseline ensemble member, seed 4",
+    "nine-feature-baseline.json": "trainable 9-feature baseline, 496 learned parameters",
+    "opal-fewshot.json": "promoted model: 7-member tree ensemble over 84 features, 9-block calibrator",
+    "prior-only.json": "prior-only preset of the 9-feature baseline"
+  }
+}

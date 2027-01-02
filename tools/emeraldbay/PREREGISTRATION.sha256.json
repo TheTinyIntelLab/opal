@@ -1,0 +1,7 @@
+{
+  "file": "tools/emeraldbay/PREREGISTRATION.json",
+  "sha256": "cf5e455abcf5d21f7149dc91cec356e61747d57dbea0b5ee468ecd7efa0e9d69",
+  "historical_sha256": "e7dcae993b714c7a1b963320f1dd80986693da748d9ef413927672fb2c43bb3b",
+  "recorded": "2027-01-01",
+  "note": "Pins the portable transcription, not the sealed original. The research run sealed PREREGISTRATION_BENCH.json, whose digest 180f7d29 every EmeraldBay receipt and the spent-holdout ledger record. This companion document is the transcription described in docs/emeraldbay/RESEARCH_RECORD.md, rewritten with a relative split path, so it hashes differently from the original digest the ledger keeps under historical_sha256. The file has been byte-identical since commit 5217c7b, the only commit to touch it, and this lock stops it drifting further; it asserts nothing about when the original was sealed."
+}

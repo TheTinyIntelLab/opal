@@ -1,13 +1,13 @@
 cff-version: 1.2.0
-message: "Please cite this software when using Opal v2 code, weights or evidence. Also cite Opal-Bench and the data sources listed in THIRD_PARTY_NOTICES.md (DepMap, STRING, Ensembl, and the screens)."
+message: "Please cite this software when using Opal v2 code, weights or evidence. Also cite the data sources listed in THIRD_PARTY_NOTICES.md (DepMap, STRING, Ensembl, and the screens)."
 type: software
-title: "Opal v2: few-shot empirical-Bayes calibration for combinatorial CRISPR growth prediction"
+title: "Opal v2: small, assay-specific models for combinatorial perturbation"
 authors:
   - family-names: "Prakash"
     given-names: "Arjun Vijay"
     affiliation: "The Tiny Intelligence Lab"
 version: "2.0.0"
-date-released: 2026-12-26
+date-released: 2027-01-02
 repository-code: "https://github.com/TheTinyIntelLab/opal"
 url: "https://github.com/TheTinyIntelLab/opal"
 # Code and model weights (repository LICENSE); see THIRD_PARTY_NOTICES.md for the data sources.
@@ -18,4 +18,8 @@ keywords:
   - synthetic lethality
   - few-shot
   - empirical Bayes
-abstract: "Few-shot, cross-lab prediction of double-knockout growth in a new cell line from single-gene scores and about 20 measured pairs, with a cross-lab empirical-Bayes prior and robust per-line calibration. Superiority over the earlier Opal v1 architecture refit on the same measured pairs is not established, and intervals under-cover strong negative interactions."
+  - gene expression
+  - drug combinations
+  - yeast genetics
+  - small models
+abstract: "Five small, assay-specific models for combinatorial perturbation: few-shot cross-lab prediction of double-knockout growth in a new cell line from single-gene scores and about 20 measured pairs, Norman single-cell expression, digenic yeast SGA fitness, chemical-pair expression, and chemical combination growth. Each ships fitted weights of tens to hundreds of kilobytes, a pre-registered evaluation and a sealed receipt. Rejected variants and failed gates are published alongside the promoted ones: superiority over the earlier Opal v1 architecture refit on the same measured pairs is not established, few-shot intervals under-cover strong negative interactions, and two larger chemical variants are rejects under the pre-registered all-splits gate."
