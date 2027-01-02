@@ -367,6 +367,8 @@ def check_protected_inventory():
         'tools/norman/bench/DATA_LICENSES.md',
         # Sole record of the group-count and metadata digests the EmeraldBay replay reads.
         'docs/emeraldbay/PROVENANCE_AND_LICENSES.md',
+        # The locked Norman preregistration names this split file but pins only the document.
+        'tools/norman/exact_5splits.json',
     }
     for pattern in ('docs/*/receipts/**/*', '**/PREREGISTRATION*', 'release-assets/**/*',
                     '**/*.sha256', '**/*.sha256.json', '**/SHA256SUMS*.txt'):
