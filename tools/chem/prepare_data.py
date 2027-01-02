@@ -111,10 +111,14 @@ def prepare_data(raw: pd.DataFrame, fitted_on: dict) -> dict[str, np.ndarray]:
     print(f"Kept {observed[0]} dose rows, {n_drugs} drugs, {n_cells} cells, "
           f"{observed[3]} pairs and {observed[4]} matrices", flush=True)
 
+    # The historical archive stored the index columns as int32 and carried the two
+    # label vectors beside them. Both are part of the bytes the locked digest covers.
     return {
-        "dA": drug_a.astype("<i8", copy=False),
-        "dB": drug_b.astype("<i8", copy=False),
-        "cIdx": cell_index.astype("<i8", copy=False),
+        "dA": drug_a.astype("<i4", copy=False),
+        "dB": drug_b.astype("<i4", copy=False),
+        "cIdx": cell_index.astype("<i4", copy=False),
+        "drugs": drugs.astype("<i8", copy=False),
+        "cells": np.array(cells.tolist(), dtype=object),
         "gA": rows["gA"].to_numpy(dtype="<f8"),
         "gB": rows["gB"].to_numpy(dtype="<f8"),
         "cA": np.log10(rows["CONC1"].to_numpy(dtype="<f8")),
@@ -170,8 +174,9 @@ def main() -> int:
     manifest = json.loads((RELEASE_DIR / "manifest.json").read_text(encoding="utf-8"))
     arrays = prepare_data(raw, manifest["fitted_on"])
     verify_cohort(arrays, manifest)
+    # Uncompressed, as the historical writer was: compression changes the archive bytes.
     with args.output.open("xb") as output:
-        np.savez_compressed(output, **arrays)
+        np.savez(output, **arrays)
     actual = sha256_file(args.output)
     expected = manifest["cache_sha256"]
     print(f"Prepared {args.output} ({args.output.stat().st_size} bytes, SHA-256 {actual})", flush=True)

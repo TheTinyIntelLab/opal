@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Exercise the chemical combination model: both predict paths, symmetry, determinism and packaging."""
+import contextlib
 import hashlib
 import json
 from pathlib import Path
@@ -390,3 +391,85 @@ def test_released_checkpoint_loads_and_predicts(release_asset):
 def test_an_incomplete_checkpoint_is_rejected():
     with pytest.raises(ValueError, match="missing"):
         OpalChemSpline(N_DRUGS, N_CELLS).load_state_dict({"w1": np.zeros(3)})
+
+
+def _build_three_splits():
+    """Load the chem replay helper under its own module name, without running its CLI.
+
+    tools/chem/reproduce.py and tools/norman/reproduce.py share a file name, so importing
+    either as plain "reproduce" would put it in sys.modules and the other suite would then
+    import the wrong one. Loading it from its path under a distinct name avoids that.
+    """
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "opal_chem_reproduce", ROOT / "tools" / "chem" / "reproduce.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.build_three_splits, module.sha_seed
+
+
+@contextlib.contextmanager
+def _without_leaking_sklearn():
+    """Keep scikit-learn out of sys.modules for the rest of the session.
+
+    The three sealed splits are built with GroupKFold, so exercising them has to import
+    scikit-learn. test_fewshot asserts that loading and predicting from the shipped weights
+    leaves "sklearn" and "lightgbm" absent from sys.modules, and this file sorts first, so
+    without this the import here would fail that check instead of the inference path.
+    """
+    before = set(sys.modules)
+    try:
+        yield
+    finally:
+        for name in set(sys.modules) - before:
+            if name.split(".")[0] in {"sklearn", "lightgbm", "joblib", "threadpoolctl", "scipy"}:
+                sys.modules.pop(name, None)
+
+
+def _synthetic_cohort(rows=4000, n_drugs=12, n_cells=8, seed=7):
+    rng = np.random.default_rng(seed)
+    drug_a = rng.integers(0, n_drugs, rows).astype("<i4")
+    drug_b = rng.integers(0, n_drugs, rows).astype("<i4")
+    cell_index = rng.integers(0, n_cells, rows).astype("<i4")
+    outcomes = rng.uniform(-20.0, 120.0, rows)
+    return drug_a, drug_b, cell_index, outcomes, n_drugs, n_cells
+
+
+def test_the_three_sealed_splits_never_leak_a_group():
+    build_three_splits, _ = _build_three_splits()
+    drug_a, drug_b, cell_index, outcomes, n_drugs, n_cells = _synthetic_cohort()
+
+    with _without_leaking_sklearn():
+        bundle = build_three_splits(drug_a, drug_b, cell_index, outcomes, n_drugs, n_cells)
+    assert [name for name, _, _ in bundle] == [
+        "scenario_B_primary_GroupKFold_mat_id",
+        "scenario_B_secondary_balanced_unseen_matrix",
+        "scenario_C_unseen_pair",
+    ]
+    for name, folds, groups in bundle:
+        assert len(folds) == 5, name
+        covered = np.zeros(len(outcomes), dtype=bool)
+        for train_idx, test_idx in folds:
+            # The guard inside build_three_splits must hold, and every row is tested once.
+            assert not set(groups[train_idx].tolist()) & set(groups[test_idx].tolist()), name
+            assert not covered[test_idx].any(), name
+            covered[test_idx] = True
+        assert covered.all(), name
+
+
+def test_the_balanced_split_seed_is_fixed_and_reproducible():
+    build_three_splits, sha_seed = _build_three_splits()
+    # The seed is the first four bytes of the SHA-256 of the registered label.
+    assert sha_seed("nci_scenB_balanced_5fold") == int.from_bytes(
+        hashlib.sha256(b"nci_scenB_balanced_5fold").digest()[:4], "little")
+
+    args = _synthetic_cohort()
+    with _without_leaking_sklearn():
+        first = build_three_splits(*args)[1][1]
+        second = build_three_splits(*args)[1][1]
+    for (train_a, test_a), (train_b, test_b) in zip(first, second, strict=True):
+        np.testing.assert_array_equal(train_a, train_b)
+        np.testing.assert_array_equal(test_a, test_b)
+    # A different label must not land on the same partition.
+    assert sha_seed("nci_scenB_balanced_5fold") != sha_seed("nci_scenB_balanced_5folds")
