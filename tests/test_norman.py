@@ -8,6 +8,7 @@ from pathlib import Path
 import runpy
 import subprocess
 import sys
+import zipfile
 
 import numpy as np
 import pytest
@@ -82,34 +83,180 @@ def test_geo_input_symlink_resolving_inside_checkout_is_rejected(tmp_path, monke
         prepare_data.load_geo(geo_dir)
 
 
-@pytest.mark.parametrize("ordered", [True, False])
-def test_geo_matrix_columns_must_be_monotonic(tmp_path, monkeypatch, ordered):
-    monkeypatch.syspath_prepend(str(BENCH.parent))
-    import prepare_data
+# A four-gene, sixteen-cell stand-in for GSE133344. Every library totals 10 counts except
+# the two cells the QC bounds are meant to drop, so the control normalizer is exactly 10
+# and the scale factor is exactly 1: that makes the expected profiles hand-computable.
+SYNTHETIC_CONFIG = {
+    "condition_map": {
+        "ctrl": {"components": [], "guide_ids": ["NegCtrl0;NegCtrl0"]},
+        "A": {"components": ["A"], "guide_ids": ["A;NegCtrl0"]},
+        "B": {"components": ["B"], "guide_ids": ["B;NegCtrl0"]},
+        "A_B": {"components": ["A", "B"], "guide_ids": ["A;B"]},
+        "X": {"components": ["X"], "guide_ids": ["X;NegCtrl0"], "exclude": True},
+    },
+    "qc": {"minimum_library": 5, "maximum_library": 1000, "minimum_cells": 2},
+    "cell_filters": {"good_coverage": {"equals": True}, "number_of_cells": {"equals": 1}},
+    "stratum_columns": ["gemgroup"],
+}
+# gene counts per cell, then the identity row each cell gets. Gene 4 appears only in the
+# double condition, which is not a reference, so it must fall out of gene eligibility.
+SYNTHETIC_CELLS = [
+    ("ctrl_0", "NegCtrl0;NegCtrl0", True, 1, {1: 4, 2: 3, 3: 3}),
+    ("ctrl_1", "NegCtrl0;NegCtrl0", True, 1, {1: 4, 2: 3, 3: 3}),
+    ("ctrl_2", "NegCtrl0;NegCtrl0", True, 1, {1: 4, 2: 3, 3: 3}),
+    ("a_0", "A;NegCtrl0", True, 1, {1: 8, 2: 1, 3: 1}),
+    ("a_1", "A;NegCtrl0", True, 1, {1: 8, 2: 1, 3: 1}),
+    ("a_2", "A;NegCtrl0", True, 1, {1: 8, 2: 1, 3: 1}),
+    ("b_0", "B;NegCtrl0", True, 1, {1: 2, 2: 7, 3: 1}),
+    ("b_1", "B;NegCtrl0", True, 1, {1: 2, 2: 7, 3: 1}),
+    ("b_2", "B;NegCtrl0", True, 1, {1: 2, 2: 7, 3: 1}),
+    ("ab_0", "A;B", True, 1, {1: 3, 2: 3, 3: 2, 4: 2}),
+    ("ab_1", "A;B", True, 1, {1: 3, 2: 3, 3: 2, 4: 2}),
+    ("ab_2", "A;B", True, 1, {1: 3, 2: 3, 3: 2, 4: 2}),
+    ("drop_coverage", "NegCtrl0;NegCtrl0", False, 1, {1: 4, 2: 3, 3: 3}),
+    ("drop_doublet", "NegCtrl0;NegCtrl0", True, 2, {1: 4, 2: 3, 3: 3}),
+    ("drop_unmapped", "ZZZ;ZZZ", True, 1, {1: 4, 2: 3, 3: 3}),
+    ("drop_excluded", "X;NegCtrl0", True, 1, {1: 4, 2: 3, 3: 3}),
+    ("drop_oversized", "NegCtrl0;NegCtrl0", True, 1, {1: 5000}),
+    ("drop_undersized", "NegCtrl0;NegCtrl0", True, 1, {1: 2}),
+]
 
-    coordinates = ["2 1 11", "1 1 7", "2 2 13"]
-    if not ordered:
-        coordinates.reverse()
+
+def write_synthetic_geo(directory, monkeypatch, prepare_data, header=None):
+    """Lay down the four supplements, hash-pin them and point the builder at the config."""
+    barcodes = [name for name, *_ in SYNTHETIC_CELLS]
+    entries = []
+    for column, (_name, _guide, _coverage, _cells, counts) in enumerate(SYNTHETIC_CELLS, start=1):
+        for gene, value in sorted(counts.items()):
+            entries.append(f"{gene} {column} {value}")
+    identity_rows = ["cell_barcode,guide_identity,good_coverage,number_of_cells,gemgroup"]
+    for name, guide, coverage, cells, _counts in SYNTHETIC_CELLS:
+        identity_rows.append(f"{name},{guide},{coverage},{cells},1")
+    dimensions = header or f"4 {len(barcodes)} {len(entries)}"
     inputs = {
-        "barcodes.tsv.gz": "cell_a\ncell_b\n",
-        "cell_identities.csv.gz": "cell_barcode,guide_identity\ncell_a,NegCtrl\n",
-        "genes.tsv.gz": "ENSG1\tA\nENSG2\tB\n",
-        "matrix.mtx.gz": "\n".join(["%%MatrixMarket matrix coordinate integer general", "2 2 3", *coordinates, ""]),
+        "barcodes.tsv.gz": "".join(f"{bc}\n" for bc in barcodes),
+        "cell_identities.csv.gz": "\n".join(identity_rows) + "\n",
+        "genes.tsv.gz": "".join(f"ENSG{i}\tSYM{i}\n" for i in range(1, 5)),
+        "matrix.mtx.gz": "\n".join(
+            ["%%MatrixMarket matrix coordinate integer general", "%generated",
+             dimensions, *entries, ""]),
     }
     digests = {}
     for suffix, content in inputs.items():
         payload = gzip.compress(content.encode("utf-8"))
-        (tmp_path / f"GSE133344_filtered_{suffix}").write_bytes(payload)
+        (directory / f"GSE133344_filtered_{suffix}").write_bytes(payload)
         digests[suffix] = hashlib.sha256(payload).hexdigest()
     monkeypatch.setattr(prepare_data, "GEO_SHA256", digests)
-    if ordered:
-        counts, annotations, identities = prepare_data.load_geo(tmp_path)
-        np.testing.assert_array_equal(counts.toarray(), [[7, 11], [0, 13]])
-        np.testing.assert_array_equal(annotations, [["ENSG1", "A"], ["ENSG2", "B"]])
-        assert identities == [{"cell_barcode": "cell_a", "guide_identity": "NegCtrl"}, None]
-    else:
-        with pytest.raises(ValueError, match="sorted by cell column"):
-            prepare_data.load_geo(tmp_path)
+    config_path = directory / "dataset_config.json"
+    config_path.write_text(json.dumps(SYNTHETIC_CONFIG), encoding="utf-8")
+    monkeypatch.setattr(prepare_data, "CONFIG_PATH", config_path)
+    return digests
+
+
+def test_geo_supplements_must_agree_with_the_matrix_header(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(BENCH.parent))
+    import prepare_data
+
+    write_synthetic_geo(tmp_path, monkeypatch, prepare_data)
+    paths, barcodes, annotations, identities = prepare_data.load_geo(tmp_path)
+    assert sorted(paths) == sorted(prepare_data.GEO_SHA256)
+    assert len(barcodes) == len(SYNTHETIC_CELLS)
+    np.testing.assert_array_equal(annotations[:2], [["ENSG1", "SYM1"], ["ENSG2", "SYM2"]])
+    assert list(identities["cell_barcode"][:2]) == ["ctrl_0", "ctrl_1"]
+    assert prepare_data.matrix_header(paths["matrix.mtx.gz"])[:2] == (4, len(SYNTHETIC_CELLS))
+
+    wrong = tmp_path / "wrong"
+    wrong.mkdir()
+    write_synthetic_geo(wrong, monkeypatch, prepare_data, header=f"5 {len(SYNTHETIC_CELLS)} 1")
+    with pytest.raises(ValueError, match="but the supplements carry"):
+        prepare_data.load_geo(wrong)
+
+
+def test_split_halves_are_seeded_and_cover_every_cell(monkeypatch):
+    monkeypatch.syspath_prepend(str(BENCH.parent))
+    import prepare_data
+
+    labels = np.array(["a"] * 5 + ["b"] * 4 + ["a"] * 3)
+    strata = np.array(["1"] * 5 + ["1"] * 4 + ["2"] * 3)
+    first = prepare_data.assign_split_halves(labels, strata)
+    assert np.array_equal(first, prepare_data.assign_split_halves(labels, strata))
+    assert set(np.unique(first)) <= {0, 1}
+    for label in np.unique(labels):
+        for stratum in np.unique(strata[labels == label]):
+            group = first[(labels == label) & (strata == stratum)]
+            # permutation(group)[::2] lands on ceil(n / 2) of the cells.
+            assert int((group == 1).sum()) == (len(group) + 1) // 2
+
+
+def test_archive_writer_fixes_member_order_and_platform(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(BENCH.parent))
+    import prepare_data
+
+    arrays = {name: np.arange(3, dtype=np.float64) for name in prepare_data.ARCHIVE_MEMBERS}
+    arrays["targets"] = np.array(["A", "B"])
+    path = tmp_path / "archive.npz"
+    prepare_data.write_archive(path, arrays)
+    with zipfile.ZipFile(path) as archive:
+        infos = archive.infolist()
+    assert [info.filename for info in infos] == [f"{n}.npy" for n in prepare_data.ARCHIVE_MEMBERS]
+    # Pinned so a Windows rebuild can still reach a digest recorded on Linux.
+    assert {info.create_system for info in infos} == {3}
+    assert {info.compress_type for info in infos} == {zipfile.ZIP_DEFLATED}
+    with np.load(path) as loaded:
+        np.testing.assert_array_equal(loaded["targets"], ["A", "B"])
+    with pytest.raises(FileExistsError):
+        prepare_data.write_archive(path, arrays)
+
+
+def test_prepare_data_rebuilds_all_members_from_a_synthetic_cohort(tmp_path, monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(BENCH.parent))
+    import prepare_data
+
+    write_synthetic_geo(tmp_path, monkeypatch, prepare_data)
+    monkeypatch.setattr(prepare_data, "EXPECTED_COHORT",
+                        {"cells": 12, "controls": 3, "normalizer": 10.0})
+    arrays = prepare_data.prepare_data(tmp_path)
+
+    assert list(arrays) == list(prepare_data.ARCHIVE_MEMBERS)
+    # ENSG4 is carried only by the double, which gene eligibility never looks at.
+    np.testing.assert_array_equal(arrays["genes"], ["ENSG1", "ENSG2", "ENSG3"])
+    np.testing.assert_array_equal(arrays["gene_symbols"], ["SYM1", "SYM2", "SYM3"])
+    np.testing.assert_array_equal(arrays["targets"], ["A", "B"])
+    np.testing.assert_array_equal(arrays["pairs"], [[0, 1]])
+    np.testing.assert_array_equal(arrays["single_n_cells"], [3, 3])
+    np.testing.assert_array_equal(arrays["double_n_cells"], [3])
+
+    baseline = np.log2(np.array([5.0, 4.0, 4.0]))
+    np.testing.assert_allclose(arrays["control"], baseline)
+    np.testing.assert_allclose(arrays["singles"][0], np.log2([9.0, 2.0, 2.0]) - baseline)
+    np.testing.assert_allclose(arrays["singles"][1], np.log2([3.0, 8.0, 2.0]) - baseline)
+    np.testing.assert_allclose(arrays["doubles"][0], np.log2([4.0, 4.0, 3.0]) - baseline)
+    # The three surviving controls are identical, so their log2 spread is exactly zero.
+    np.testing.assert_allclose(arrays["control_sd"], np.zeros(3), atol=0)
+
+    for name in ("singles", "doubles", "control", "control_sd"):
+        assert arrays[name].dtype == np.float64
+    for name in ("singles_half0", "singles_half1", "doubles_half0", "doubles_half1"):
+        assert arrays[name].dtype == np.float32
+    assert arrays["pairs"].dtype == np.int64
+    assert arrays["single_n_cells"].dtype == np.int32
+    assert arrays["double_n_cells"].dtype == np.int32
+    assert arrays["singles_half0"].shape == arrays["singles"].shape
+    assert arrays["doubles_half1"].shape == arrays["doubles"].shape
+
+    output = capsys.readouterr().out
+    assert "Identity filters kept 14 cells (2 guide identities unmapped)" in output
+    assert "Library QC [5, 1000] kept 12 of 14 cells" in output
+    assert "Built 2 singles, 1 pairs, 3 genes" in output
+
+
+def test_prepare_data_rejects_a_cohort_that_drifts(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(BENCH.parent))
+    import prepare_data
+
+    write_synthetic_geo(tmp_path, monkeypatch, prepare_data)
+    with pytest.raises(ValueError, match="Cohort differs from the recorded run"):
+        prepare_data.prepare_data(tmp_path)
 
 
 @pytest.fixture
