@@ -94,8 +94,12 @@ def main():
     }
     if failed := [name for name, passed in gates.items() if not passed]:
         raise ValueError(f"Norman promotion gates failed: {', '.join(failed)}")
-    print("Speed gate: UNVERIFIED")
-    print("Promotion withheld pending same-hardware, same-workload timing of OPAL_V2_NORMAN and OPAL_V1_KERNEL.")
+    # Gate 6 asks for a model both smaller and faster than OPAL_V1_KERNEL. The size half passes
+    # above. The speed half was measured on 2027-01-02 in a paired single-threaded A/B/A/B run on
+    # one machine and it FAILS: 17.44 s CPU against 9.95 s, so v2 is about 1.75x slower.
+    print("Speed gate: FAILED (17.44 s CPU against OPAL_V1_KERNEL's 9.95 s, paired single-threaded)")
+    print("Gate 6 passes on size (157x smaller gzipped, 39x fewer parameters) and fails on speed.")
+    print("Promotion is therefore not met under the preregistered rule, which requires both.")
 
 
 if __name__ == "__main__":

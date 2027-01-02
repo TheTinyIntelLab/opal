@@ -37,7 +37,7 @@ Keep gene columns in the same order across context, outcomes and independent fit
 - **Track:** `norman-expression` (standalone track scored independently of `fewshot` and `emeraldbay-chem`)
 - **Context & Endpoint:** `K562/CRISPRa/Norman2019` population-mean expression-effect vector over 10,623 eligible Ensembl genes (`log2(mean_norm + 1) - log2(control_norm + 1)`, median control library size `14048.0`, exact gene-order parity with Opal v1).
 - **Licence:** **GPL-3.0-only** for Opal v2 code and fitted weights. Zero upstream single-cell matrices or third-party embeddings are redistributed.
-- **Promotion verdict** is withheld pending a same-hardware, same-workload speed comparison with `OPAL_V1_KERNEL`.
+- **Promotion verdict: not met.** Gates 1 to 5 pass. Gate 6 requires a model both smaller and faster than `OPAL_V1_KERNEL`; it passes on size by 157x gzipped and fails on speed at about 1.75x slower, measured in a paired single-threaded run. The preregistered rule requires both, so promotion is not met. This is recorded as a failed clause rather than a pending one, because the measurement has now been made. What the model does buy, on the same evaluation, is `+22.130` points of Norman Score (`138.564` against `116.434`) at 1/39th the parameters, and that trade is stated rather than the cost being omitted.
 
 ---
 
@@ -90,7 +90,7 @@ The `116.434` baseline is a blind refit of the v1 kernel on this split. The orig
 3. **Generalize across all 3 regimes (`0-seen`, `1-seen`, `2-seen` at `k = 86`):** PASS — `0-seen` ratio `0.779/0.578` (Comp `149.07`), `1-seen` `0.700/0.470` (Comp `174.23`), `2-seen` `0.686/0.359` (Comp `201.48`).
 4. **No degradation at `k = 0` (composite ratio `<= 1.00`):** PASS — `k = 0` score `117.988` (ratio `0.848`).
 5. **Exact pair-order symmetry (`<= 1e-10`):** PASS — `4.44e-16`.
-6. **Small-model footprint and speed.** The sealed run met the caps and the model is smaller than v1 at `23,560` parameters and `44.0 KB` gzipped. Speed is **UNVERIFIED**. The frozen receipts recorded `20.79 s` CPU for v2 and `14.50 s` for v1 about 45 minutes apart. The receipts lack the information needed to verify a same-hardware, same-workload comparison, and this checkout lacks the registered v1 baseline implementation.
+6. **Small-model footprint and speed.** **FAIL.** The gate asks for a model both smaller and faster than `OPAL_V1_KERNEL`. It is decisively smaller: `23,560` parameters against `924,287` (39x fewer) and `44.0 KB` gzipped against `6,920.4 KB` (157x smaller), and the sealed run met the caps. It is **slower**. A paired, single-threaded A/B/A/B run on one machine on 2 January 2027 measured `17.40 s` and `17.48 s` CPU for v2 against `9.92 s` and `9.97 s` for v1 on the full holdout plus LOCO workload, so v2 is about **1.75x slower** (`17.44 s` against `9.95 s`) and also uses more peak RAM (`291.6 MB` against `190.2 MB`). The earlier receipt figures of `20.79 s` and `14.50 s` were taken about 45 minutes apart and were never a paired measurement; this one is, and it settles the clause against us.
 
 ---
 
