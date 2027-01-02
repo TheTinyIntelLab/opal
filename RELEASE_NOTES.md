@@ -6,7 +6,7 @@ Opal 2.0.0 is released, dated 2 January 2027, and covers five research tracks wi
 
 | Model | Headline result | Fitted weights |
 | --- | --- | --- |
-| [`Opal-FewShot`](docs/fewshot/MODEL_CARD.md) | **157.446** under the frozen `growth` track id, which names this model and not `Opal-Growth`; 193.9 KiB gzip | [`release-assets/fewshot/`](release-assets/fewshot/) |
+| [`Opal-FewShot`](docs/fewshot/MODEL_CARD.md) | **157.446** on `fewshot`, the human gene-pair depletion benchmark, at 193.9 KiB gzip | [`release-assets/fewshot/`](release-assets/fewshot/) |
 | [`Opal-Norman`](docs/norman/MODEL_CARD.md) | sealed **149.392** against the incumbent's 147.649, 20,072 parameters / 37.8 KB gzip | [`release-assets/norman/`](release-assets/norman/) |
 | [`Opal-EmeraldBay`](docs/emeraldbay/MODEL_CARD.md) | `emeraldbay-chem` score **458.637**, all four gates passed | [`release-assets/emeraldbay/`](release-assets/emeraldbay/) |
 | [`Opal-Chem`](docs/chem/MODEL_CARD.md) | **8.912 / 8.531 / 9.612** RMSE on three pre-registered NCI-ALMANAC splits, 12,527 parameters / 25.4 KB gzip (float16 benchmark representation; the shipped float64 checkpoint is 111,956 bytes) | [`release-assets/chem/`](release-assets/chem/) |
@@ -25,7 +25,7 @@ Opal-FewShot uses 84 features. Opal builds 17 from single-gene scores, the bundl
 
 With no measured pairs, Opal v2 returns MID (`lo + 0.5 * hi`) except on left-skewed depletion screens, where it adds a bounded epistasis correction. `technology="CRISPRi"` selects the CRISPRi prior centre.
 
-The 9-feature baseline remains available in `release-assets/fewshot/nine-feature-baseline.json`, with its trainer and calibration options. [`tools/train_c8.py`](tools/train_c8.py) adds the research box's default-weights trainer. The research box reports it reproduces the shipped weights bit-for-bit; a local rebuild ran it end to end but could not confirm that (the cache's `epi_std` target is undefined here, and the cohort table differs), see the [replication report](docs/replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer). Tests cover the builder's missing-input fallback and cache reader, the trainer's cohort checks and the CLI's cache guidance.
+The 9-feature baseline remains available in `release-assets/fewshot/nine-feature-baseline.json`, with its trainer and calibration options. [`tools/train_c8.py`](tools/train_c8.py) adds the research box's default-weights trainer. The research box reports it reproduces the shipped weights bit-for-bit; a local rebuild ran it end to end but could not confirm that (the `epi_std` target is now defined, but the cache is not redistributed and the cohort table differs), see the [replication report](docs/replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer). Tests cover the builder's missing-input fallback and cache reader, the trainer's cohort checks and the CLI's cache guidance.
 
 ## Results
 

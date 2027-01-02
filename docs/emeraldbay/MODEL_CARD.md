@@ -2,7 +2,7 @@
 
 - **Model name:** `Opal-EmeraldBay` (`opal.emeraldbay.OpalEmeraldBay`)
 - **Endpoint:** Contextual population-mean expression-effect prediction for two-drug chemical combinations (`log2(1 + 10000 * x / libsize)`, combination minus matched `DMSO_TF` vehicle control) over 1,024 Ensembl genes (also verified on 2,048 genes).
-- **Benchmark track:** `emeraldbay-chem` (scored independently of `growth` and `norman-expression`).
+- **Benchmark track:** `emeraldbay-chem` (scored independently of `fewshot` and `norman-expression`).
 - **Code & weights licence:** `GPL-3.0-only`. No upstream dataset or raw single-cell data is redistributed.
 - **Verdict:** **PROMOTE**. All four preregistered gates passed on the 12 sealed cell lines. The corrected sealed score is **458.64**, with **ZERO 208.31** and **CPA_STYLE 361.88** against the weak ADD anchor. DEV cross-validation scored **430.63**, and the secondary 2,048-gene sealed check scored **411.38**.
 
@@ -76,6 +76,7 @@ The `OPAL_V1_EMERALDBAY` score of **231.14** is the blind benchmark's v1-style b
 - **Historical export size comparison:** The archived FP16 export is 54× smaller than the blind v1-style baseline archive. The full inference footprint comparison has not been established.
 
 ## 4. Limitations & Scope
+- The sealed replay reproduces the score but not the history. Re-run on 2 January 2027 against inputs at the recorded digests, it matched `emeraldbay_chem_score` 458.637 within `1e-10` with a largest track-metric difference of `9.15e-08`, while all seven per-track prediction digests (`A_k0`, `A_k2`, `A_k5`, `A_k10`, `B`, `C`, `D`) differed from the historical receipt. Numerical parity holds; bit-for-bit historical replay does not. See the [rebuild notes](REBUILD.md).
 - Predicts **population-mean** expression effects at the 5-day MOSAIC culture endpoint; does not model single-cell distributional variance, cell-cycle heterogeneity, or causal mechanisms.
 - Requires measured single-drug profiles (at the target dose or another dose in the same cell line) and matched `DMSO_TF` vehicle controls. The 15 EmeraldBay pair conditions lacking one or both single-drug measurements (e.g., `Dabrafenib+Trametinib`, `Tipiracil+Trifluridine`, `Trastuzumab+Tucatinib`, `PF-06952229`) are outside this single-anchored scope.
 - Tracks B and C cover eight matched families and ten matched drugs, respectively. Opal v2 EmeraldBay led the registered baselines on all-gene MSE in both tracks. Assessing extrapolation to arbitrary novel scaffolds requires broader multi-study combination screens.

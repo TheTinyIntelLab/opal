@@ -39,14 +39,14 @@ ColdStart-PPI fits on a local copy of the yeast screen and STRING networks. Its 
 | Research track | Promoted | Honest negatives, published in full |
 | --- | --- | --- |
 | **Norman expression** (`opal.norman`) | `Opal-Norman`, sealed **149.392** against the incumbent's 147.649, at 20,072 parameters / 37.8 KB gzip; Ahlmann-Eltze mean L2 **2.2399** (paired Wilcoxon `p = 2.46e-4`). [Model card](docs/norman/MODEL_CARD.md) | **PerturBench rejected `Opal-Norman`** on the cosine gate (0.8608 against 0.8611) with a CosRank regression (0.0136 against 0.0117, additive 0.0058). `Opal-Norman-RankCal` rejected. `Opal-Norman-Small` failed Bench A on a 2.95e-10 symmetry residual and missed Bench B significance (`p = 0.191`). Seven further hypotheses (H4, H5, H6, H9, H11, H12 and the H7d graph-diffusion variant) are recorded as negatives. [Research record](docs/norman/RESEARCH_RECORD.md) |
-| **Growth** (`opal.growth`) | `Opal-Growth` at **0.05005 ± 0.00051** RMSE on sealed five-fold Kuzmin SGA, plus the distilled `Compact-r64` and `Tiny-r32` variants and the `ColdStart-PPI` head (**0.05949**). [Model card](docs/growth/MODEL_CARD.md) | **H-G1 transfer rejected** on the unrounded `k = 0` gate (`0.06292385749939415` against a `0.06292` limit). `Opal-Growth` overfits under extreme synthetic label noise and 10% training data. Heteroscedastic `sd`-EM weighting, full variance normalization, PSD PPR-KRR and sick-mutant scaling all failed. [Research record](docs/growth/RESEARCH_RECORD.md) |
+| **Yeast SGA fitness** (`opal.growth`) | `Opal-Growth` at **0.05005 ± 0.00051** RMSE on sealed five-fold Kuzmin SGA, plus the distilled `Compact-r64` and `Tiny-r32` variants and the `ColdStart-PPI` head (**0.05949**). [Model card](docs/growth/MODEL_CARD.md) | **H-G1 transfer rejected** on the unrounded `k = 0` gate (`0.06292385749939415` against a `0.06292` limit). `Opal-Growth` overfits under extreme synthetic label noise and 10% training data. Heteroscedastic `sd`-EM weighting, full variance normalization, PSD PPR-KRR and sick-mutant scaling all failed. [Research record](docs/growth/RESEARCH_RECORD.md) |
 | **Chemical combinations** (`opal.chem`) | `Opal-Chem` on the external NCI-ALMANAC / comboFM benchmark: **8.912 / 8.531 / 9.612** RMSE on the three pre-registered splits at 12,527 parameters / 25.3 KB gzip, predicting 72,500 rows 10.2x-20.3x faster than its reference path and faster than RandomForest and HistGradientBoosting. [Model card](docs/chem/MODEL_CARD.md) | **`Opal-Chem-Surface-Lite` and `Opal-Chem-Surface` are rejects** under the all-three-splits gate: both won Scenario B Balanced (8.214, 8.132) and Scenario C (9.296, 9.235) but failed Scenario B Primary (8.923, 8.920 against 8.912). No threshold moved after scoring. The starved-cell diagnosis, the dev-only lean-cell-block remedy that was deliberately not sealed, and the interrupted-replication caveat are published with them. [Research record](docs/chem/RESEARCH_RECORD.md) |
 
 These historical v2 evaluations report a separate result for each track.
 
 | Track | Recorded score and footprint | Inputs and endpoint |
 | --- | --- | --- |
-| `growth`, the frozen track id of `Opal-FewShot`, not `Opal-Growth` | **157.446** reported by the historical research run, 193.9 KiB gzip | Single-gene growth scores and about 20 measured pairs, used to predict growth, nominal 90% intervals and a rank score for strong negative pairs. [Growth model card](docs/fewshot/MODEL_CARD.md) |
+| `fewshot` | **157.446** reported by the historical research run, 193.9 KiB gzip | Single-gene growth scores and about 20 measured pairs, used to predict growth, nominal 90% intervals and a rank score for strong negative pairs. [Opal-FewShot model card](docs/fewshot/MODEL_CARD.md) |
 | `norman-expression` | **138.564**. Promotion withheld pending the v1 speed comparison. 23,560 parameters and 44.0 KB gzip | Measured singles and optional measured pairs in K562 CRISPRa, used to predict population-mean log2 expression changes. [Norman model card](docs/norman/MODEL_CARD.md) |
 | `emeraldbay-chem` | **458.637**, with ZERO **208.31** and CPA_STYLE **361.88** against the weak ADD anchor. All four gates passed, **PROMOTE**. The historical export contains 70,140 parameters and the complete fitted footprint counts 82,105. | Assay-matched single-compound expression and compound features, used to predict population-mean expression changes for chemical pairs. [EmeraldBay model card](docs/emeraldbay/MODEL_CARD.md) |
 
@@ -149,7 +149,7 @@ In leave-one-lab-out evaluation on 16 licence-clean labs, pooled k = 5–50 MSE 
 
 On the one-shot human holdout GSE154112, Opal v2 passed all 3 pre-registered criteria. Clean error was 0.9968× the 9-feature baseline and error under 10% corruption was 0.9570×. GSE154112 is now spent. Across it and 5 already-spent holdouts scored retrospectively, Opal v2 had lower error on 5 of 6 clean and 6 of 6 with 10% corruption. It lost on clean GSE343308 (1.0397×) and reached 0.9805× the baseline on the retrospective GSE290153 comparison.
 
-For Opal v2, the recorded overall few-shot growth scores were 157.446 on the standard evaluation and 233.010 on the public-only evaluation.
+For the `fewshot` track, the recorded overall scores were 157.446 on the standard evaluation and 233.010 on the public-only evaluation.
 
 The historical look counts, before the December descriptive re-looks, were 4 pre-lock and 24 post-lock locked-test sessions, about 17 SHEN26 looks, and 5 and 4 looks on two other spent holdouts, with additional exploratory training use on the former. A further descriptive look at the public test and SHEN26 tables took place on 26 Dec 2026.
 
@@ -167,7 +167,7 @@ The [model card](docs/fewshot/MODEL_CARD.md) records four errata and the model�
 
 | Path | Content |
 | --- | --- |
-| `src/` | The `opal` package. Inference lives in `fewshot.py` (growth), `norman.py` and `norman_expression.py` (Norman expression), `growth.py` (assay-scale growth), `emeraldbay.py` (chemical expression) and `chem.py` (chemical combination growth). |
+| `src/` | The `opal` package. Inference lives in `fewshot.py` (human gene-pair depletion), `norman.py` and `norman_expression.py` (Norman expression), `growth.py` (assay-scale growth), `emeraldbay.py` (chemical expression) and `chem.py` (chemical combination growth). |
 | `release-assets/fewshot/` | `default.json` (the Opal v2 model), `nine-feature-baseline.json` (the 9-feature single-tree baseline), the 15-parameter `prior_only.json`, and the baseline's seed-ensemble members in `ensemble/` |
 | `src/data/` | Gene-pair priors, gene synonyms and their [attribution](src/data/ATTRIBUTION.md); the DepMap cache goes here |
 | `examples/` | The quickstart and its example screen |

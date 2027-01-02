@@ -5,12 +5,19 @@ refuses any archive whose SHA-256 is not
 `f67eee81f4cbc58b5f1f7cde68e24e6616c6b54e1b064315ab47ed378ba44c61`, so a rebuild that is
 numerically correct but serialised differently still cannot replay the sealed result.
 
-This file records the contract that produces those exact bytes. It exists because
-[`prepare_data.py`](../../tools/norman/prepare_data.py) recovers the same science from the public
-GEO supplements without reproducing the digest: two runs gave
-`6b41af6d1201e818cf820e7e721f042b34ede161944a35554baaecd6e1b17291`. The steps below name every
-choice the published record previously left open, so that gap is now a specification gap a reader
-can close rather than an unknown.
+This file records the contract the research box reports as producing those exact bytes. It exists
+because [`prepare_data.py`](../../tools/norman/prepare_data.py) recovers the same science from the
+public GEO supplements without reproducing the digest: two runs gave
+`6b41af6d1201e818cf820e7e721f042b34ede161944a35554baaecd6e1b17291`, and the canonical hashes for
+`single_n_cells`, `targets` and `gene_symbols` matched while `singles`, `control` and `control_sd`
+differed, so recompression alone cannot close the gap.
+
+**What is and is not established here.** The archive itself was verified in this checkout: it
+carries the preregistered digest and the sealed replay runs on it. The steps below were *reported*
+by the research box, and no run in this repository has demonstrated that following them reproduces
+the digest — `prepare_data.py` has not been rewritten to follow them. Treat this as a specification
+to test, not a verified recipe. It converts an unknown into a named, checkable gap; it does not
+close it.
 
 ## Inputs
 
@@ -18,9 +25,11 @@ The four filtered supplements of GEO series `GSE133344`, hash-pinned in `prepare
 `GSE133344_filtered_barcodes.tsv.gz`, `GSE133344_filtered_genes.tsv.gz`,
 `GSE133344_filtered_cell_identities.csv.gz` and `GSE133344_filtered_matrix.mtx.gz`.
 
-The condition map comes from `configs/datasets/norman-log2.json`, SHA-256
-`b8ad513dd531fb5bd4e51b0f24990df6bd5a56be25031ae5c79280273d107c18`, which declares 237 conditions
-and the QC bounds `minimum_library=500`, `maximum_library=20000`, `minimum_cells=50`.
+The condition map comes from `configs/datasets/norman-log2.json`, reported at SHA-256
+`b8ad513dd531fb5bd4e51b0f24990df6bd5a56be25031ae5c79280273d107c18`, declaring 237 conditions and
+the QC bounds `minimum_library=500`, `maximum_library=20000`, `minimum_cells=50`. That file is
+**not in this repository** and the digest was not checked here; it is quoted as received. A reader
+rebuilding from scratch needs it and must obtain it separately.
 
 ## The nine steps
 
@@ -93,14 +102,19 @@ and the QC bounds `minimum_library=500`, `maximum_library=20000`, `minimum_cells
 
 ## Environment
 
-The archive was built, and rebuilt from raw GEO on 2 January 2027 in 132.5 s, under Python
-`3.13.5` (GCC 14.2.0) with NumPy `2.6.0`, pandas `3.1.2` and SciPy `1.18.1`. Both runs produced
-`37,386,798` bytes at the digest above.
+The research box reports that the archive was built, and rebuilt from raw GEO on 2 January 2027 in
+132.5 s, under Python `3.13.5` (GCC 14.2.0) with NumPy `2.6.0`, pandas `3.1.2` and SciPy `1.18.1`,
+both runs producing `37,386,798` bytes at the digest above. Neither build was run here, so this
+environment is recorded as reported. What was checked in this checkout is the resulting file: its
+size is `37,386,798` bytes and its SHA-256 is the preregistered digest.
 
 ## Status in this repository
 
 The sealed replay was run here on 2 January 2027 against an archive carrying the preregistered
-digest. It reproduced both frozen receipts to `2.84e-14`: dev `127.581667` and holdout
-`138.564468`. `prepare_data.py` has not been rewritten to follow every step above, so its own
-output still lands on `6b41af6d...`; the divergence is now attributable to named steps rather than
-to an unspecified record. See the [replication report](../replication/REPLICATION.md).
+digest. The two headline scores matched their frozen receipts to `2.84e-14`, dev `127.581667` and
+holdout `138.564468`; the remaining few-shot metrics are checked by the runner at `5e-4` absolute
+tolerance, so that is the bound on them, not `2.84e-14`.
+
+`prepare_data.py` has not been rewritten to follow the steps above, and its output still lands on
+`6b41af6d...`. Whether these nine steps are sufficient to reproduce the digest is untested. See the
+[replication report](../replication/REPLICATION.md).

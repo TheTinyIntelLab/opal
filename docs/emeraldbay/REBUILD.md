@@ -19,13 +19,18 @@ disk. It does not.
 
 ## Cost of a rebuild
 
-The builder streams all 116 shards of `tahoebio/EmeraldBay` at revision
+**The builder is not in this repository.** `build_emeraldbay_full.py` lives on the research box, so
+nothing below can be run from this checkout, and no rebuild was attempted here. The figures are
+reported by that box and are recorded so the cost is not misread, not so a reader can follow them
+as instructions. A third party wanting to rebuild needs the builder as well as the upstream data.
+
+As reported, the builder streams all 116 shards of `tahoebio/EmeraldBay` at revision
 `f2a0be6b02f731553657f0115c345b20bb020ede`, totalling `57,710,195,953` bytes (53.75 GiB), over
 `1,831,648` valid cells and `0` invalid cells. It verifies each shard's SHA-256 against the
-Hugging Face LFS OID and **deletes each shard as soon as it has been folded in**, so the download
-is 57.71 GB but the disk never holds more than one shard at a time.
+Hugging Face LFS OID and deletes each shard as soon as it has been folded in, so the download is
+57.71 GB while the disk holds one shard at a time.
 
-| Resource | Requirement |
+| Resource | Reported requirement |
 |---|---|
 | Scratch disk | about 2–3 GB, not 58 GB |
 | Peak RAM | about 1.6 GB (a `float32` sum accumulator over 63,287 tokens) |
@@ -44,9 +49,11 @@ derived aggregate may be redistributed under CC BY 4.0 with that attribution.
 
 It is not committed to this repository. Binary aggregates are a forbidden suffix in the release
 gate, and a 32 MiB file does not belong in git history. Publishing it as a release or archive asset
-alongside the weights would let a third party run the sealed replay without the 57.71 GB transfer;
-that is a packaging decision for the release owner, and this repository does not assume it has
-happened.
+would reduce what a third party has to fetch, but it is **not sufficient on its own**: the replay
+verifies and loads four files, so `group_counts.parquet` would have to be published with it, and
+the two upstream metadata Parquets must still be retrievable at their pinned digests. Whether to
+publish any of them is a packaging decision for the release owner, and this repository does not
+assume it has happened.
 
 ## Status in this repository
 

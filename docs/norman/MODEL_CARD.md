@@ -1,7 +1,7 @@
 # Model Card — Norman Expression (`Opal-Norman`)
 
 - **Model name:** `Opal-Norman`, with the rejected `Small` and `RankCal` variants (`opal.norman`).
-- **Benchmark track:** `norman-expression` (scored independently of `growth` and `emeraldbay-chem`).
+- **Benchmark track:** `norman-expression` (scored independently of `fewshot` and `emeraldbay-chem`).
 - **Code licence:** `GPL-3.0-only`.
 
 ### Recorded identifiers
@@ -34,7 +34,7 @@ Keep gene columns in the same order across context, outcomes and independent fit
 
 - **Model Name:** Opal v2 (Norman Expression Head)
 - **Organization:** The Tiny Intelligence Lab (`https://thetinyintelligencelab.vercel.app/`)
-- **Track:** `norman-expression` (standalone track; never averaged with `growth` or `emeraldbay-chem`)
+- **Track:** `norman-expression` (standalone track scored independently of `fewshot` and `emeraldbay-chem`)
 - **Context & Endpoint:** `K562/CRISPRa/Norman2019` population-mean expression-effect vector over 10,623 eligible Ensembl genes (`log2(mean_norm + 1) - log2(control_norm + 1)`, median control library size `14048.0`, exact gene-order parity with Opal v1).
 - **Licence:** **GPL-3.0-only** for Opal v2 code and fitted weights. Zero upstream single-cell matrices or third-party embeddings are redistributed.
 - **Promotion verdict** is withheld pending a same-hardware, same-workload speed comparison with `OPAL_V1_KERNEL`.

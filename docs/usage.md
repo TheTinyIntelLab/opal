@@ -37,7 +37,7 @@ The wheel holds the code, the weights and the gene-pair priors. It has no exampl
 
 ## Verify the checkout
 
-Release `2.0.0` carries every track: few-shot growth, Norman expression, EmeraldBay, assay-scale SGA growth and chemical combinations. Use the exact commit you intend to verify. From that checkout, install the test and build dependencies and run the same checks used in CI.
+Release `2.0.0` carries the `fewshot` human benchmark, Norman expression, EmeraldBay, yeast SGA fitness and chemical combinations. Use the exact commit you intend to verify. From that checkout, install the test and build dependencies and run the same checks used in CI.
 
 ```bash
 python -m pip install -r requirements.txt pytest build psutil 'setuptools>=77.0.3'
@@ -74,7 +74,7 @@ On Windows, `certutil -hashfile <file> SHA256` prints the same digest for one fi
 
 | Track | What is needed to reproduce the result |
 | --- | --- |
-| v2 growth | The tagged release verifies frozen predictions and the public baseline. The original growth training run needs the research cohort and cache; the `epi_std` target itself is defined in [retrain the weights](#retrain-the-weights). The [replication record](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer) gives the public rebuild and its differences. |
+| `fewshot` | The tagged release verifies frozen predictions and the public baseline. The original Opal-FewShot training run needs the research cohort and cache; the `epi_std` target itself is defined in [retrain the weights](#retrain-the-weights). The [replication record](replication/REPLICATION.md#local-rebuild-of-the-features-and-the-trainer) gives the public rebuild and its differences. |
 | v2 Norman | The [replay instructions](norman/MODEL_CARD.md) require the historical prepared expression NPZ with the recorded SHA-256. Promotion remains withheld pending a comparable v1 speed measurement. |
 | v2 EmeraldBay | The [replay instructions](emeraldbay/RESEARCH_RECORD.md#replay-the-historical-benchmark) list the four hash-checked inputs. The historical FP16 export supports inspection and omits fitted state needed for inference. |
 | Norman, Growth and Chemical research models | The [Norman](norman/RESEARCH_RECORD.md#v3-confirmation-record), [Growth](growth/RESEARCH_RECORD.md) and [Chemical](chem/RESEARCH_RECORD.md) records identify the locked preregistrations and the sealed confirmations. The package tests fit and predict on synthetic data and verify each preregistration SHA-256 lock; the recorded external benchmarks need their original inputs and numerical environment. The chemical benchmark additionally needs the NCI-ALMANAC cache, which this repository does not redistribute. |

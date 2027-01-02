@@ -34,9 +34,9 @@ model-index:
 
 Use `Opal.from_json` from `opal.fewshot` to load either weights file. Neither ships inside the package: both are release assets in [`release-assets/fewshot/`](../../release-assets/fewshot/), with a `SHA256SUMS.txt` beside them. The [usage guide](../usage.md) has runnable examples.
 
-This card covers `Opal-FewShot`, with a locked score of **157.446** at **193.9 KiB gzip**. It is one of five tracks, none of them a default; the others have independent cards and metrics.
+`Opal-FewShot` has a recorded score of **157.446** at **193.9 KiB gzip** on `fewshot`, the benchmark track for human gene-pair depletion screens.
 
-`Opal-FewShot` is scored under the frozen benchmark track id `growth`, which the locked preregistrations name and whose bytes cannot change. That id belongs to this model, on human gene-pair depletion screens. It is **not** [`Opal-Growth`](../growth/MODEL_CARD.md), which is the digenic yeast SGA model on a different assay. Read `growth` as the track id and `Opal-Growth` as the yeast model. [Norman expression](../norman/MODEL_CARD.md) · [EmeraldBay chemical expression](../emeraldbay/MODEL_CARD.md)
+The [track metadata](track.json) maps the legacy ID used in the frozen release manifest's score key and preregistration cross-references to `fewshot`. The release check uses the same mapping when it reports the recorded score.
 
 ## Opal-FewShot (read first)
 

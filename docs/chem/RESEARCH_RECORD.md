@@ -80,3 +80,31 @@ Kept outside this repository, and not redistributed:
 
 - The sealed evaluation runner `run_chem_v5_surface.py`, the bit-exactness driver `verify_bitexact_box.py`, and the development-only diagnostics `diag_residuals.py`, `dev_explore_p1.py` through `dev_explore_p5.py`, `dev_profile_fast.py` and `dev_stage3f_fix.py`.
 - The preprocessed cache `nci_almanac_top50_617.npz`. NCI-ALMANAC is public domain, but this package redistributes no upstream data; callers build their own arrays.
+
+## What would close the sealed replay (assessed 2027-01-02)
+
+A search of this checkout and of the local git history, including deleted paths, every local and
+remote-tracking branch, tags and reflog-reachable objects, found no historical three-split runner
+and no Chem fold manifest. The deleted `tools/prepare_chemical.py` is an unrelated seven-pair
+ComboSciPlex feasibility study. Three things would close it, and they are worth requesting together
+rather than one at a time.
+
+1. **The original cache and its writer.** `nci_almanac_top50_617.npz` at SHA-256
+   `f6347c809be32daeb07bf2c094f6727d763fa6045328d8e07df1723f0650eed8`. For a public byte-for-byte
+   rebuild rather than just the file, also the original preprocessing and serialisation command:
+   row and vocabulary order, every member in ZIP order, shapes, exact dtype descriptors, array
+   order, NPY format version, ZIP metadata and compression settings, and the Python, NumPy and
+   zlib versions. The current public rebuild yields `8dc03345...` at 2,647,105 bytes.
+
+2. **The exact fold assignments.** Ordered train and test row indices for folds 0–4 of all three
+   splits, tied to that cache digest, with row and group counts. If the generator is supplied
+   instead, it needs the exact group-ID construction, the `GroupKFold` version and settings, and
+   for B Balanced the seed, the hash-input bytes, the ordering and tie rules, and the mapping from
+   shuffled matrices to numbered folds. B Primary and C are deterministic and already checkable;
+   B Balanced is the one that is not.
+
+3. **The sealed scorer and run configuration.** `run_chem_v5_surface.py` with its Stage 3d
+   dependencies, `verify_bitexact_box.py` for the audit, and the exact command and environment:
+   dependency versions, BLAS backend and thread settings, and the estimator and corruption RNG
+   settings behind the full receipt. The record specifies single-threaded audits under
+   `PYTHONHASHSEED=0` and `999`.
