@@ -739,3 +739,37 @@ def test_release_check_rejects_redistributed_upstream_data(prereg_audit, name):
     path.write_bytes(b"upstream")
     with pytest.raises(ValueError, match=re.escape(f"{name} is upstream data and must stay out of the repository")):
         prereg_audit.check_preregistrations()
+
+
+def test_release_check_rejects_an_unparseable_workflow(tmp_path):
+    """A workflow GitHub cannot parse does not fail, it never starts, so nothing else guards the release."""
+    pytest.importorskip("yaml")
+    audit = _audit()
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    good = Path(audit.ROOT) / ".github" / "workflows" / "tests.yml"
+    (workflows / "tests.yml").write_bytes(good.read_bytes())
+    audit.ROOT = tmp_path
+    assert audit.check_workflows() == 1
+    # A colon followed by a space inside an unquoted plain scalar ends the scalar and
+    # makes the step a mapping. This is the mistake that silenced every check once.
+    (workflows / "tests.yml").write_text(
+        'name: Tests\non:\n  push:\njobs:\n  tests:\n    runs-on: ubuntu-latest\n'
+        '    steps:\n      - run: python -c "print(\'a: b\')"\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="is not parseable YAML"):
+        audit.check_workflows()
+
+
+def test_release_check_requires_a_workflow_with_jobs(tmp_path):
+    pytest.importorskip("yaml")
+    audit = _audit()
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    audit.ROOT = tmp_path
+    with pytest.raises(ValueError, match="no CI workflows found"):
+        audit.check_workflows()
+    (workflows / "tests.yml").write_text("name: Tests\non:\n  push:\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="defines no jobs"):
+        audit.check_workflows()

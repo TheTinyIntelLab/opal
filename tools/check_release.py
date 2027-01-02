@@ -560,6 +560,31 @@ def check_artifacts(directory, version):
                          sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in packages}
 
 
+def check_workflows():
+    """Every CI workflow must be parseable YAML.
+
+    A workflow GitHub cannot parse does not fail: it does not run at all, so every other check
+    in this file silently stops guarding the release. That failure mode is invisible on the pull
+    request, which reports only the checks that did start. PyYAML is not a release dependency, so
+    when it is absent this returns None and the report says the check did not run.
+    """
+    try:
+        import yaml
+    except ImportError:
+        return None
+    workflows = sorted((ROOT / '.github' / 'workflows').glob('*.yml'))
+    if not workflows:
+        raise ValueError('no CI workflows found under .github/workflows')
+    for path in workflows:
+        try:
+            parsed = yaml.safe_load(path.read_text(encoding='utf-8'))
+        except yaml.YAMLError as exc:
+            raise ValueError(f'{path.relative_to(ROOT).as_posix()} is not parseable YAML: {exc}') from exc
+        if not isinstance(parsed, dict) or not parsed.get('jobs'):
+            raise ValueError(f'{path.relative_to(ROOT).as_posix()} defines no jobs')
+    return len(workflows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--artifacts', type=Path, help='directory with one built wheel and one sdist')
@@ -577,10 +602,12 @@ def main():
     protected_inventory = check_protected_inventory()
     documents, links = check_links()
     paper = check_paper()
+    workflows = check_workflows()
     report = dict(status='passed', version=version, weights_files=weights, release_checkpoints=checkpoints,
                   preregistrations=preregistrations, sealed_ledger=sealed_ledger, manifest=manifest,
                   asset_checksums=asset_checksums, protected_inventory=protected_inventory,
-                  documents=documents, relative_links=links, paper=paper)
+                  documents=documents, relative_links=links, paper=paper,
+                  workflows=workflows if workflows is not None else 'not checked, PyYAML absent')
     if args.artifacts:
         report['artifacts'] = check_artifacts(args.artifacts, version)
     print(json.dumps(report, indent=2))
