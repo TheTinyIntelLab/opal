@@ -119,6 +119,7 @@ Balanced and unseen-pair splits failed the grouped Primary split and are publish
 The human-to-yeast transfer missed its gate on the third decimal place, and we report the
 unrounded number rather than the one that would have passed.
 
+Section~\ref{sec:fromv1} records what changed from Opal v1.
 Section~\ref{sec:design} sets out the shared design. Section~\ref{sec:ship} lists every model
 in the release and what its weights cover. Section~\ref{sec:results} gives the results assay by
 assay, Section~\ref{sec:negative} gives the failures, and Section~\ref{sec:registration}
@@ -136,6 +137,93 @@ NCI-ALMANAC provides the chemical combination measurements \citep{holbeck2017}. 
 Ahlmann-Eltze, Huber, and Anders compared learned perturbation predictors with strong linear baselines and exposed the importance of the information available in each test regime \citep{ahlmanneltze2025}. PerturBench makes fitted error and retrieval or ranking performance separately visible \citep{wu2025}. Systema focuses evaluation on perturbation-specific effects and shows how shared response structure can inflate apparent agreement \citep{vinastorne2025}. Those ideas matter in Norman: lower RMSE and better differential-expression agreement coexist with worse cosine ranking.
 
 GEARS uses graph information for multigene prediction \citep{roohani2024}. The compositional perturbation autoencoder, CPA, models combinations of perturbations and covariates \citep{lotfollahi2023}. Other published comparators include the pretrained models scGPT, Geneformer, UCE, and scFoundation \citep{cui2024,theodoris2023,rosen2023,hao2024}. The Ahlmann-Eltze results cited here are quoted measurements under that study's protocol. Labels such as GEARS Lite and CPA Style denote local adaptations. They do not identify full implementations of the source papers.
+
+\section{What changed from Opal v1}
+\label{sec:fromv1}
+
+Opal v1 fitted each growth procedure on 16,000 training pair labels and 4,000 validation pair
+labels, and it scored only test genes that those training pairs already supported. The promoted
+v2 growth recipe reads single-gene scores and about 20 measured pairs. Everything else in this
+section follows from trying to make that reduction survive a held-out laboratory.
+
+The v1 register is explicit about why it was worth trying. Its all-task promotion criterion
+asked for a 5\% MSE reduction on six growth tasks and failed on one of them: Jurkat reached
+4.11\%, against 5.80\%, 25.14\%, 28.75\%, 17.56\% and 13.95\% elsewhere. Frozen-weight K562
+transfer failed separately, at 1.08 to 2.15\% higher MSE than frozen main effects on four
+external cohorts, and later local fitting on exposed sources did not reverse it. v1 published
+both outcomes rather than retiring the criterion, which is the reason the v2 question is how
+little pair supervision a new screen needs, and not how well a fitted operator completes a
+matrix it has already seen. The v2 recipe passed all three one-shot criteria on GSE154112.
+
+Two v1 expression checkpoints turned out to have no honest held-out pair score behind them. The
+Norman checkpoint's 88 training pairs overlapped 27 of the 40 pairs we later sealed, its
+internal 38-pair set contained 34 pairs seen twice and none unseen, and its own development
+report recorded its expression-composition hypothesis as a failed hypothesis. So the v1 kernel
+was refitted blind on the sealed split to produce a real number, 116.434, which became the
+strongest baseline in that comparison. The v2 expression entrant scored 138.564 on the same
+split with 39.2 times fewer parameters and an artifact 157 times smaller. The EmeraldBay
+checkpoint was worse off: the v1 release recorded
+\texttt{combination\_outcomes\_included: false}, \texttt{formal\_guarantee: false} and
+\texttt{diagnostic\_only\_no\_coverage\_guarantee}, so it had never been scored on held-out
+combinations at all. Its blind v1-style baseline reached 231.14 against the corrected v2 sealed
+score of 458.64, with all four registered gates passing on 12 cell lines.
+
+The size figures are the part that reads strangely next to the score figures. Norman expression
+went from 924,287 parameters and 6,920.4 KB gzipped to 23,560 parameters and 44.0 KB, and scored
+22.130 points higher. The EmeraldBay v1-style baseline carried 1,864,704 parameters and 6756.0
+KB; the archived v2 export carries 70,140, and 82,105 numeric values in the complete fit once
+the priors, centering statistics and gating arrays the export omitted are counted. None of this
+came from better optimisation. It came from giving the additive prediction the work it was
+already doing for free and fitting only the residue, which is a much smaller object than the
+response.
+
+v1 covered human expression and human double-CRISPRi growth. v2 keeps both and adds yeast SGA
+colony fitness from Kuzmin et al. and percent growth on the NCI-ALMANAC drug-combination panel,
+which is four assays and five shipped models. The weights moved too. v1 delivered them as
+separate Hugging Face downloads that a package install did not supply; v2 ships every checkpoint
+inside the release with a published SHA-256 beside it, and the release gate fails if any
+checkpoint has no published checksum. Each track now locks a preregistration before it is
+measured, writes a sealed receipt, and records spent holdouts in a ledger.
+
+One comparison did not go our way, and it is the one a reader should weigh against the rest. On
+the separate full 126-fold leave-one-context-out evaluation, the v2 expression model scored
+172.589 and the v1 kernel scored 172.755. Promotion on the Norman track is still withheld, not
+because of that number but because Gate 6 asked for a same-hardware, same-workload speed
+comparison and the receipts cannot support one: they record 20.79 s of CPU for v2 and 14.50 s
+for v1, measured about 45 minutes apart, and the registered v1 baseline implementation is not in
+this checkout to re-measure. Table~\ref{tab:v1} collects the comparison.
+
+\begingroup\small
+\setlength{\tabcolsep}{4.0pt}
+\setlength{\tblwidth}{\dimexpr\textwidth-16.0pt\relax}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.2100\tblwidth}>{\raggedright\arraybackslash}p{0.3750\tblwidth}>{\raggedright\arraybackslash}p{0.3750\tblwidth}}
+\caption{Opal v1 against Opal v2. Norman and EmeraldBay scores are the blind refit or v1-style
+baseline measured on the v2 sealed split, because neither original checkpoint had an honest
+held-out pair score. Sizes are the figures each release reported.}\label{tab:v1} \\
+\toprule
+\textbf{Dimension} & \textbf{Opal v1} & \textbf{Opal v2} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Dimension} & \textbf{Opal v1} & \textbf{Opal v2} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Pair labels per fitted growth procedure & 16,000 training and 4,000 validation, test genes supported by training pairs & About 20 measured pairs in the target screen \\
+Growth promotion & Failed; Jurkat 4.11\% against a 5\% criterion & All three one-shot GSE154112 criteria passed \\
+Cross-cohort growth transfer & 1.08 to 2.15\% worse than frozen main effects on 4 cohorts & 0.42968 on clean held-out labs, 0.8181 times the nine-feature baseline \\
+Norman sealed expression score & 116.434, blind refit of the v1 kernel & 138.564 on the same split \\
+Norman size & 924,287 parameters, 6,920.4 KB gzip & 23,560 parameters, 44.0 KB gzip \\
+Norman full 126-fold LOCO & 172.755 & 172.589 \\
+EmeraldBay held-out combinations & Never scored; \texttt{combination\allowbreak{}\_\allowbreak{}outcomes\allowbreak{}\_\allowbreak{}included: false} & 458.64 sealed against 231.14 for the v1-style baseline, 4 of 4 gates passed \\
+EmeraldBay size & 1,864,704 parameters, 6756.0 KB & 70,140 in the archived export, 125.2 KB gzip \\
+Assays covered & Human expression and human double-CRISPRi growth & Those two plus yeast SGA colony fitness and NCI-ALMANAC percent growth \\
+Shipped models & Expression and growth bundles & Five, one per assay endpoint \\
+Weight delivery & Separate Hugging Face downloads & In the release, one published SHA-256 per checkpoint \\
+Evidence regime & Research ledgers and archived evidence & Locked preregistrations, sealed receipts, spent-holdout ledger, release gate \\
+\end{longtable}
+\endgroup
 
 \section{One design across five assays}
 \label{sec:design}
