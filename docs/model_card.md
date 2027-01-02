@@ -30,7 +30,7 @@ model-index:
       value: 0.42968
 ---
 # Model card: Opal v2
-*Tiny Intelligence Lab · stone series Opal · not yet released · 2027-01-02 · code and weights under the repository's [GPL-3.0-only licence](../LICENSE) · data per-source ([ATTRIBUTION.md](../src/data/ATTRIBUTION.md), [licence status](../THIRD_PARTY_NOTICES.md#licence-status))*
+*Tiny Intelligence Lab · stone series Opal · released · 2027-01-02 · code and weights under the repository's [GPL-3.0-only licence](../LICENSE) · data per-source ([ATTRIBUTION.md](../src/data/ATTRIBUTION.md), [licence status](../THIRD_PARTY_NOTICES.md#licence-status))*
 
 Use `Opal.from_json` from `opal.fewshot` to load either weights file. The [usage guide](usage.md) has runnable examples.
 
