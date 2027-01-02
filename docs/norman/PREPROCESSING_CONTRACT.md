@@ -13,9 +13,9 @@ implements all nine steps below.
 carries the preregistered digest, the sealed replay runs on it, and its fourteen members were read
 back and confirmed to match the names, order and dtypes recorded in step 9. The arithmetic of the
 rebuilder is covered by tests that need no download, including a sixteen-cell synthetic cohort run
-through the whole builder against hand-computed profiles. What has **not** happened in this
-checkout is a rebuild from the real supplements: that needs the four `GSE133344_filtered_*` files,
-about 1.1 GB, which are not present here. So the digest is not claimed as reproduced.
+through the whole builder against hand-computed profiles. The rebuild from the real supplements
+has since been run on the research box, which holds the four `GSE133344_filtered_*` files, and after
+the one correction recorded below it reproduced the preregistered digest byte for byte.
 
 **What the port changed.** Until this pass `prepare_data.py` wrote **nine** of the fourteen members
 and could not have matched the digest whatever its arithmetic did. It emitted no `double_n_cells`
@@ -29,11 +29,35 @@ now fixed: fourteen members in archive order, float64 `np.add.at` accumulation, 
 split-half traversal, the log-space control spread, and two streaming passes over the matrix in
 place of a whole-matrix CSR load, which is what the accumulation order in step 8 requires.
 
-One further thing may still matter. On the evidence of the chemical archive, closed this way during
-the same pass, the ZIP `create_system` field decides reachability across platforms; `write_archive`
-now pins it to 3, as the chemical builder does. Because this archive is written compressed rather
-than stored, the zlib build can still differ where every array is identical. That is recorded
-rather than worked around: a mismatch with matching arrays points at the compressor.
+On the evidence of the chemical archive, closed this way during the same pass, the ZIP
+`create_system` field decides reachability across platforms; `write_archive` pins it to 3, as the
+chemical builder does. Because this archive is written compressed rather than stored, the zlib build
+could also have differed where every array is identical. The rebuild below shows that it did not, on
+the zlib the research box runs.
+
+## The rebuild from the real supplements
+
+The ported builder was run on the research box on 2 January 2027 against the four hash-pinned
+supplements, under Python 3.13.5 with NumPy 2.6.0, pandas 3.1.2 and zlib 1.3.1. The first run took
+137 s and wrote 37,389,622 bytes at
+`aa58df1dadb96483b08e113be3510020b13caad9c3f6dd66175365da3cb95bc0`, not the preregistered digest.
+
+Comparing the archives member by member found exactly one difference. Thirteen of the fourteen
+members were byte-identical to the preregistered archive, and the member order, the ZIP platform
+field and the compression settings all matched. The exception was `genes`: its 10,623 values were
+identical, but it was stored as `<U19` where the archive stores `<U15`, which is also why the file
+was 2,824 bytes larger. The cause was in how the gene table was read. The port stacked the Ensembl
+ids and the symbols into one two-dimensional string array, which takes the width of the longest
+symbol (19 characters), and a column sliced back out of that array keeps that width. The original
+builder read the two columns as separate one-dimensional arrays, so `genes` was sized to the longest
+Ensembl id (15 characters). The port now does the same, and a synthetic test whose symbols are longer
+than its Ensembl ids checks both dtypes.
+
+With that correction the builder ran in 135 s and wrote 37,386,798 bytes at
+`f67eee81f4cbc58b5f1f7cde68e24e6616c6b54e1b064315ab47ed378ba44c61`, the preregistered digest, and
+`cmp` found the rebuilt file byte-identical to the preregistered archive. The builder exited 0 and
+printed that it matched. This was measured on Linux; the platform field is pinned, but the rebuild
+has not been repeated on Windows.
 
 ## Inputs
 
@@ -137,12 +161,10 @@ digest. The two headline scores matched their frozen receipts to `2.84e-14`, dev
 holdout `138.564468`; the remaining few-shot metrics are checked by the runner at `5e-4` absolute
 tolerance, so that is the bound on them, not `2.84e-14`.
 
-`prepare_data.py` now implements every step above, and its tests pass here: the synthetic cohort
+`prepare_data.py` implements every step above, and its tests pass here: the synthetic cohort
 reproduces hand-computed profiles, the writer produces the fourteen members in archive order with
 the platform field pinned, and the cohort guard refuses a run that drifts from 80,576 cells, 8,019
-controls and a median control library of 14,048. Whether following these steps reproduces the
-preregistered digest is still **untested**, because testing it needs the four GEO supplements,
-about 1.1 GB, which are not in this checkout. The chemical track closed exactly this kind of gap
-during the same pass by the same route — match the members and their order, match the accumulation
-order, then pin the archive's platform field — so the remaining risk is concentrated in the zlib
-build. See the [replication report](../replication/REPLICATION.md).
+controls and a median control library of 14,048. Following these steps **does** reproduce the
+preregistered digest: the rebuild from the real supplements on the research box matched it byte for
+byte, after the `genes` dtype was corrected as recorded above. See the
+[replication report](../replication/REPLICATION.md).

@@ -142,14 +142,20 @@ def load_geo(geo_dir: Path):
         barcodes = np.array([line.strip() for line in source if line.strip()])
     with gzip.open(paths["genes.tsv.gz"], "rt", encoding="utf-8") as source:
         rows = [line.strip().split("\t") for line in source if line.strip()]
-    annotations = np.array([[row[0], row[1] if len(row) > 1 else row[0]] for row in rows])
+    # The two columns are kept as separate one-dimensional arrays, as the original builder
+    # did. Stacking them into one two-dimensional array would give both the width of the
+    # longest symbol, and a column sliced back out keeps that width: genes would be written
+    # as <U19 where the locked archive stores <U15, with every value identical.
+    ensembl = np.array([row[0] for row in rows])
+    symbols = np.array([row[1] if len(row) > 1 else row[0] for row in rows])
+    annotations = (ensembl, symbols)
     identities = pd.read_csv(paths["cell_identities.csv.gz"])
 
     n_genes, n_cells, _ = matrix_header(paths["matrix.mtx.gz"])
-    if (n_genes, n_cells) != (len(annotations), len(barcodes)):
+    if (n_genes, n_cells) != (len(annotations[0]), len(barcodes)):
         raise ValueError(
             f"Matrix is {n_genes} x {n_cells} but the supplements carry "
-            f"{len(annotations)} genes and {len(barcodes)} barcodes")
+            f"{len(annotations[0])} genes and {len(barcodes)} barcodes")
     return paths, barcodes, annotations, identities
 
 
@@ -323,7 +329,7 @@ def prepare_data(geo_dir: Path) -> dict[str, np.ndarray]:
     config = load_config()
     paths, barcodes, annotations, identities = load_geo(geo_dir)
     matrix_path = paths["matrix.mtx.gz"]
-    n_genes = len(annotations)
+    n_genes = len(annotations[0])
     label_to_components = config["label_to_components"]
 
     columns, labels, strata = select_cells(identities, barcodes, config)
@@ -416,8 +422,8 @@ def prepare_data(geo_dir: Path) -> dict[str, np.ndarray]:
             control_log_square[keep] / n_controls
             - (control_log_sum[keep] / n_controls) ** 2, 0.0)).astype(np.float64),
         "targets": np.array(targets),
-        "genes": annotations[:, 0][keep],
-        "gene_symbols": annotations[:, 1][keep],
+        "genes": annotations[0][keep],
+        "gene_symbols": annotations[1][keep],
         "single_n_cells": np.array([cell_counts[single_of[t]] for t in targets], dtype=np.int32),
         "double_n_cells": np.array([sum(cell_counts[l] for l in g) for g in pair_groups],
                                    dtype=np.int32),

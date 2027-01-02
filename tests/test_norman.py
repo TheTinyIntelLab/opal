@@ -136,7 +136,7 @@ def write_synthetic_geo(directory, monkeypatch, prepare_data, header=None):
     inputs = {
         "barcodes.tsv.gz": "".join(f"{bc}\n" for bc in barcodes),
         "cell_identities.csv.gz": "\n".join(identity_rows) + "\n",
-        "genes.tsv.gz": "".join(f"ENSG{i}\tSYM{i}\n" for i in range(1, 5)),
+        "genes.tsv.gz": "".join(f"ENSG{i}\tSYMBOL{i}\n" for i in range(1, 5)),
         "matrix.mtx.gz": "\n".join(
             ["%%MatrixMarket matrix coordinate integer general", "%generated",
              dimensions, *entries, ""]),
@@ -161,7 +161,8 @@ def test_geo_supplements_must_agree_with_the_matrix_header(tmp_path, monkeypatch
     paths, barcodes, annotations, identities = prepare_data.load_geo(tmp_path)
     assert sorted(paths) == sorted(prepare_data.GEO_SHA256)
     assert len(barcodes) == len(SYNTHETIC_CELLS)
-    np.testing.assert_array_equal(annotations[:2], [["ENSG1", "SYM1"], ["ENSG2", "SYM2"]])
+    np.testing.assert_array_equal(annotations[0][:2], ["ENSG1", "ENSG2"])
+    np.testing.assert_array_equal(annotations[1][:2], ["SYMBOL1", "SYMBOL2"])
     assert list(identities["cell_barcode"][:2]) == ["ctrl_0", "ctrl_1"]
     assert prepare_data.matrix_header(paths["matrix.mtx.gz"])[:2] == (4, len(SYNTHETIC_CELLS))
 
@@ -220,7 +221,11 @@ def test_prepare_data_rebuilds_all_members_from_a_synthetic_cohort(tmp_path, mon
     assert list(arrays) == list(prepare_data.ARCHIVE_MEMBERS)
     # ENSG4 is carried only by the double, which gene eligibility never looks at.
     np.testing.assert_array_equal(arrays["genes"], ["ENSG1", "ENSG2", "ENSG3"])
-    np.testing.assert_array_equal(arrays["gene_symbols"], ["SYM1", "SYM2", "SYM3"])
+    np.testing.assert_array_equal(arrays["gene_symbols"], ["SYMBOL1", "SYMBOL2", "SYMBOL3"])
+    # Each string array is sized to its own longest value, as the locked archive stores
+    # them: genes <U15 and gene_symbols <U19 there.
+    assert arrays["genes"].dtype == np.dtype("<U5")
+    assert arrays["gene_symbols"].dtype == np.dtype("<U7")
     np.testing.assert_array_equal(arrays["targets"], ["A", "B"])
     np.testing.assert_array_equal(arrays["pairs"], [[0, 1]])
     np.testing.assert_array_equal(arrays["single_n_cells"], [3, 3])
