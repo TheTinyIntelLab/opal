@@ -1,8 +1,8 @@
 # Changelog
 
-## Opal v2 (2.0.0)
+## Opal v2 (2.0.0, released 2027-01-02)
 
-Opal 2.0.0 covers few-shot growth, Norman expression, EmeraldBay chemical expression, yeast SGA fitness and chemical combinations. The first v2.0.0 tag contained the few-shot growth model. This checkout prepares the remaining tracks under the same version.
+Opal 2.0.0 covers few-shot growth, Norman expression, EmeraldBay chemical expression, yeast SGA fitness and chemical combinations. All five are released under this version, dated 2 January 2027.
 
 - `opal.norman` uses a direct SVD to stabilize rank selection when gene columns are reordered. EmeraldBay checks expression vector shape and finiteness before applying adaptation.
 

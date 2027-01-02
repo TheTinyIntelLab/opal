@@ -21,7 +21,7 @@
   <a href="#citation">Citation</a>
 </p>
 
-This checkout prepares the complete Opal `2.0.0` release. It covers few-shot growth, `Opal-Norman`, `Opal-EmeraldBay`, `Opal-Growth` and `Opal-Chem`, each with its own assay inputs and metrics. The [reproduction guide](docs/usage.md#verify-the-checkout) explains how to verify the results and load the checkpoints.
+Opal `2.0.0` is released. It covers few-shot growth, `Opal-Norman`, `Opal-EmeraldBay`, `Opal-Growth` and `Opal-Chem`, each with its own assay inputs and metrics. The [reproduction guide](docs/usage.md#verify-the-checkout) explains how to verify the results and load the checkpoints.
 
 Every research track carries its own locked preregistration, sealed confirmation receipts and published negatives. Only the repository carries a version: no module, directory, class or function name does.
 

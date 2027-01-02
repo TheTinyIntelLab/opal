@@ -2,7 +2,7 @@
 
 Opal v2 · package version 2.0.0 · GPL-3.0-only code and weights.
 
-The complete Opal 2.0.0 checkout covers five assay-specific models. The first v2.0.0 tag included only the few-shot growth model. The remaining artifacts and evaluations are prepared here under the same package version.
+Opal 2.0.0 is released, dated 2 January 2027, and covers five assay-specific models.
 
 | Model | Headline result | Fitted weights |
 | --- | --- | --- |
