@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Exercise the installed API contract and the historical EmeraldBay artifacts."""
 import hashlib
+import importlib.util
 from pathlib import Path
 import runpy
 import subprocess
@@ -231,3 +232,159 @@ def test_replay_rejects_missing_or_unverified_input(tmp_path, existing):
     assert result.returncode == 2
     assert ("SHA-256 mismatch" if existing else "missing replay input") in result.stderr
     assert path.name in result.stderr
+
+
+# A five-token, five-cell stand-in for the upstream shards. Token 4 carries the strongest
+# control signal but has no Ensembl id, so gene selection must never reach it.
+SYNTHETIC_CELLS = [
+    ("L1", "[('DMSO_TF', 0.0, 'uM')]", [0, 1, 3, 4], [1.0, 4.0, 2.0, 8.0]),
+    ("L1", "[('DMSO_TF', 0.0, 'uM')]", [0, 1, 3, 4], [1.0, 4.0, 2.0, 8.0]),
+    ("L1", "[('drugX', 1.0, 'uM')]", [0, 2], [5.0, 5.0]),
+    ("L1", "[('DMSO_TF', 0.0, 'uM')]", [], []),
+    ("L2", "[('drugY', 3.0, 'uM')]", [1], [3.0]),
+]
+# summary_statistics fixes the first three group ids; L2/drugY is only met in the shard.
+SYNTHETIC_SUMMARY = [
+    ("L1", "[('drugX', 1.0, 'uM')]"),
+    ("L1", "[('DMSO_TF', 0.0, 'uM')]"),
+    ("L1", "[('DMSO_T0', 0.0, 'uM')]"),
+]
+
+
+def _write_synthetic_upstream(directory):
+    """Lay down the two metadata Parquets and one shard, returning their directory."""
+    import pandas as pd
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    metadata = directory / "metadata"
+    metadata.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({
+        "token_id": [0, 1, 2, 3, 4],
+        "ensembl_id": ["ENSG0", "ENSG1", "ENSG2", "ENSG3", None],
+        "gene_symbol": ["SYM0", "SYM1", "SYM2", "SYM3", None],
+    }).to_parquet(metadata / "gene_metadata.parquet", index=False)
+    pd.DataFrame({
+        "cell_line": [line for line, _ in SYNTHETIC_SUMMARY],
+        "condition": [condition for _, condition in SYNTHETIC_SUMMARY],
+    }).to_parquet(metadata / "summary_statistics.parquet", index=False)
+
+    shard = directory / "shard.parquet"
+    pq.write_table(pa.table({
+        "genes": pa.array([genes for *_, genes, _ in SYNTHETIC_CELLS], type=pa.list_(pa.int32())),
+        "expressions": pa.array([values for *_, values in SYNTHETIC_CELLS],
+                                type=pa.list_(pa.float32())),
+        "cell_line": pa.array([line for line, *_ in SYNTHETIC_CELLS]),
+        "drugname_drugconc": pa.array([condition for _, condition, *_ in SYNTHETIC_CELLS]),
+    }), shard)
+    return metadata, shard
+
+
+def _builder(monkeypatch):
+    """Load the EmeraldBay builder under its own module name.
+
+    Both tracks ship a prepare_data.py, so importing either by its plain name would leave
+    the other shadowed in sys.modules for the rest of the session.
+    """
+    monkeypatch.syspath_prepend(str(ROOT / "tools/emeraldbay"))
+    spec = importlib.util.spec_from_file_location(
+        "opal_emeraldbay_prepare_data", ROOT / "tools/emeraldbay/prepare_data.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_treatment_lists_canonicalize_independently_of_their_order(monkeypatch):
+    prepare_data = _builder(monkeypatch)
+    first = prepare_data.canonical_condition("[('B', 2.0, 'uM'), ('A', 1.0, 'uM')]")
+    assert first == prepare_data.canonical_condition("[('A', 1.0, 'uM'), ('B', 2.0, 'uM')]")
+    assert first == '[["A", 1.0, "uM"], ["B", 2.0, "uM"]]'
+    # The vehicle control has to canonicalize to the exact string the group flag compares to.
+    import json
+    assert prepare_data.canonical_condition("[('DMSO_TF', 0, 'uM')]") == json.dumps(
+        prepare_data.VEHICLE_CONTROL)
+
+
+def test_shard_manifest_covers_the_pinned_revision(monkeypatch):
+    prepare_data = _builder(monkeypatch)
+    records = prepare_data.shard_records()
+    assert len(records) == 116
+    assert [record["path"] for record in records] == sorted(r["path"] for r in records)
+    assert sum(record["bytes"] for record in records) == 57_710_195_953
+    assert all(len(record["sha256"]) == 64 for record in records)
+
+
+def test_shard_digest_mismatch_is_refused(tmp_path, monkeypatch):
+    prepare_data = _builder(monkeypatch)
+    shard = tmp_path / "train-00000-of-00116.parquet"
+    shard.write_bytes(b"not the recorded shard")
+    record = {"path": "expression_data/train-00000-of-00116.parquet",
+              "bytes": shard.stat().st_size, "sha256": "0" * 64}
+    with pytest.raises(ValueError, match="Shard SHA-256 mismatch"):
+        prepare_data.fetch_shard(record, tmp_path)
+
+
+def test_aggregate_builds_the_recorded_members_from_a_synthetic_shard(tmp_path, monkeypatch):
+    pytest.importorskip("pyarrow")
+    prepare_data = _builder(monkeypatch)
+    # Three of four eligible tokens, two of them marked, so the ranking and the mask both
+    # have to be right; the real run selects 2,048 of 63,287 and marks 1,024.
+    monkeypatch.setattr(prepare_data, "SELECTED_TOKENS", 3)
+    monkeypatch.setattr(prepare_data, "MARKED_TOKENS", 2)
+    metadata, shard = _write_synthetic_upstream(tmp_path)
+
+    arrays, groups, aggregator = prepare_data.aggregate(
+        metadata, tmp_path / "scratch", local_shards=[shard])
+
+    assert list(arrays) == list(prepare_data.ARCHIVE_MEMBERS)
+    assert aggregator.valid_cells == 4 and aggregator.invalid_cells == 1
+    # summary_statistics seeds the first three ids; L2/drugY is appended where it was met.
+    assert aggregator.keys[0][0] == "L1" and "drugX" in aggregator.keys[0][1]
+    assert aggregator.keys[3][0] == "L2"
+    np.testing.assert_array_equal(arrays["counts"], [1, 2, 0, 1])
+    assert list(groups["is_dmso_tf"]) == [False, True, False, False]
+    assert list(groups["is_dmso_t0"]) == [False, False, True, False]
+    assert list(groups["arity"]) == [1, 1, 1, 1]
+
+    # Token 4 outranks everything in the controls and is still absent: no Ensembl id.
+    np.testing.assert_array_equal(arrays["tokens"], [0, 1, 3])
+    np.testing.assert_array_equal(arrays["genes_ensembl"], ["ENSG0", "ENSG1", "ENSG3"])
+    np.testing.assert_array_equal(arrays["genes_symbol"], ["SYM0", "SYM1", "SYM3"])
+    np.testing.assert_array_equal(arrays["top1024_mask"], [False, True, True])
+
+    # Counts are normalized to 10,000 per cell and logged, then averaged over the group.
+    control = np.log2(1.0 + np.array([1.0, 4.0, 2.0]) * 10_000.0 / 15.0)
+    np.testing.assert_allclose(arrays["means"][1], control, rtol=1e-6)
+    np.testing.assert_allclose(arrays["control_score_2048"], 2.0 * control, rtol=1e-6)
+    treated = np.array([np.log2(1.0 + 5.0 * 1000.0), 0.0, 0.0])
+    np.testing.assert_allclose(arrays["means"][0], treated, rtol=1e-6)
+    # The seeded group that no cell landed in keeps a zero row rather than dividing by zero.
+    np.testing.assert_array_equal(arrays["means"][2], np.zeros(3, dtype=np.float32))
+    assert arrays["means"].dtype == np.float32 and arrays["counts"].dtype == np.int64
+
+
+def test_gene_ranking_refuses_a_run_without_vehicle_controls(tmp_path, monkeypatch):
+    pytest.importorskip("pyarrow")
+    prepare_data = _builder(monkeypatch)
+    import pandas as pd
+
+    groups = pd.DataFrame({"is_dmso_tf": [False, False]})
+    eligible = pd.DataFrame({"token_id": [0], "ensembl_id": ["ENSG0"], "gene_symbol": ["SYM0"]})
+    with pytest.raises(ValueError, match="No vehicle-control group"):
+        prepare_data.select_genes(np.zeros((2, 1), dtype=np.float32), groups, eligible)
+
+
+def test_emeraldbay_writer_fixes_member_order_and_platform(tmp_path, monkeypatch):
+    import zipfile
+
+    prepare_data = _builder(monkeypatch)
+    arrays = {name: np.arange(2, dtype=np.float32) for name in prepare_data.ARCHIVE_MEMBERS}
+    arrays["genes_ensembl"] = np.array(["ENSG0", "ENSG1"])
+    path = tmp_path / "emeraldbay_full_2048.npz"
+    prepare_data.write_archive(path, arrays)
+    with zipfile.ZipFile(path) as archive:
+        infos = archive.infolist()
+    assert [info.filename for info in infos] == [f"{n}.npy" for n in prepare_data.ARCHIVE_MEMBERS]
+    assert {info.create_system for info in infos} == {3}
+    with np.load(path) as loaded:
+        np.testing.assert_array_equal(loaded["genes_ensembl"], ["ENSG0", "ENSG1"])
