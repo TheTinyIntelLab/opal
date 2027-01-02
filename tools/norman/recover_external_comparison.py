@@ -148,14 +148,46 @@ def quoted_means(records: list[dict[str, str]]) -> dict[str, dict[str, float]]:
     return summary
 
 
-def matched_pairs(splits: dict, data: Path) -> dict:
+def pair_lookup(data: Path) -> dict[str, int]:
+    """Map both orientations of every prepared pair name to its pair index."""
     with np.load(data, allow_pickle=False) as archive:
         targets = [str(t) for t in archive["targets"]]
         pairs = archive["pairs"]
-    known = set()
-    for a, b in pairs:
-        known.add(f"{targets[a]}+{targets[b]}")
-        known.add(f"{targets[b]}+{targets[a]}")
+    lookup = {}
+    for i, (a, b) in enumerate(pairs):
+        lookup[f"{targets[a]}+{targets[b]}"] = i
+        lookup[f"{targets[b]}+{targets[a]}"] = i
+    return lookup
+
+
+def matched_means(records: list[dict[str, str]], splits: dict, data: Path) -> dict:
+    """Average each method's L2 over the rows the matched evaluation scores.
+
+    The evaluation selects, in each split, the distinct prepared pairs named by
+    the held-out test and val entries, so a pair listed in both orientations
+    counts once. Rows are keyed by split and pair index to follow that rule.
+    """
+    lookup = pair_lookup(data)
+    selected = []
+    for seed in sorted(splits, key=int):
+        held = set(splits[seed].get("test", [])) | set(splits[seed].get("val", []))
+        selected.extend((int(seed), i) for i in sorted({lookup[p] for p in held if p in lookup}))
+    rows: dict[tuple[int, int], dict[str, float]] = defaultdict(dict)
+    for record in records:
+        if record["perturbation"] in lookup:
+            rows[(int(record["seed"]), lookup[record["perturbation"]])][record["method"]] = float(record["l2"])
+    methods = sorted({record["method"] for record in records})
+    missing = [key for key in selected if any(m not in rows.get(key, {}) for m in methods)]
+    if missing:
+        raise ValueError(f"{len(missing)} evaluated pair rows are absent from {PANEL}")
+    return {
+        "n": len(selected),
+        "means": {m: float(np.mean([rows[key][m] for key in selected])) for m in methods},
+    }
+
+
+def matched_pairs(splits: dict, data: Path) -> dict:
+    known = pair_lookup(data)
     report = {"per_split": {}, "held_total": 0, "matched_total": 0}
     for seed in sorted(splits, key=int):
         held = sorted(set(splits[seed].get("test", [])) | set(splits[seed].get("val", [])))
@@ -235,6 +267,11 @@ def main() -> int:
         for seed, row in report["per_split"].items():
             print(f"  split {seed}: {row['matched']} of {row['held']} matched; "
                   f"unmatched {', '.join(row['unmatched']) or 'none'}")
+
+        matched = matched_means(records, splits, data)
+        print(f"{PANEL}: mean over the {matched['n']} matched pair-evaluations the evaluation scores")
+        for method, value in sorted(matched["means"].items(), key=lambda item: item[1]):
+            print(f"  {method:16s} n={matched['n']:3d} mean L2={value:.4f}")
 
     if failures:
         for failure in failures:
