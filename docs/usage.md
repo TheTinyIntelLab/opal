@@ -214,7 +214,7 @@ The 9-feature single-tree baseline is still available as `release-assets/fewshot
 - **Very few pairs.** With 5 measured pairs, simple rules matched or beat it on some held-out screens.
 - **Clinical use.** Opal v2 is a research tool, and predicted hits need experimental validation.
 
-The [model card](model_card.md) lists every known loss, the errata and the evidence behind each option.
+The [model card](fewshot/MODEL_CARD.md) lists every known loss, the errata and the evidence behind each option.
 
 ## Check the installation
 

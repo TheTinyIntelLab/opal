@@ -14,7 +14,7 @@
   <a href="#quickstart">Quickstart</a> &middot;
   <a href="#results">Results</a> &middot;
   <a href="#known-losses">Known losses</a> &middot;
-  <a href="docs/model_card.md">Model card</a> &middot;
+  <a href="docs/fewshot/MODEL_CARD.md">Model card</a> &middot;
   <a href="docs/preprint.md">Preprint</a> &middot;
   <a href="https://github.com/TheTinyIntelLab/opal/releases/tag/v2.0.0">Growth release</a> &middot;
   <a href="#license">License</a> &middot;
@@ -46,7 +46,7 @@ These historical v2 evaluations report a separate result for each track.
 
 | Track | Recorded score and footprint | Inputs and endpoint |
 | --- | --- | --- |
-| `growth` | **157.446** reported by the historical research run, Opal-FewShot 193.9 KiB gzip | Single-gene growth scores and about 20 measured pairs, used to predict growth, nominal 90% intervals and a rank score for strong negative pairs. [Growth model card](docs/model_card.md) |
+| `growth`, the frozen track id of `Opal-FewShot`, not `Opal-Growth` | **157.446** reported by the historical research run, 193.9 KiB gzip | Single-gene growth scores and about 20 measured pairs, used to predict growth, nominal 90% intervals and a rank score for strong negative pairs. [Growth model card](docs/fewshot/MODEL_CARD.md) |
 | `norman-expression` | **138.564**. Promotion withheld pending the v1 speed comparison. 23,560 parameters and 44.0 KB gzip | Measured singles and optional measured pairs in K562 CRISPRa, used to predict population-mean log2 expression changes. [Norman model card](docs/norman/MODEL_CARD.md) |
 | `emeraldbay-chem` | **458.637**, with ZERO **208.31** and CPA_STYLE **361.88** against the weak ADD anchor. All four gates passed, **PROMOTE**. The historical export contains 70,140 parameters and the complete fitted footprint counts 82,105. | Assay-matched single-compound expression and compound features, used to predict population-mean expression changes for chemical pairs. [EmeraldBay model card](docs/emeraldbay/MODEL_CARD.md) |
 
@@ -139,7 +139,7 @@ rest["lo90"], rest["hi90"] = model.interval(rest, alpha=0.1)
 rest["strong_negative"] = model.strong_negative_score(rest)
 ```
 
-`sa`, `sb` and `y` are log2 fold changes divided by the screen's scale, c = −(5th percentile of single-gene log2 fold changes). [Usage](docs/usage.md) and the [model card](docs/model_card.md) describe the inputs, outputs and switches.
+`sa`, `sb` and `y` are log2 fold changes divided by the screen's scale, c = −(5th percentile of single-gene log2 fold changes). [Usage](docs/usage.md) and the [model card](docs/fewshot/MODEL_CARD.md) describe the inputs, outputs and switches.
 
 ## Results
 
@@ -161,7 +161,7 @@ The historical look counts, before the December descriptive re-looks, were 4 pre
 - The Opal v1 architecture refit on the same measured pairs beat the earlier build at k = 10 on the locked test (0.493 vs 0.529× MID). The earlier zero-shot candidate failed (1.247× MID).
 - Baseline evidence puts strong-negative interval coverage at about 0.33 for nominal 90% intervals. The baseline's strong-negative ranking failed to beat MID on the locked test. The baseline held-out-gene task uses a 4-parameter within-lab regression.
 
-The [model card](docs/model_card.md) records four errata and the model’s evaluation limits.
+The [model card](docs/fewshot/MODEL_CARD.md) records four errata and the model’s evaluation limits.
 
 ## Repository layout
 
@@ -175,9 +175,9 @@ The [model card](docs/model_card.md) records four errata and the model’s evalu
 | `tools/` | The default trainer, cache and feature builders, release and end-to-end checks, footprint and task b checks, the public data-preparation scripts `tools/norman/prepare_data.py` and `tools/chem/prepare_data.py`, the rebuild check `tools/norman/verify_rebuild.py` and the external-comparison recovery `tools/norman/recover_external_comparison.py`, and one folder per track holding its locked preregistration |
 | `release-assets/` | Separately distributed Norman, EmeraldBay, Growth and Chem checkpoints |
 | `paper/` | The LaTeX manuscript: [`main.tex`](paper/main.tex), [`references.bib`](paper/references.bib), the `arxiv.sty` style file, and the built [`main.pdf`](paper/main.pdf). Rebuild with `cd paper && latexmk -pdf main.tex` |
-| `docs/` | [Usage](docs/usage.md), [model card](docs/model_card.md), [preprint](docs/preprint.md) and [replication](docs/replication/REPLICATION.md); one folder per research track in [`docs/norman/`](docs/norman/MODEL_CARD.md), [`docs/growth/`](docs/growth/MODEL_CARD.md), [`docs/emeraldbay/`](docs/emeraldbay/MODEL_CARD.md) and [`docs/chem/`](docs/chem/MODEL_CARD.md), each holding a model card, a research record and its sealed receipts |
+| `docs/` | [Usage](docs/usage.md), [model card](docs/fewshot/MODEL_CARD.md), [preprint](docs/preprint.md) and [replication](docs/replication/REPLICATION.md); one folder per research track in [`docs/norman/`](docs/norman/MODEL_CARD.md), [`docs/growth/`](docs/growth/MODEL_CARD.md), [`docs/emeraldbay/`](docs/emeraldbay/MODEL_CARD.md) and [`docs/chem/`](docs/chem/MODEL_CARD.md), each holding a model card, a research record and its sealed receipts |
 
-The [model card](docs/model_card.md) records known losses, errata and footprint. The [replication record](docs/replication/REPLICATION.md) covers local checks. See the [release notes](RELEASE_NOTES.md) and [changelog](CHANGELOG.md).
+The [model card](docs/fewshot/MODEL_CARD.md) records known losses, errata and footprint. The [replication record](docs/replication/REPLICATION.md) covers local checks. See the [release notes](RELEASE_NOTES.md) and [changelog](CHANGELOG.md).
 
 Earlier Opal releases (v0.1.x and v1.0.x), a different research programme on observed-single combinatorial responses, are kept in the git history and tags, for example [v1.0.3](https://github.com/TheTinyIntelLab/opal/tree/v1.0.3).
 

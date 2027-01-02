@@ -90,7 +90,7 @@ def prior_feats(D, priors_map):
 def Zg(D): return np.c_[np.ones(len(D)), D.lo.values, D.hi.values, D.lo.values * D.hi.values, D.gbm.values]
 def Z4(D): return np.c_[np.ones(len(D)), D.lo.values, D.hi.values, D.lo.values * D.hi.values]
 
-PRESETS = {"default": dict(trees=25, leaves=7, feats=GF_DEFAULT, atlas=False),   # Opal v2 (default): atlas-free, DepMap features
+PRESETS = {"default": dict(trees=25, leaves=7, feats=GF_DEFAULT, atlas=False),   # atlas-free, DepMap features; a preset name, not a default model
            "compact": dict(trees=25, leaves=7, feats=GF, atlas=True),            # Opal v2 (compact)
            "full": dict(trees=200, leaves=15, feats=GF, atlas=True),             # Opal v2 (full): the model confirmed in #19-#31
            "prior_only": dict(trees=0, leaves=0, feats=[], atlas=False)}          # 15-scalar prior on Z4 = [1, lo, hi, lo*hi] (shrink study)             # Opal v2 (full): the model confirmed in #19-#31
@@ -119,6 +119,8 @@ class Opal:
     """Train once on public screens (`train`), then per target line: `featurize` -> `calibrate(measured)` -> `predict` / `interval`.
     preset="default" (atlas-free warm start with DepMap features; 25 trees x 7 leaves; adopted by the generality-programme parsimony rule, dev + descriptive test),
     "compact" (25 x 7 with the cross-lab atlas) or "full" (200 x 15 with the atlas: the model confirmed in #19-#31).
+    "default" names one of those four feature presets. It is not a default model: no model in this release is a default. The string is fixed by the
+    weights format and by the hash-locked reference implementation in tests/fixtures, so renaming it would break published artifacts.
     The default preset needs a DepMapFeatures object (opal.depmap) at train and featurize time; it contains no screen data from other labs."""
     def __init__(self, preset="default", calibration="robust", tukey=TUKEY_C, crispri_centre=False):
         """tukey: Tukey-biweight constant for the bad-pair step (robust calibration only; None = off = exact robust calibration without the step).

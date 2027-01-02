@@ -6,7 +6,7 @@ Opal 2.0.0 is released, dated 2 January 2027, and covers five research tracks wi
 
 | Model | Headline result | Fitted weights |
 | --- | --- | --- |
-| [`Opal-FewShot`](docs/model_card.md) | `growth` score **157.446**, 193.9 KiB gzip | [`release-assets/fewshot/`](release-assets/fewshot/) |
+| [`Opal-FewShot`](docs/fewshot/MODEL_CARD.md) | **157.446** under the frozen `growth` track id, which names this model and not `Opal-Growth`; 193.9 KiB gzip | [`release-assets/fewshot/`](release-assets/fewshot/) |
 | [`Opal-Norman`](docs/norman/MODEL_CARD.md) | sealed **149.392** against the incumbent's 147.649, 20,072 parameters / 37.8 KB gzip | [`release-assets/norman/`](release-assets/norman/) |
 | [`Opal-EmeraldBay`](docs/emeraldbay/MODEL_CARD.md) | `emeraldbay-chem` score **458.637**, all four gates passed | [`release-assets/emeraldbay/`](release-assets/emeraldbay/) |
 | [`Opal-Chem`](docs/chem/MODEL_CARD.md) | **8.912 / 8.531 / 9.612** RMSE on three pre-registered NCI-ALMANAC splits, 12,527 parameters / 25.4 KB gzip (float16 benchmark representation; the shipped float64 checkpoint is 111,956 bytes) | [`release-assets/chem/`](release-assets/chem/) |
@@ -35,7 +35,7 @@ In leave-one-lab-out evaluation on 16 licence-clean labs, pooled k = 5–50 MSE 
 
 On the one-shot human holdout GSE154112, Opal v2 passed all 3 pre-registered criteria. Clean error was 0.9968× the 9-feature baseline and error under 10% corruption was 0.9570×. GSE154112 is now spent. Across it and 5 already-spent holdouts scored retrospectively, Opal v2 had lower error on 5 of 6 clean and 6 of 6 with 10% corruption. It lost on clean GSE343308 (1.0397×) and reached 0.9805× the baseline on the retrospective GSE290153 comparison.
 
-See the [preprint](docs/preprint.md) for the evaluation results and the research decisions. It is now a LaTeX manuscript in [`paper/`](paper/main.tex), with the built PDF beside it. The [model card](docs/model_card.md) records the known losses, four errata, and holdout look counts.
+See the [preprint](docs/preprint.md) for the evaluation results and the research decisions. It is now a LaTeX manuscript in [`paper/`](paper/main.tex), with the built PDF beside it. The [model card](docs/fewshot/MODEL_CARD.md) records the known losses, four errata, and holdout look counts.
 
 ## Footprint
 
@@ -70,6 +70,6 @@ Keep the downloaded bundle layout and manifest. Load a legacy growth bundle with
 - **Weights:** GPL-3.0-only. 10 of the 16 training labs of Opal-FewShot come from the SLKB deposit, which is GPL-3.0+.
 - The [feature attribution](src/data/ATTRIBUTION.md) records the research box's source and licence audit for all 84 features. The [third-party notices](THIRD_PARTY_NOTICES.md) cover training and example data.
 
-See the [third-party notices](THIRD_PARTY_NOTICES.md) and [ATTRIBUTION.md](src/data/ATTRIBUTION.md). The full record, including what did not work, is in the [model card](docs/model_card.md) and the [preprint](docs/preprint.md).
+See the [third-party notices](THIRD_PARTY_NOTICES.md) and [ATTRIBUTION.md](src/data/ATTRIBUTION.md). The full record, including what did not work, is in the [model card](docs/fewshot/MODEL_CARD.md) and the [preprint](docs/preprint.md).
 
 Earlier releases (v0.1.x and v1.0.x) are in the git tags.
