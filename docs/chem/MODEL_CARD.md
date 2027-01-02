@@ -66,6 +66,8 @@ Exact per-fold numbers are in the [sealed receipt](receipts/results_chem_v5_surf
 | Synergy r, Balanced | 0.5804 | 0.6208 | 0.6306 | 0.5677 | 0.5101 |
 | Gzip, Balanced | 25.3 KB | 66.8 KB | 145.6 KB | 351.0 KB | 4.16 MB |
 
+The gzip figures in this card and in the tables above measure the float16 benchmark representation. The shipped inference checkpoint keeps float64 and is 111,956 bytes on disk, as the [chemical manifest](../../release-assets/chem/manifest.json) records.
+
 The Balanced and Scenario C gains are large and hold on 5 of 5 folds. The gate still fails: it required all three splits, and **Scenario B Primary failed**. No threshold was moved after seeing the scores. The locked thresholds were `< 8.812` (Lite) and `< 8.712` (`Opal-Chem-Surface`) on Primary; both landed near 8.92. `Opal-Chem-Surface-Lite` also missed its `< 150 ms` Windows predict-time gate at 226.5 ms.
 
 **Why Primary behaves differently, in plain words.** `mat_id = pair_id * 60 + cell`, so `GroupKFold(5)` on it starves 12 cell lines per fold: 82.4%–82.9% of test rows land in cells with under 2,000 training rows, 7.4%–19.4% of test rows have a drug-cell pairing that never appears in training, and the median drug-cell training count is 15 against about 200 on Balanced. Two things then go wrong. The extra per-cell surface capacity (26 features per cell instead of 7, at `lam = 100`) overfits those starved cells. And fitting the drug-cell surface *inside* the block-coordinate-descent loop lets it absorb drug and cell main effects on the 48 well-covered cells, which attenuates the per-drug and per-pair blocks exactly where the starved test cells need them. Per fold, `Surface` beat the promoted model on folds 1 and 4 and lost on folds 0 and 2.

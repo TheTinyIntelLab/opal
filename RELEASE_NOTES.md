@@ -9,7 +9,7 @@ The complete Opal 2.0.0 checkout covers five assay-specific models. The first v2
 | Few-shot growth | `growth` score **157.446**, default weights 193.9 KiB gzip | `src/weights/default.json` |
 | [`Opal-Norman`](docs/norman/MODEL_CARD.md) | sealed **149.392** against the incumbent's 147.649, 20,072 parameters / 37.8 KB gzip | [`release-assets/norman/`](release-assets/norman/) |
 | [`Opal-EmeraldBay`](docs/emeraldbay/MODEL_CARD.md) | `emeraldbay-chem` score **458.637**, all four gates passed | [`release-assets/emeraldbay/`](release-assets/emeraldbay/) |
-| [`Opal-Chem`](docs/chem/MODEL_CARD.md) | **8.912 / 8.531 / 9.612** RMSE on three pre-registered NCI-ALMANAC splits, 12,527 parameters / 25.4 KB gzip | [`release-assets/chem/`](release-assets/chem/) |
+| [`Opal-Chem`](docs/chem/MODEL_CARD.md) | **8.912 / 8.531 / 9.612** RMSE on three pre-registered NCI-ALMANAC splits, 12,527 parameters / 25.4 KB gzip (float16 benchmark representation; the shipped float64 checkpoint is 111,956 bytes) | [`release-assets/chem/`](release-assets/chem/) |
 | [`Opal-Growth`](docs/growth/MODEL_CARD.md) | **0.05005 ± 0.00051** RMSE on sealed five-fold Kuzmin SGA | Full, Compact-r64 and Tiny-r32 in [`release-assets/growth/`](release-assets/growth/) |
 
 Every track publishes its rejected variants and failed gates in full: `Opal-Norman` is rejected on PerturBench, `Opal-Growth`'s G1 transfer is rejected on the unrounded gate, and two larger `Opal-Chem` variants are rejects under the all-three-splits gate. Each model card and research record carries the complete ledger.
