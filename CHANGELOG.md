@@ -10,7 +10,7 @@ Opal 2.0.0 covers few-shot growth, Norman expression, EmeraldBay chemical expres
 
 - The abstract and the Norman comparison state that our re-run additive error on the matched Bench B pairs (2.8759) is higher than the study's additive error on the same pairs (2.7015), and that this is consistent with a harder preparation but does not establish it, since differences in preprocessing or accumulation are not excluded. The abstract also states each comparison relative to the additive baseline of its own pipeline.
 - The replication record and the paper's limitations state that the library versions of the Norman, EmeraldBay and chemical runs were not recovered from the research artefacts, and that unrecorded versions remain a plausible but unestablished contributor to the two rebuild digest gaps.
-- CITATION.cff records date-released 2026-12-30, the publication date of the v2.0.0 GitHub release in India Standard Time.
+- CITATION.cff records date-released 2027-01-02, the release date of Opal v2.
 
 - With `--data`, `tools/norman/recover_external_comparison.py` also averages each comparator's per-pair L2 over the 302 matched Bench B pair-evaluations. The paper reports those matched means beside the quoted 310-row means, and records that our re-run additive model (2.8759) and the study's additive model (2.7015) differ on the same 302 pair-evaluations.
 - The chemical footprint tables now say that 25.4 KB measures the float16 benchmark representation, while the shipped float64 checkpoint is 111,956 bytes.
